@@ -7,7 +7,7 @@ _____________________________________________________________________________
      :SERIES-KERNEL, and the module provided is "SERIES-KERNEL".
    - s-package.lisp has M.I.T.'s notice, as the other files do.
    - The tests of s-test.lisp are ported to cl-falsify, in tests/. The file
-     itself stays in the history, in SERIES's release and in cl-modern-series.
+     itself stays in the history and in SERIES's release.
    - The system definitions, s-install.lisp and the README are left out. This
      repository defines no system named SERIES.
 _____________________________________________________________________________
