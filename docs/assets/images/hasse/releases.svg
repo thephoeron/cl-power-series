@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="340" viewBox="0 0 840 340" role="img" font-family="ui-monospace, Menlo, Consolas, Noto Sans Mono, monospace" font-size="12">
+<title>Hasse diagram of releases, each above those it waits for</title>
+<desc>
+cl-power-series 0.2 waits for cl-power-series 0.1
+cl-power-series 0.3 waits for cl-power-series 0.2
+cl-power-series 0.4 waits for cl-power-series 0.2
+cl-power-series 0.6 waits for cl-power-series 0.2
+cl-power-series 0.7 waits for cl-power-series 0.2
+cl-power-series 0.8 waits for cl-power-series 0.2
+cl-power-series 0.5 waits for cl-power-series 0.4
+cl-power-series 1.0.0 waits for cl-power-series 0.3 and cl-power-series 0.5 and cl-power-series 0.6 and cl-power-series 0.7 and cl-power-series 0.8
+cl-modern-series 0.1 waits for cl-power-series 0.1
+cl-p-adic 0.1 waits for cl-power-series 0.2
+cl-p-adic 0.2 to 0.6 waits for cl-power-series 0.3 and cl-p-adic 0.1
+cl-time-series 0.2 waits for cl-time-series 0.1
+cl-time-series 0.3 waits for cl-power-series 0.2 and cl-time-series 0.2
+cl-changepoint 0.1 waits for cl-time-series 0.1
+</desc>
+<line x1="330" y1="307" x2="330" y2="258" stroke="#797979" stroke-width="1.5"/>
+<line x1="330" y1="307" x2="120" y2="258" stroke="#797979" stroke-width="1.5"/>
+<line x1="330" y1="232" x2="220" y2="183" stroke="#797979" stroke-width="1.5"/>
+<line x1="330" y1="232" x2="330" y2="183" stroke="#797979" stroke-width="1.5"/>
+<line x1="330" y1="232" x2="400" y2="183" stroke="#797979" stroke-width="1.5"/>
+<line x1="330" y1="232" x2="470" y2="183" stroke="#797979" stroke-width="1.5"/>
+<line x1="330" y1="232" x2="540" y2="183" stroke="#797979" stroke-width="1.5"/>
+<line x1="330" y1="232" x2="80" y2="183" stroke="#797979" stroke-width="1.5"/>
+<line x1="330" y1="232" x2="670" y2="183" stroke="#797979" stroke-width="1.5"/>
+<line x1="330" y1="157" x2="330" y2="108" stroke="#797979" stroke-width="1.5"/>
+<line x1="220" y1="157" x2="110" y2="108" stroke="#797979" stroke-width="1.5"/>
+<line x1="80" y1="157" x2="110" y2="108" stroke="#797979" stroke-width="1.5"/>
+<line x1="680" y1="307" x2="600" y2="258" stroke="#797979" stroke-width="1.5"/>
+<line x1="680" y1="307" x2="760" y2="258" stroke="#797979" stroke-width="1.5"/>
+<line x1="600" y1="232" x2="670" y2="183" stroke="#797979" stroke-width="1.5"/>
+<line x1="220" y1="157" x2="330" y2="33" stroke="#797979" stroke-width="1.5"/>
+<line x1="330" y1="82" x2="330" y2="33" stroke="#797979" stroke-width="1.5"/>
+<line x1="400" y1="157" x2="330" y2="33" stroke="#797979" stroke-width="1.5"/>
+<line x1="470" y1="157" x2="330" y2="33" stroke="#797979" stroke-width="1.5"/>
+<line x1="540" y1="157" x2="330" y2="33" stroke="#797979" stroke-width="1.5"/>
+<rect x="253" y="307" width="155" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="330" y="324" text-anchor="middle" fill="#797979">cl-power-series 0.1</text>
+<rect x="311" y="232" width="38" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="330" y="249" text-anchor="middle" fill="#797979">0.2</text>
+<rect x="201" y="157" width="38" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="220" y="174" text-anchor="middle" fill="#797979">0.3</text>
+<rect x="311" y="157" width="38" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="330" y="174" text-anchor="middle" fill="#797979">0.4</text>
+<rect x="381" y="157" width="38" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="400" y="174" text-anchor="middle" fill="#797979">0.6</text>
+<rect x="451" y="157" width="38" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="470" y="174" text-anchor="middle" fill="#797979">0.7</text>
+<rect x="521" y="157" width="38" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="540" y="174" text-anchor="middle" fill="#797979">0.8</text>
+<rect x="311" y="82" width="38" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="330" y="99" text-anchor="middle" fill="#797979">0.5</text>
+<rect x="304" y="7" width="53" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="330" y="24" text-anchor="middle" fill="#797979">1.0.0</text>
+<rect x="39" y="232" width="162" height="26" rx="4" fill="none" stroke="#797979" stroke-width="1.5"/>
+<text x="120" y="249" text-anchor="middle" fill="#797979">cl-modern-series 0.1</text>
+<rect x="25" y="157" width="111" height="26" rx="4" fill="none" stroke="#797979" stroke-width="1.5"/>
+<text x="80" y="174" text-anchor="middle" fill="#797979">cl-p-adic 0.1</text>
+<rect x="29" y="82" width="162" height="26" rx="4" fill="none" stroke="#797979" stroke-width="1.5"/>
+<text x="110" y="99" text-anchor="middle" fill="#797979">cl-p-adic 0.2 to 0.6</text>
+<rect x="606" y="307" width="148" height="26" rx="4" fill="none" stroke="#797979" stroke-width="1.5"/>
+<text x="680" y="324" text-anchor="middle" fill="#797979">cl-time-series 0.1</text>
+<rect x="526" y="232" width="148" height="26" rx="4" fill="none" stroke="#797979" stroke-width="1.5"/>
+<text x="600" y="249" text-anchor="middle" fill="#797979">cl-time-series 0.2</text>
+<rect x="596" y="157" width="148" height="26" rx="4" fill="none" stroke="#797979" stroke-width="1.5"/>
+<text x="670" y="174" text-anchor="middle" fill="#797979">cl-time-series 0.3</text>
+<rect x="686" y="232" width="148" height="26" rx="4" fill="none" stroke="#797979" stroke-width="1.5"/>
+<text x="760" y="249" text-anchor="middle" fill="#797979">cl-changepoint 0.1</text>
+</svg>

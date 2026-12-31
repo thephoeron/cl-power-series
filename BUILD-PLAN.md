@@ -54,29 +54,9 @@ and approved M1, which is under way.
 What waits for what is a partial order. In this Hasse diagram, later releases
 stand higher.
 
-```mermaid
-graph BT
-  k["cl-power-series 0.1"] --> a["0.2"]
-  a --> s["0.3"]
-  a --> r["0.4"]
-  r --> d["0.5"]
-  a --> g["0.6"]
-  a --> v["0.7"]
-  a --> e["0.8"]
-  k --> ms["cl-modern-series 0.1"]
-  a --> p1["cl-p-adic 0.1"]
-  s --> p2["cl-p-adic 0.2 to 0.6"]
-  p1 --> p2
-  t1["cl-time-series 0.1"] --> t2["cl-time-series 0.2"]
-  t1 --> c1["cl-changepoint 0.1"]
-  a --> t3["cl-time-series 0.3"]
-  t2 --> t3
-  s --> one["1.0.0"]
-  d --> one
-  g --> one
-  v --> one
-  e --> one
-```
+<!-- diagrams.lisp: releases -->
+![Hasse diagram of releases, each above those it waits for: cl-power-series 0.2 waits for cl-power-series 0.1; cl-power-series 0.3 waits for cl-power-series 0.2; cl-power-series 0.4 waits for cl-power-series 0.2; cl-power-series 0.6 waits for cl-power-series 0.2; cl-power-series 0.7 waits for cl-power-series 0.2; cl-power-series 0.8 waits for cl-power-series 0.2; cl-power-series 0.5 waits for cl-power-series 0.4; cl-power-series 1.0.0 waits for cl-power-series 0.3 and cl-power-series 0.5 and cl-power-series 0.6 and cl-power-series 0.7 and cl-power-series 0.8; cl-modern-series 0.1 waits for cl-power-series 0.1; cl-p-adic 0.1 waits for cl-power-series 0.2; cl-p-adic 0.2 to 0.6 waits for cl-power-series 0.3 and cl-p-adic 0.1; cl-time-series 0.2 waits for cl-time-series 0.1; cl-time-series 0.3 waits for cl-power-series 0.2 and cl-time-series 0.2; cl-changepoint 0.1 waits for cl-time-series 0.1](docs/assets/images/hasse/releases.svg)
+<!-- end of releases -->
 
 The numbers of 0.3.0 to 0.8.0 follow the order that was approved. Two releases can
 change places when no upward path joins them. Only the releases have fixed
@@ -458,6 +438,8 @@ comparison finds no difference between the original and its copy.
 - Add `cl-power-series.asd` with the system `cl-power-series/kernel`, Claude
   as `:author`, Colin as `:maintainer`, and the version.
 - Name SERIES's authors in the README, next to this library's.
+- Add the front page of the library's site, in `docs/`, where the manual goes later.
+  Diagrams are images drawn by a Lisp script, since the site shows Mermaid as code.
 
 ### F1.2 Comparison with the original
 
