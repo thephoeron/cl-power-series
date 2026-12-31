@@ -10,10 +10,12 @@ one pull request and one version. It starts as a draft only after Colin approves
 it, and no second pull request is open in this repository meanwhile. The novelty
 survey is done; see [SURVEY.md](SURVEY.md).
 
-**Status: M1 is built, and the rest is a plan.** M1 to M14 revise the plan approved with the
-pitch. M15 to M28 are new, and replace its list of later releases. The changes to
-what was approved are under [Choices](#choices). Colin settled them all on 2026-12-31
-and approved M1. Every later milestone waits for Colin's approval.
+**Status: M1 is released as 0.0.1, M2 is built as 0.0.2, and the rest is a plan.** M1 to M14
+revise the plan approved with the pitch. M15 to M28 are new, and replace its list of later
+releases. The changes to what was approved are under [Choices](#choices). Colin settled
+them all on 2026-12-31 and approved M1, then had the split into modules moved forward from
+M3 to M2. So the missing tests went from M2 to M3. Colin approved the layout of the modules
+on the same day. Every later milestone waits for Colin's approval.
 
 - [The releases](#the-releases)
 - [What was wrong or missing](#what-was-wrong-or-missing)
@@ -21,6 +23,7 @@ and approved M1. Every later milestone waits for Colin's approval.
 - [What the other libraries need](#what-the-other-libraries-need)
 - [The interface, and when it freezes](#the-interface-and-when-it-freezes)
 - [Choices](#choices)
+- [The modules of the kernel](#the-modules-of-the-kernel)
 - [How the tests are organized](#how-the-tests-are-organized)
 - [At every release](#at-every-release)
 - [The speed gate](#the-speed-gate)
@@ -264,6 +267,148 @@ change or add to what was approved with the pitch, or settle what it left open.
    hardest test of the interface, since they change what an exponent is. A fault that
    they show is cheap to mend before 1.0.0 and needs 2.0.0 after it.
 
+## The modules of the kernel
+
+Colin asked for the kernel as logical ASDF modules, each of them one source file or a
+folder of files. SERIES is one file of 9,941 lines, the first 763 of them its change log.
+M2 split it into 12 modules with 45 files, after a file for the package.
+
+The split follows the real dependencies. A script opened the file's 587 top-level forms
+and listed what each one uses: functions, macros, variables, types, and the functions
+that it names. Definitions that call each other in a circle are few, and each circle fits in
+one file. So **no two modules depend on each other**, and neither do two files.
+
+| Module | Files | What it holds | Lines |
+|---|---|---|---|
+| `settings` | 1 | The switches, the special variables that the phases share, and the names of the redefined forms | 100 |
+| `utilities` | 6: `types`, `binding`, `sequences`, `forms`, `constants`, `declarations` | What knows nothing of series: number types, lists, taking code apart and building it, constant folding, declarations | 1060 |
+| `conditions` | 1 | The numbered errors, warnings and restriction violations | 60 |
+| `fragments` | 3: `structures`, `code`, `operations` | The structures `frag` and `sym`, their code, and joining, copying and linking them | 840 |
+| `walker` | 2: `macroexpansion`, `walk` | Macro expansion with renaming, and the walk over a form by templates | 310 |
+| `series-objects` | 1 | Physical series, image series, generators, and printing | 240 |
+| `graph` | 5: `types`, `fragmentation`, `special-forms`, `expressions`, `declarations` | Turning an expression into a graph of fragments, and the templates of the special forms | 490 |
+| `code-generation` | 4: `types`, `variables`, `loops`, `physical` | Turning a fragment into a loop, with its variables and their types, and the unfused form | 570 |
+| `merging` | 8: `coercion`, `substitution`, `dead-code`, `ports`, `on-line`, `off-line`, `splitting`, `phases` | The phases that make one fragment of a graph, and `mergify`, which runs them | 1220 |
+| `definers` | 3: `defs`, `defun`, `fragl` | `defS`, the series `defun`, and the forms that state a fragment | 410 |
+| `library` | 10: `collectors`, `special-forms`, `mapping`, `iteration`, `alteration`, `scanners`, `transducers`, `gatherers`, `producing`, `literals` | Every series function and macro that users call | 3260 |
+| `installation` | 1 | `install`, and the feature | 50 |
+
+The lines are those of 0.0.2, without the notice at the head of each file.
+
+In this Hasse diagram a module stands above those it uses.
+
+<!-- diagrams.lisp: modules -->
+![Hasse diagram of the kernel's modules, each above those it uses: settings uses package; utilities uses package; conditions uses settings and utilities; fragments uses conditions; series-objects uses conditions; walker uses fragments; graph uses walker; code-generation uses fragments and series-objects; merging uses graph and code-generation; definers uses merging; library uses definers; installation uses library](docs/assets/images/hasse/modules.svg)
+<!-- end of modules -->
+
+The definition states each dependency that isn't implied by another, for modules and for
+the files in them:
+
+```lisp
+:components
+((:file "package")
+ (:file "settings" :depends-on ("package"))
+ (:module "utilities"
+  :depends-on ("package")
+  :components ((:file "types")
+               (:file "binding")
+               (:file "sequences" :depends-on ("binding"))
+               (:file "forms" :depends-on ("sequences"))
+               (:file "constants")
+               (:file "declarations" :depends-on ("types" "sequences"))))
+ (:file "conditions" :depends-on ("settings" "utilities"))
+ (:module "fragments"
+  :depends-on ("conditions")
+  :components ((:file "structures")
+               (:file "code" :depends-on ("structures"))
+               (:file "operations" :depends-on ("structures"))))
+ (:module "walker"
+  :depends-on ("fragments")
+  :components ((:file "macroexpansion")
+               (:file "walk" :depends-on ("macroexpansion"))))
+ (:file "series-objects" :depends-on ("conditions"))
+ (:module "graph"
+  :depends-on ("walker")
+  :components ((:file "types")
+               (:file "fragmentation" :depends-on ("types"))
+               (:file "special-forms" :depends-on ("fragmentation"))
+               (:file "expressions" :depends-on ("fragmentation"))
+               (:file "declarations" :depends-on ("expressions"))))
+ (:module "code-generation"
+  :depends-on ("fragments" "series-objects")
+  :components ((:file "types")
+               (:file "variables" :depends-on ("types"))
+               (:file "loops" :depends-on ("variables"))
+               (:file "physical" :depends-on ("loops"))))
+ (:module "merging"
+  :depends-on ("graph" "code-generation")
+  :components ((:file "coercion")
+               (:file "substitution")
+               (:file "dead-code")
+               (:file "ports")
+               (:file "on-line" :depends-on ("ports"))
+               (:file "off-line" :depends-on ("on-line"))
+               (:file "splitting" :depends-on ("on-line"))
+               (:file "phases"
+                :depends-on ("coercion" "substitution" "dead-code" "splitting"))))
+ (:module "definers"
+  :depends-on ("merging")
+  :components ((:file "defs")
+               (:file "defun" :depends-on ("defs"))
+               (:file "fragl")))
+ (:module "library"
+  :depends-on ("definers")
+  :components ((:file "collectors")
+               (:file "special-forms")
+               (:file "mapping")
+               (:file "iteration" :depends-on ("special-forms" "mapping"))
+               (:file "alteration" :depends-on ("mapping"))
+               (:file "scanners" :depends-on ("mapping"))
+               (:file "transducers" :depends-on ("special-forms" "scanners"))
+               (:file "gatherers"
+                :depends-on ("collectors" "special-forms" "scanners"))
+               (:file "producing" :depends-on ("gatherers"))
+               (:file "literals" :depends-on ("scanners"))))
+ (:file "installation" :depends-on ("library")))
+```
+
+**What moves.** Each file keeps the order of the original. Nine definitions leave the code
+that they stand with there, and `install` goes to the end:
+
+- `yes` and `no` go to `utilities/forms`, and `not-contained` and `not-contained-twice` to
+  `utilities/sequences`.
+- `must-be-quoted` goes to `conditions`, `vars-of` to `walker/walk`, and `promote-series`
+  to `series-objects`.
+- `process-top`, which every series function calls when it is expanded, goes to
+  `definers/defs`, and `mergify` to `merging/phases`.
+
+**One use isn't a dependency.** The macro behind `encapsulated` puts a call of `scan` into the user's
+code, so `mapping` names `scan` without needing it loaded.
+
+**One package.** All modules stay in `series-kernel`. The walker's templates and the generated
+code name internal functions by symbol, and 17 original tests call internals. M8 adds the
+package for compatibility.
+
+**What it prepares.** Each later change to classes has its own place:
+
+- M4 brings one file at a time to the style guide.
+- M5 turns the two structures into classes in `fragments/structures`, and the operators in
+  `definers`.
+- M6 replaces the series objects in `series-objects`, and touches `code-generation/physical`
+  and `library/scanners`.
+- M7 adds `feedback` as a file in `library`.
+
+**How it is proved that nothing changed:**
+
+1. Every top-level form that is left of the original is in exactly one file, equal to the
+   form in SERIES's release. Every form or branch that is gone is on a list, with its
+   reason. `tests/tools/forms.lisp` checks both. It does so until M4, the first milestone
+   that changes the code itself. From there on the comparison of the loops takes over.
+2. Each file compiles in a new image that has loaded only what the definition says it needs,
+   without a warning about anything undefined. `tests/tools/isolation.lisp` checks this.
+3. The 569 tests pass on every Lisp where they pass now.
+4. The comparison finds the same values, reports and loops in all 554 forms.
+
 ## How the tests are organized
 
 Tests are written in [cl-falsify](https://github.com/thephoeron/cl-falsify), as approved,
@@ -277,7 +422,7 @@ tests are split between two libraries:
 
 | System here | What it holds | Depends on |
 |---|---|---|
-| `cl-power-series/kernel/tests` | The ported tests from M1 on, the added ones from M2 on, and the comparison with the original | The kernel and cl-falsify |
+| `cl-power-series/kernel/tests` | The ported tests from M1 on, the added ones from M3 on, and the comparison with the original | The kernel and cl-falsify |
 | `cl-power-series/tests` | The tests of the algebra, from M10 on | The library, its checks and cl-falsify |
 | `cl-power-series/checks` | The causality test, as functions that return what they found | The library, and no test library |
 
@@ -314,7 +459,7 @@ wrong, the difference is written down and put to Colin. Only new features, such 
 
 ### What makes the tests comprehensive
 
-Five measures, each with a list in the repository that a test or CI checks. M2 meets the
+Five measures, each with a list in the repository that a test or CI checks. M3 meets the
 first four. The fifth is met at each release.
 
 | Measure | The original tests | What it has to be |
@@ -467,14 +612,11 @@ comparison finds no difference between the original and its copy.
   when Lisp source or the workflow itself changes.
 - List each implementation, version and result in the README.
 
-## M2. Dead code out, missing tests in (0.0.2)
+## M2. Dead code out, and the split into modules (0.0.2)
 
-*Done when* the comparison still finds no difference, every reader conditional
-that is left names a Lisp that stays, and the first four measures of
-[a comprehensive suite](#what-makes-the-tests-comprehensive) are met. Dead code goes
-first, so that no test is written for a branch that is about to disappear. *Risk:* the
-added tests make this a large pull request. If they do, they go to Colin as a version of
-their own before M3.
+*Done when* the four checks under [The modules of the kernel](#the-modules-of-the-kernel) pass,
+and every reader conditional that is left names a Lisp that stays. The code moves only after
+Colin has seen the layout.
 
 ### F2.1 Lisps that go
 
@@ -489,27 +631,32 @@ their own before M3.
   code marked to be ignored.
 - Show that the generated loops haven't changed.
 
-### F2.3 The tests that the original lacks
+### F2.3 The split
+
+- Move the code, unchanged, into the 12 modules, with M.I.T.'s notice in each file.
+- Move the change log out of the code, into `kernel/HISTORY`.
+- Add the tools for the first two checks, and run them in CI.
+
+### F2.4 The system and CI
+
+- Let `(asdf:test-system "cl-power-series")` run the kernel's tests.
+- Run CI on pull requests as well as on pushes, for the same paths.
+
+## M3. The missing tests (0.0.3)
+
+*Done when* the first four measures of
+[a comprehensive suite](#what-makes-the-tests-comprehensive) are met. The dead code is gone
+by then, so no test is written for a branch that disappears, and each added test names the
+module that it covers. *Risk:* this is a large pull request. If it grows too large to review,
+it is divided by module, one version for each part.
+
+### F3.1 The tests that the original lacks
 
 - Test the 12 exported names that no original test uses, then the 8 that only one or two
   use, then every other name in the situations that apply to it.
 - Cause each numbered message, or show that no program can.
 - Test the branch outcomes that nothing exercises, 336 in SBCL before the dead code goes.
 - Run each added test on the classic first.
-
-## M3. Modules (0.0.3)
-
-*Done when* each file compiles in the stated order in a new image, with the same loops.
-
-### F3.1 The split
-
-- Move the code, unchanged, into `package`, `conditions`, `utilities`, `types`,
-  `fragments`, `walker`, `series-objects`, `graph`, `merge`, `codegen`,
-  `definers` and `gatherers`.
-- Move the function library into `scanners`, `transducers`, `collectors` and
-  `alter`.
-- Show that the files can be compiled one by one, in the order that the system
-  states.
 
 ## M4. Style and docstrings (0.0.4)
 
@@ -520,7 +667,7 @@ definition lacks a docstring.
 
 - Bring every file to the style guide of *Learn Lisp The Hard Way*, and check
   the loops after each file.
-- Move the change log out of the code, into `kernel/HISTORY`.
+- Take the check of the forms out of CI, since the code is no longer the original's.
 
 ### F4.2 Docstrings
 
@@ -1056,6 +1203,7 @@ says so in ECL 21.2.1, CLISP 2.49.93+, CCL 1.13 and ABCL 1.9.2.
 | Question | Lisps | Result |
 |---|---|---|
 | Does the original pass its own suite outside SBCL? | SBCL, ECL, CLISP | Yes, all 567 tests. M1 has since found the same on CCL and CMUCL. On ABCL and Clasp the tests don't load, and F4.3 has the reasons |
+| Does the split into 12 modules change anything? | SBCL, CCL, ECL, CLISP | No. In a throwaway copy, made by a script and with the dead code still in, all 569 tests pass on all four. In SBCL the values, reports and loops of all 554 forms are the original's, and each file compiles alone, with only what it depends on loaded, without a warning about anything undefined |
 | Can cl-falsify hold the original tests? | SBCL | Yes. A script wrapped all 567, with their forms and values unchanged, and all passed on the original in 14 seconds |
 | What do the original tests leave out? | SBCL | 12 of 84 exported names, 3 of 51 numbered messages, and 336 of 2040 branch outcomes, as in the pitch |
 | Can a class be both a power series and a series object that is a structure? | SBCL, ECL, CLISP, CCL, ABCL | No, an error on all five. Between two standard classes it works on all five |

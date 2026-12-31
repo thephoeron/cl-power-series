@@ -1,5 +1,20 @@
 _____________________________________________________________________________
 
+The kernel of cl-power-series 0.0.2, 2026:
+
+   - s-code.lisp is split into 45 files in 12 modules, and s-package.lisp is
+     now package.lisp. The forms themselves are unchanged. Nine definitions
+     moved to the module that they belong to; BUILD-PLAN.md names them.
+   - The code for Symbolics Genera, GCL before ANSI, MCL, Scieneer CL,
+     CMUCL 18, Allegro CL 5.0 and 6.1, and Lisps from before the ANSI standard
+     is gone. So is the code behind SERIES-PLAIN, CLTL2-SERIES,
+     OLD-SCAN-RANGE and EXTENSIONS, which nothing turned on, and the code
+     marked to be ignored. tests/tools/forms.lisp lists all of it.
+   - The features :SERIES-ANSI and :ALLEGRO-MODERN are no longer added.
+   - EVAL-WHEN has the ANSI standard's names for its times everywhere.
+   - The change log at the head of the code is in HISTORY.
+_____________________________________________________________________________
+
 2.2.11 as the kernel of cl-power-series 0.0.1, 2026:
 
    - The package is SERIES-KERNEL, with no nickname, so that it can be loaded

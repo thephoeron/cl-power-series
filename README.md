@@ -4,9 +4,10 @@ A planned portable library of formal power series for Common Lisp: series that
 compute and remember their own coefficients, over any coefficient ring. It is
 to stand on a modernized SERIES, split into modules and rewritten with CLOS.
 
-**Status: 0.0.1, the original as the reference.** The kernel is there: SERIES
-2.2.11 with its whole history, in a package of its own, and with nothing else
-changed yet. All of its tests are ported to
+**Status: 0.0.2, the kernel in modules.** The kernel is SERIES 2.2.11 with its whole
+history, in a package of its own. Its one source file is now 12 ASDF modules with 45
+files, and the code for Lisps and switches that are gone is out. Every other form is the
+original's, unchanged. All of its tests are ported to
 [cl-falsify](https://github.com/thephoeron/cl-falsify). There are no power
 series yet.
 
@@ -51,13 +52,21 @@ beside SERIES in either order:
 (series-kernel:collect-sum (series-kernel:scan '(1 2 3)))
 ```
 
-[s-doc.txt](kernel/s-doc.txt) is the original's own documentation.
+[s-doc.txt](kernel/s-doc.txt) is the original's own documentation, and
+[HISTORY](kernel/HISTORY) has the change log that stood in its code.
+
+## The modules of the kernel
+
+A module stands above those it uses. The
+[build plan](BUILD-PLAN.md#the-modules-of-the-kernel) says what is in each.
+
+![Hasse diagram of the 12 modules of the kernel, each above those it uses](docs/assets/images/hasse/modules.svg)
 
 ## Tests
 
 ```lisp
 (ql:quickload "cl-power-series/kernel/tests")
-(asdf:test-system "cl-power-series/kernel/tests")
+(asdf:test-system "cl-power-series")
 ```
 
 They are the 567 tests of SERIES, one for one, and two more that compare each with
@@ -86,12 +95,18 @@ LispWorks and Allegro CL haven't been tried.
 - **On Clasp** there is no `compiler-let`, which SERIES uses and the ANSI standard
   dropped. M4 replaces it.
 
-Two tools need SERIES's release in Quicklisp:
+Four tools check the kernel against the original, and CI runs them all. The first three need
+SERIES's release in Quicklisp:
 
 - `tests/tools/classic.lisp` runs the tests on the classic SERIES.
 - `tests/tools/compare.lisp` runs them in two SBCL images and compares the values, the
   reports and the generated loops. In SBCL 2.7.0, all 554 forms gave the same,
   with 451 loops. It also measures the speed of both.
+- `tests/tools/forms.lisp` checks that each top-level form of the original is in exactly
+  one file, unchanged, and that the rest is gone for a reason on its list. It finds all 592,
+  and 59 forms and branches gone. With `REMOVED=1` it prints those.
+- `tests/tools/isolation.lisp` compiles each file with only what its system definition says
+  it needs, and finds no warning.
 
 ## About this library
 
