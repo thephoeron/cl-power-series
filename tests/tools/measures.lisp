@@ -3,8 +3,8 @@
 ;;;; Copyright (c) 2026 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
-;;;; Checks the first four measures of BUILD-PLAN.md, "The comprehensive suite of the
-;;;; kernel", and writes what it finds to kernel/tests/MEASURES.md:
+;;;; Checks the first four measures of BUILD-PLAN.md, "What makes the tests
+;;;; comprehensive", and writes what it finds to kernel/tests/MEASURES.md:
 ;;;;   1. every exported name has a test, and so have #Z, #M and (SERIES type);
 ;;;;   2. every operator has a test, or a reason, for every situation;
 ;;;;   3. every numbered message has a test that causes it;
@@ -368,7 +368,7 @@
    (list "# What the kernel's tests reach"
          ""
          "`tests/tools/measures.lisp` writes this file, and CI checks that it's up to date. The"
-         "measures are those of [the build plan](../../BUILD-PLAN.md#the-comprehensive-suite-of-the-kernel)."
+         "measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-comprehensive)."
          ""
          (format nil "- ~d tests" (length *tests*))
          (format nil "- ~d exported names, `#Z` and `#M`, each with a test"

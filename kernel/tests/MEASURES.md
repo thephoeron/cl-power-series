@@ -1,7 +1,7 @@
 # What the kernel's tests reach
 
 `tests/tools/measures.lisp` writes this file, and CI checks that it's up to date. The
-measures are those of [the build plan](../../BUILD-PLAN.md#the-comprehensive-suite-of-the-kernel).
+measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-comprehensive).
 
 - 730 tests
 - 84 exported names, `#Z` and `#M`, each with a test
