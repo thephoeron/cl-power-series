@@ -162,4 +162,11 @@
   :changed
   (("library/special-forms" "funcall"))
   :added
-  (("library/special-forms" "funcall-by-name"))))
+  (("library/special-forms" "funcall-by-name")))
+
+ ("MULTIPLE-VALUE-BIND of a series to no variable"
+  :changed
+  (("library/special-forms" "normalize-pair")
+   ("library/special-forms" "multiple-value-bind"))
+  :results
+  (("multiple-value-bind-of-no-variable" 2 :value :loop :report))))

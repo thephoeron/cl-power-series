@@ -56,9 +56,10 @@
   (expect-equal '((1 2) 1)
                 (both-ways '(let ((i 0))
                              (list (multiple-value-bind () (incf i) (collect #Z(1 2))) i))))
-  (known-fault nil '(1 2)
+  (fixed-fault nil '(1 2)
                '(multiple-value-bind () #Z(3 4) (collect #Z(1 2)))
-               "MULTIPLE-VALUE-BIND of a series to no variable"))
+               "MULTIPLE-VALUE-BIND of a series to no variable")
+  (expect-equal 66 (error-number '(collect (mapping ((() #Z(3 4))) 1)))))
 
 ;;; library/gatherers
 

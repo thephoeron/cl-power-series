@@ -136,7 +136,8 @@ The kernel has a function that walks it, and a later table entry takes its place
 `(multiple-value-bind () #Z(3 4) (collect #Z(1 2)))` stops with the error for a malformed
 binding when it's optimized. Unoptimized, it works, and so does any value but a series.
 
-*A fix* lets `normalize-pair` take an empty list of variables.
+*Fixed*: `normalize-pair` takes an empty list of variables there. In `mapping` and `iterate` it
+still is error 66, both ways.
 
 ### optimizable functions whose last form is a variable
 

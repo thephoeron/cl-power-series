@@ -151,13 +151,16 @@
 ; Binding forms processing
 
 ;; HELPER
+;; ALLOW-MULTIPLE-VARS is true for a list of variables, and :OR-NONE if it may be empty.
 (cl:defun normalize-pair (p allow-multiple-vars)
   (cond ((variable-p p) (list (list p) nil))
         ((and (consp p) (variable-p (car p)) (= (length p) 2))
          (list (list (car p)) (cadr p)))
         ((and (consp p) (variable-p (car p)) (= (length p) 1))
          (list (list (car p)) nil))
-        ((and allow-multiple-vars (consp p) (consp (car p))
+        ((and allow-multiple-vars (consp p)
+	      (or (consp (car p))
+		  (and (null (car p)) (eq allow-multiple-vars :or-none)))
               (every #'variable-p (car p))
               (= (length p) 2)) p)
         (t (ers 66 "~%Malformed binding pair " p "."))))
@@ -204,7 +207,7 @@
       (decode-dcls body '(types ignores generic-opts))
     (declare (ignore opt-decls)) 
     (cl:let* ((bindings (process-let-series-pair (list vars values)
-                                                        type-alist t))
+                                                        type-alist :or-none))
                 (*renames* (revappend bindings *renames*)))
       (process-let-series-body ignore-vars forms bindings)))
  :trigger (produces-optimizable-series (caddr call))
