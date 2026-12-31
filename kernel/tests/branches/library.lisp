@@ -183,7 +183,12 @@
   (fixed-fault nil '((1 2) 3 2) '(list (funcall #'collect 'list #Z(1 2))
                                        (funcall #'collect-last #Z(1 3))
                                        (funcall #'(lambda (x) (funcall #'collect-length x)) #Z(a b)))
-               "FUNCALL of a collector by name"))
+               "FUNCALL of a collector by name")
+  ;; Another macro still can't be called.
+  (expect-equal '(refused refused)
+                (mapcar #'(lambda (runner)
+                            (handler-case (funcall runner '(funcall #'and 1 2)) (error () 'refused)))
+                        '(unoptimized optimized))))
 
 ;;; library/mapping
 
