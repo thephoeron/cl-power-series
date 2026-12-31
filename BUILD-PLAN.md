@@ -10,12 +10,12 @@ one pull request and one version. It starts as a draft only after Colin approves
 it, and no second pull request is open in this repository meanwhile. The novelty
 survey is done; see [SURVEY.md](SURVEY.md).
 
-**Status: M1 is released as 0.0.1, M2 is under way, and the rest is a plan.** M1 to M14
+**Status: M1 is released as 0.0.1, M2 is built as 0.0.2, and the rest is a plan.** M1 to M14
 revise the plan approved with the pitch. M15 to M28 are new, and replace its list of later
 releases. The changes to what was approved are under [Choices](#choices). Colin settled
 them all on 2026-12-31 and approved M1, then had the split into modules moved forward from
-M3 to M2. So the missing tests went from M2 to M3. Every later milestone waits for Colin's
-approval.
+M3 to M2. So the missing tests went from M2 to M3. Colin approved the layout of the modules
+on the same day. Every later milestone waits for Colin's approval.
 
 - [The releases](#the-releases)
 - [What was wrong or missing](#what-was-wrong-or-missing)
@@ -271,7 +271,7 @@ change or add to what was approved with the pitch, or settle what it left open.
 
 Colin asked for the kernel as logical ASDF modules, each of them one source file or a
 folder of files. SERIES is one file of 9,941 lines, the first 763 of them its change log.
-M2 splits it into 12 modules with 45 files, after a file for the package.
+M2 split it into 12 modules with 45 files, after a file for the package.
 
 The split follows the real dependencies. A script opened the file's 587 top-level forms
 and listed what each one uses: functions, macros, variables, types, and the functions
@@ -280,20 +280,20 @@ one file. So **no two modules depend on each other**, and neither do two files.
 
 | Module | Files | What it holds | Lines |
 |---|---|---|---|
-| `settings` | 1 | The switches, the special variables that the phases share, and the names of the redefined forms | 110 |
-| `utilities` | 6: `types`, `binding`, `sequences`, `forms`, `constants`, `declarations` | What knows nothing of series: number types, lists, taking code apart and building it, constant folding, declarations | 1130 |
+| `settings` | 1 | The switches, the special variables that the phases share, and the names of the redefined forms | 100 |
+| `utilities` | 6: `types`, `binding`, `sequences`, `forms`, `constants`, `declarations` | What knows nothing of series: number types, lists, taking code apart and building it, constant folding, declarations | 1060 |
 | `conditions` | 1 | The numbered errors, warnings and restriction violations | 60 |
-| `fragments` | 3: `structures`, `code`, `operations` | The structures `frag` and `sym`, their code, and joining, copying and linking them | 980 |
-| `walker` | 2: `macroexpansion`, `walk` | Macro expansion with renaming, and the walk over a form by templates | 320 |
-| `series-objects` | 1 | Physical series, image series, generators, and printing | 250 |
-| `graph` | 5: `types`, `fragmentation`, `special-forms`, `expressions`, `declarations` | Turning an expression into a graph of fragments, and the templates of the special forms | 500 |
-| `code-generation` | 4: `types`, `variables`, `loops`, `physical` | Turning a fragment into a loop, with its variables and their types, and the unfused form | 750 |
-| `merging` | 8: `coercion`, `substitution`, `dead-code`, `ports`, `on-line`, `off-line`, `splitting`, `phases` | The phases that make one fragment of a graph, and `mergify`, which runs them | 1180 |
-| `definers` | 3: `defs`, `defun`, `fragl` | `defS`, the series `defun`, and the forms that state a fragment | 440 |
-| `library` | 10: `collectors`, `special-forms`, `mapping`, `iteration`, `alteration`, `scanners`, `transducers`, `gatherers`, `producing`, `literals` | Every series function and macro that users call | 3510 |
-| `installation` | 1 | `install`, and the feature | 70 |
+| `fragments` | 3: `structures`, `code`, `operations` | The structures `frag` and `sym`, their code, and joining, copying and linking them | 840 |
+| `walker` | 2: `macroexpansion`, `walk` | Macro expansion with renaming, and the walk over a form by templates | 310 |
+| `series-objects` | 1 | Physical series, image series, generators, and printing | 240 |
+| `graph` | 5: `types`, `fragmentation`, `special-forms`, `expressions`, `declarations` | Turning an expression into a graph of fragments, and the templates of the special forms | 490 |
+| `code-generation` | 4: `types`, `variables`, `loops`, `physical` | Turning a fragment into a loop, with its variables and their types, and the unfused form | 570 |
+| `merging` | 8: `coercion`, `substitution`, `dead-code`, `ports`, `on-line`, `off-line`, `splitting`, `phases` | The phases that make one fragment of a graph, and `mergify`, which runs them | 1220 |
+| `definers` | 3: `defs`, `defun`, `fragl` | `defS`, the series `defun`, and the forms that state a fragment | 410 |
+| `library` | 10: `collectors`, `special-forms`, `mapping`, `iteration`, `alteration`, `scanners`, `transducers`, `gatherers`, `producing`, `literals` | Every series function and macro that users call | 3260 |
+| `installation` | 1 | `install`, and the feature | 50 |
 
-The lines are counted before the dead code goes, without the change log.
+The lines are those of 0.0.2, without the notice at the head of each file.
 
 In this Hasse diagram a module stands above those it uses.
 
@@ -402,9 +402,10 @@ package for compatibility.
 
 1. Every top-level form that is left of the original is in exactly one file, equal to the
    form in SERIES's release. Every form or branch that is gone is on a list, with its
-   reason. A tool in the repository checks both.
+   reason. `tests/tools/forms.lisp` checks both. It does so until M4, the first milestone
+   that changes the code itself. From there on the comparison of the loops takes over.
 2. Each file compiles in a new image that has loaded only what the definition says it needs,
-   without a warning about anything undefined.
+   without a warning about anything undefined. `tests/tools/isolation.lisp` checks this.
 3. The 569 tests pass on every Lisp where they pass now.
 4. The comparison finds the same values, reports and loops in all 554 forms.
 
@@ -666,6 +667,7 @@ definition lacks a docstring.
 
 - Bring every file to the style guide of *Learn Lisp The Hard Way*, and check
   the loops after each file.
+- Take the check of the forms out of CI, since the code is no longer the original's.
 
 ### F4.2 Docstrings
 
@@ -1201,7 +1203,7 @@ says so in ECL 21.2.1, CLISP 2.49.93+, CCL 1.13 and ABCL 1.9.2.
 | Question | Lisps | Result |
 |---|---|---|
 | Does the original pass its own suite outside SBCL? | SBCL, ECL, CLISP | Yes, all 567 tests. M1 has since found the same on CCL and CMUCL. On ABCL and Clasp the tests don't load, and F4.3 has the reasons |
-| Does the split into 12 modules change anything? | SBCL, CCL, CLISP | No. In a throwaway copy, made by a script and with the dead code still in, all 569 tests pass. In SBCL the values, reports and loops of all 554 forms are the original's, and each file compiles alone, with only what it depends on loaded, without a warning about anything undefined |
+| Does the split into 12 modules change anything? | SBCL, CCL, ECL, CLISP | No. In a throwaway copy, made by a script and with the dead code still in, all 569 tests pass on all four. In SBCL the values, reports and loops of all 554 forms are the original's, and each file compiles alone, with only what it depends on loaded, without a warning about anything undefined |
 | Can cl-falsify hold the original tests? | SBCL | Yes. A script wrapped all 567, with their forms and values unchanged, and all passed on the original in 14 seconds |
 | What do the original tests leave out? | SBCL | 12 of 84 exported names, 3 of 51 numbered messages, and 336 of 2040 branch outcomes, as in the pitch |
 | Can a class be both a power series and a series object that is a structure? | SBCL, ECL, CLISP, CCL, ABCL | No, an error on all five. Between two standard classes it works on all five |

@@ -4,8 +4,8 @@ CL-POWER-SERIES is to be a portable Common Lisp library of formal power series t
 compute and remember their own coefficients, over any coefficient ring. It stands on a
 modernized SERIES, split into modules and rewritten with CLOS.
 
-**There is no release yet.** The manual comes with 0.1.0, the kernel. Until then, these
-documents in the repository describe the library:
+**The kernel is there, and power series aren't yet.** The manual comes with 0.1.0. Until
+then, these documents in the repository describe the library:
 
 | Document | What it holds |
 | --- | --- |
