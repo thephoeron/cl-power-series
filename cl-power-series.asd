@@ -91,7 +91,7 @@
    (:file "installation" :depends-on ("library"))))
 
 (asdf:defsystem "cl-power-series/kernel/tests"
-  :description "The tests of the kernel in cl-falsify: all 567 of SERIES's own, ported."
+  :description "The tests of the kernel in cl-falsify: all 567 of SERIES's own, ported, and those that they leave out."
   :version "0.0.3"
   :author "Claude (Anthropic), from the tests of SERIES by Richard C. Waters and others"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
@@ -140,7 +140,9 @@
                              (:file "definers")
                              (:file "library")
                              (:file "installation")))
-               (:static-file "original-tests.sexp"))
+               (:static-file "original-tests.sexp")
+               (:static-file "unreached.sexp")
+               (:static-file "MEASURES.md"))
   :perform (asdf:test-op (operation system)
              (declare (ignore operation system))
              (uiop:symbol-call '#:cl-falsify '#:test-system "SERIES-KERNEL/TESTS:KERNEL")))

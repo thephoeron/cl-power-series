@@ -34,6 +34,8 @@
 (deftest endless-literal-series
     (:suite messages
      :claim "a circular list after #Z is error 100")
+  ;; Not #1=(a . #1#), whose end the reader may put in place after #Z has seen it.
   (expect-equal 100
                 (error-number
-                 '(let ((*readtable* *series-readtable*)) (read-from-string "#Z#1=(a . #1#)")))))
+                 '(let ((*readtable* *series-readtable*))
+                   (read-from-string "#Z#.(let ((l (list 1))) (setf (cdr l) l))")))))

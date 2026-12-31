@@ -47,6 +47,8 @@
                 '(let ((seen '()))
                    (alter (to-alter #Z(a) (lambda (new) (push new seen))) #Z(1 2))
                    seen))
+  ;; ECL 21.2.1 compiles a RETURN from inside MAPCAR wrongly; see FAULTS.md.
+  #-ecl
   (in-situation :lengths '((1 x))
                 '(let ((seen '()))
                    (alter (to-alter #Z(a b) (lambda (new state) (push (list new state) seen)) #Z(x))

@@ -1,0 +1,195 @@
+# Faults of the original
+
+The tests of 0.0.3 found these. SERIES 2.2.11 has each one too: the same tests run on it
+in CI. The kernel's code still is the original's, so none is fixed here. Where a test
+expects a fault, it calls `known-fault` with the name below, and it fails once the fault
+is gone.
+
+*Optimized* is the loop that SERIES makes of an expression. *Unoptimized* is what the
+expression does when it can't be made into a loop, or when
+`*optimize-series-expressions*` is false. The two should always agree.
+
+## Wrong results
+
+Nothing is reported, and the value is wrong.
+
+### a series whose readers end at different times
+
+```lisp
+(let ((x (scan (list 1 2 3))))
+  (list (collect (map-fn t #'cons x #Z(5 6)))
+        (collect (catenate x #Z(7)))))
+```
+
+Optimized, the first list is `((1 . 5) (2 . 6) (3 . 6))`. It should be `((1 . 5) (2 . 6))`.
+The loop has to go on after `#Z(5 6)` ends, for the other reader of `x`, and it runs the
+first reader once more with the old 6.
+
+*A fix* changes how a loop goes on for the readers that are left (`merging/off-line`). It
+gives right results where they were wrong, and changes the loops of such expressions only.
+
+### SCAN of what COLLECT gives
+
+`(collect (scan (collect 'vector #Z(1 2))))` is `#(1 2)` optimized. It should be `(1 2)`.
+`lister-p` looks for the type in the wrong place of the call, takes the vector for a list,
+and hands it on unchanged. `(collect 'vector (scan (collect 'vector #Z(1 2))))` stops with a
+type error for the same reason.
+
+*A fix* reads the type from the right place. Expressions that collect a list keep the
+shortcut, and the others copy.
+
+### a sequence type that a call of LIST computes
+
+`(collect (list 'vector t) #Z(1 2))` is a list optimized, and a vector unoptimized.
+`(collect (scan (list 'vector t) (vector 1 2)))` stops with an error optimized. The call
+of `list` is itself read as the type `(list 'vector)`.
+
+*A fix* takes only a quoted type for one that is known when the expression is compiled.
+
+### SCAN of a vector with a fill pointer
+
+`(collect (scan v))`, where `v` has three elements and its fill pointer is at 2, has two
+elements optimized and three unoptimized. With `(scan 'vector v)` it's two both ways.
+
+*A fix* makes it two both ways, as Common Lisp's sequence functions have it.
+
+## A loop that never ends
+
+### a choice from two series that others read too
+
+```lisp
+(let* ((a #Z(1 2 3))
+       (b #Z(4 5 6))
+       (x (choose-if #'oddp (map-fn t #'* a b))))
+  (list (collect a) (collect b) (collect (catenate x #Z(9)))))
+```
+
+Optimized, this never ends. Unoptimized it's `((1 2 3) (4 5 6) (9))`. With only one of `a`
+and `b` read as well, it's right.
+
+*A fix* is in the same place as that for readers that end at different times.
+
+## Valid code refused
+
+Each of these stops with an error, and works the other way or in plain Common Lisp.
+
+### a declared number type without 0
+
+`(let ((x #Z(5 6))) (declare (type (series (integer 1)) x)) (collect x))` can't be compiled,
+and nor can `(map-fn '(integer 1 10) ...)`. A loop's variables get 0 as their first value
+whatever type of numbers they have.
+
+*A fix* gives such a variable no first value, or a wider type.
+
+### AND in the declared type of a series
+
+`(declare (type (and series (series integer)) x))` stops for the same reason. The type is
+read as `(and series integer)`, and 0 isn't of that type. ECL is the exception.
+
+*A fix* takes the element type from the parts that have one, as it's done for `or`.
+
+### readers of files and streams with a declared type
+
+A series from `scan-file` or `scan-stream` that is declared `(series integer)` is a type
+error in SBCL, CMUCL and ECL, since the variable for the element starts as `nil`.
+
+*A fix* declares the variable `(or null integer)`.
+
+### gatherers of collectors that end early
+
+A gatherer of `collect-first`, `collect-nth`, `collect-and` or `collect-or` can't be used,
+optimized or not. Its code jumps to a label that isn't there.
+
+*A fix* gives the gatherer that label, and has to say what `next-out` does once the
+collector has its result.
+
+### FUNCALL of a collector by name
+
+`(funcall #'collect-sum #Z(1 2))` works optimized. Unoptimized it's an error, since
+`collect-sum` is a macro.
+
+*A fix* makes the collectors functions with an optimizer, which the plan has for M6 anyway.
+
+### LAMBDA forms with more than required parameters
+
+`((lambda (&optional (y 5)) y))` inside a series expression stops with a type error. The
+same form with only required parameters works.
+
+*A fix* is one test in `m-&-r1`, after which the code that is there for such forms is used.
+
+### COMPILER-LET inside a series expression
+
+`compiler-let` inside a series expression stops with a type error. Around one, it works.
+The kernel has a function that walks it, and a later table entry takes its place.
+
+*A fix* takes that entry out.
+
+### optimizable functions whose last form is a variable
+
+`defun` with `optimizable-series-function` fails when the last form is only the name of an
+input, as in a function that gives its input back.
+
+*A fix* makes that output a copy of the input inside the function.
+
+### COLLECT with the type SEQUENCE
+
+`(collect 'sequence #Z(1 0 1))` is an error, and not one of SERIES's own. `make-sequence` gets
+`sequence` for the type, which doesn't say what to make. The documentation asks for a
+proper subtype, so this may stay an error, with a message of its own.
+
+*A fix* makes a list, or reports the error.
+
+### COLLECT with the type SIMPLE-VECTOR
+
+`(collect 'simple-vector ...)` can't be compiled, except in CLISP. Unoptimized, it works.
+With a length, as in `(simple-vector 3)`, it works both ways.
+
+*A fix* declares the variable with a type that is one, `simple-vector` alone.
+
+### COLLECT with an array type of rank 1
+
+`(collect '(array t 1) ...)` takes the rank 1 for the length 0, and stops at the first
+element.
+
+*A fix* takes a number there for the rank.
+
+### unoptimized ENCAPSULATED of a scanner without elements
+
+`encapsulated` of a `scan-fn` that gives no element is error 60 unoptimized, and an empty
+series optimized.
+
+*A fix* gives an empty series both ways.
+
+### PRODUCING that passes on the alterability of no input
+
+A `propagate-alterability` declaration in `producing` that names something else than an
+input is ignored optimized, and an error unoptimized.
+
+*A fix* reports it both ways, with a message of its own.
+
+## Inside the kernel
+
+### BIND-IF* with one other form
+
+`(bind-if* (a nil) a 2)` puts its last form in a list, `(2)`, which isn't valid. With no
+other form or several, it works. Nothing in the kernel uses it with one.
+
+*A fix* takes the form itself.
+
+## Without a test
+
+- **PRODUCING reads every input off-line.** The code that would let the first input of
+  `producing` pass in step with the loop looks for `(terminate-producing)`, and the
+  function has already replaced that. The results are right and the loops are longer than
+  they need to be. *A fix* changes the loops that `producing` makes.
+- **`delete1a` doesn't stop** when it's asked to take an item out of a list of two or more
+  that doesn't have it. Nothing in the kernel does that.
+- **`defs-1` puts a declaration in one list too many** when an operator's documentation
+  comes with one. No operator's does.
+
+## In one Lisp
+
+- **ECL 21.2.1** compiles a `return` from inside `mapcar` wrongly, and goes on with what
+  `mapcar` had so far. So a series from `to-alter` has one element too many there,
+  unoptimized, when one of its other inputs ends first. This is ECL's fault. A loop in
+  place of that `mapcar` would avoid it.
