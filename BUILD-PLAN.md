@@ -20,6 +20,7 @@ what was approved are under [Choices](#choices), and wait for Colin.
 - [What the other libraries need](#what-the-other-libraries-need)
 - [The interface, and when it freezes](#the-interface-and-when-it-freezes)
 - [Choices](#choices)
+- [How the tests are organized](#how-the-tests-are-organized)
 - [At every release](#at-every-release)
 - [The speed gate](#the-speed-gate)
 - [What would stop the plan](#what-would-stop-the-plan)
@@ -280,6 +281,25 @@ approved, or settle what it left open.
    hardest test of the interface, since they change what an exponent is. A fault that
    they show is cheap to mend before 1.0.0 and needs 2.0.0 after it.
 
+## How the tests are organized
+
+Tests are written in [cl-falsify](https://github.com/thephoeron/cl-falsify), as approved,
+with seeded trials for the algebraic laws. SERIES's own 567 tests are the exception: they
+stay as they are, on the small harness in their file, with M.I.T.'s notice.
+
+| System | What it holds | Depends on |
+|---|---|---|
+| `cl-power-series/kernel/tests` | The 567 tests, the comparison with the original, and the kernel's new tests in cl-falsify, from M1 on | The kernel and cl-falsify |
+| `cl-power-series/tests` | The tests of the algebra in cl-falsify, from M10 on | The library, its checks and cl-falsify |
+| `cl-power-series/checks` | The causality test, as functions that return what they found | The library, and no test library |
+
+- **cl-modern-series loads the first** and names its own package as the one to test. In
+  Quicklisp's dist of 2026-12-26, cl-falsify depends on alexandria, closer-mop, ASDF and
+  UIOP, and not on SERIES. So loading it doesn't bring in the classic, before the switch
+  or after it.
+- **Other libraries load the third** in whatever they test with. Our own tests call the
+  same functions from cl-falsify.
+
 ## At every release
 
 Each of 0.1.0 to 1.0.0 has this in its last milestone, before the pull request is
@@ -383,8 +403,8 @@ original and its copy.
 
 - Run its 567 tests on every Lisp in CI and record the results, with the cause
   of each failure on ABCL and Clasp.
-- Write tests for the branches that nothing exercises, 336 outcomes in SBCL at
-  the time of the pitch.
+- Write tests in cl-falsify for the branches that nothing exercises, 336 outcomes in
+  SBCL at the time of the pitch.
 
 ### F1.4 Continuous integration
 
@@ -484,8 +504,8 @@ class of series and a collection defined outside the kernel work, fused and unfu
   generator, for scanning a collection and for collecting into one.
 - Let a scan have several outputs and a collector several inputs, as `scan-alist` and
   `collect-alist` do.
-- Tests with a class of series and a collection defined outside the kernel, one of them
-  with two outputs.
+- Tests in cl-falsify, with a class of series and a collection defined outside the
+  kernel, one of them with two outputs.
 
 ### F6.3 Printing and types
 
@@ -575,7 +595,12 @@ each block can't come within twice the time of a loop written for the type.
   cl-primality, in Quicklisp, tests with random bases and has a licence of its own
   (LLGPL), so the plan is to write one.
 
-### F10.3 Polynomials
+### F10.3 The tests of the algebra
+
+- Start `cl-power-series/tests` on cl-falsify, with the laws of a ring as seeded trials
+  that any ring can be run through. Every later milestone adds its own laws there.
+
+### F10.4 Polynomials
 
 - `polynomial` over any ring, with its degree, value, derivative, sum and product.
 - Division, greatest common divisor and squarefree parts over a field.
