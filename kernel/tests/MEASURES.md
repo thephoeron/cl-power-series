@@ -3,11 +3,11 @@
 `tests/tools/measures.lisp` writes this file, and CI checks that it's up to date. The
 measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-comprehensive).
 
-- 746 tests
+- 747 tests
 - 84 exported names, `#Z` and `#M`, each with a test
 - 6 situations, in which each operator has a test or a reason
 - 52 numbered messages, each caused by a test
-- 2020 of 2036 branch outcomes reached in SBCL, and a reason for each of the other 16
+- 2022 of 2038 branch outcomes reached in SBCL, and a reason for each of the other 16
 - 20 faults of the original that tests show, in [FAULTS.md](../FAULTS.md)
 
 ## Names and situations
@@ -57,15 +57,15 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `cotruncate` | `cotruncate-situations` | yes | yes | yes | yes | yes | yes |
 | `encapsulated` | `encapsulated-situations` | fault | yes | yes | yes | yes | yes |
 | `expand` | `expand-situations` | yes | yes | yes | yes | yes | yes |
-| `fgather-next` | `fgather-next-and-result-situations` | yes | yes | n/a | fault | yes | yes |
-| `fgather-result` | `fgather-next-and-result-situations` | yes | yes | n/a | fault | yes | yes |
-| `fgathering` | `fgathering-situations` | yes | yes | n/a | fault | yes | yes |
-| `fgatherlet` | `fgatherlet-situations` | yes | yes | n/a | fault | yes | yes |
-| `gather-next` | `gather-next-and-result-situations` | yes | yes | n/a | fault | yes | yes |
-| `gather-result` | `gather-next-and-result-situations` | yes | yes | n/a | fault | yes | yes |
-| `gatherer` | `gatherer-situations` | yes | yes | n/a | fault | yes | yes |
-| `gathering` | `gathering-situations` | yes | yes | n/a | fault | yes | yes |
-| `gatherlet` | `gatherlet-situations` | yes | yes | n/a | fault | yes | yes |
+| `fgather-next` | `fgather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |
+| `fgather-result` | `fgather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |
+| `fgathering` | `fgathering-situations` | yes | yes | n/a | yes | yes | yes |
+| `fgatherlet` | `fgatherlet-situations` | yes | yes | n/a | yes | yes | yes |
+| `gather-next` | `gather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |
+| `gather-result` | `gather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |
+| `gatherer` | `gatherer-situations` | yes | yes | n/a | yes | yes | yes |
+| `gathering` | `gathering-situations` | yes | yes | n/a | yes | yes | yes |
+| `gatherlet` | `gatherlet-situations` | yes | yes | n/a | yes | yes | yes |
 | `generator` | `generator-situations` | yes | yes | n/a | yes | yes | yes |
 | `indefinite-extent` | `indefinite-extent-lets-gatherers-escape` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `iterate` | `iterate-situations` | yes | yes | yes | yes | yes | yes |
@@ -76,14 +76,14 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `mask` | `mask-situations` | yes | yes | n/a | yes | yes | yes |
 | `mingle` | `mingle-situations` | yes | yes | yes | yes | yes | yes |
 | `next-in` | `next-in-situations` | yes | yes | n/a | yes | yes | yes |
-| `next-out` | `next-out-situations` | n/a | yes | n/a | fault | yes | yes |
+| `next-out` | `next-out-situations` | n/a | yes | n/a | yes | yes | yes |
 | `off-line-port` | `off-line-port-is-allowed` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `optimizable-series-function` | `optimizable-series-function-fuses` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `positions` | `positions-situations` | yes | yes | n/a | yes | yes | yes |
 | `previous` | `previous-situations` | yes | yes | n/a | yes | yes | yes |
 | `producing` | `producing-situations` | yes | yes | yes | yes | yes | yes |
 | `propagate-alterability` | `propagate-alterability-lets-alter-through` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
-| `result-of` | `result-of-situations` | yes | yes | n/a | fault | yes | yes |
+| `result-of` | `result-of-situations` | yes | yes | n/a | yes | yes | yes |
 | `scan` | `scan-situations` | yes | yes | n/a | yes | yes | yes |
 | `scan-alist` | `scan-alist-situations` | yes | yes | n/a | yes | yes | yes |
 | `scan-file` | `scan-file-situations` | yes | yes | n/a | yes | yes | yes |

@@ -55,10 +55,21 @@
 
 ;; this assumes the frag is a one-in one-out collector and that if
 ;; there are wrappers, they are only relevant to the epilog.
+;; A collector that has its result before the last element jumps to END.
+;; The gatherer notes that, and ignores the values that come after.
 (cl:defun gathererify (frag)
   (when (off-line-spot (car (args frag)))
     (convert-to-reducer (car (args frag))))
-  (cl:let ((code `(tagbody ,@(body frag)))
+  (cl:let ((code (if (contains-p end (body frag))
+		     (cl:let ((ended (new-var 'ended))
+			      (more (new-var 'more)))
+		       (add-literal-aux frag ended 'boolean nil)
+		       `(tagbody (if ,ended (go ,end))
+				 ,@(body frag)
+				 (go ,more)
+			  ,end   (setq ,ended t)
+			  ,more))
+		   `(tagbody ,@(body frag))))
 	   (ecode `(progn ,@(epilog frag)))
 	   (wrps (wrappers frag)))
    (setq ecode (apply-wrappers wrps ecode #'epilog-wrapper-p))

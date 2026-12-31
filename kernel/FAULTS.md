@@ -103,8 +103,9 @@ streams have this one variable more.
 A gatherer of `collect-first`, `collect-nth`, `collect-and` or `collect-or` can't be used,
 optimized or not. Its code jumps to a label that isn't there.
 
-*A fix* gives the gatherer that label, and has to say what `next-out` does once the
-collector has its result.
+*Fixed*: the gatherer has that label. A gatherer gives what its collector makes of all the
+elements in order. So once the collector has its result, `next-out` is still allowed, and
+changes nothing.
 
 ### FUNCALL of a collector by name
 

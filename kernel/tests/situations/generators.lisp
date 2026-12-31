@@ -64,7 +64,7 @@
   (in-situation :one-element 5
                 '(let ((g (gatherer #'collect-sum))) (next-out g 5) (result-of g)))
   (does-not-apply :lengths "Its collector takes one series.")
-  (known-fault :early-end 'a
+  (fixed-fault :early-end 'a
                 '(let ((g (gatherer (lambda (x) (collect-first x)))))
                    (next-out g 'a) (next-out g 'b) (result-of g))
                "gatherers of collectors that end early")
@@ -85,7 +85,7 @@
   (in-situation :one-element '(nil (a))
                 '(let ((g (gatherer #'collect))) (list (next-out g 'a) (result-of g))))
   (does-not-apply :lengths "It takes no series.")
-  (known-fault :early-end t
+  (fixed-fault :early-end t
                 '(let ((g (gatherer #'collect-or))) (next-out g t) (next-out g nil) (result-of g))
                "gatherers of collectors that end early")
   (in-situation :declared-type 6
@@ -105,7 +105,7 @@
   (in-situation :one-element 1
                 '(let ((g (gatherer #'collect-length))) (next-out g 'a) (result-of g)))
   (does-not-apply :lengths "It takes no series.")
-  (known-fault :early-end nil
+  (fixed-fault :early-end nil
                 '(let ((g (gatherer #'collect-and))) (next-out g nil) (next-out g t) (result-of g))
                "gatherers of collectors that end early")
   (in-situation :declared-type 7
@@ -125,7 +125,7 @@
   (in-situation :one-element '(a)
                 '(let ((g (gatherer #'collect))) (gather-next g 'a) (gather-result g)))
   (does-not-apply :lengths "They take no series.")
-  (known-fault :early-end 'a
+  (fixed-fault :early-end 'a
                 '(let ((g (gatherer (lambda (x) (collect-first x)))))
                    (gather-next g 'a) (gather-next g 'b) (gather-result g))
                "gatherers of collectors that end early")
@@ -146,7 +146,7 @@
   (in-situation :one-element '(a)
                 '(fgatherlet ((g collect)) (fgather-next g 'a) (fgather-result g)))
   (does-not-apply :lengths "They take no series.")
-  (known-fault :early-end 'a
+  (fixed-fault :early-end 'a
                 '(fgatherlet ((g (lambda (x) (collect-first x))))
                    (fgather-next g 'a) (fgather-next g 'b) (fgather-result g))
                "gatherers of collectors that end early")
@@ -170,7 +170,7 @@
                          sum)
                    (list sum 'body)))
   (does-not-apply :lengths "It takes no series.")
-  (known-fault :early-end '(a 3)
+  (fixed-fault :early-end '(a 3)
                 '(gatherlet ((f (lambda (x) (collect-first x))) (g collect-sum))
                    (next-out f 'a) (next-out f 'b) (next-out g 1) (next-out g 2)
                    (list (result-of f) (result-of g)))
@@ -192,7 +192,7 @@
   (in-situation :one-element 'body
                 '(fgatherlet ((g collect-sum)) (fgather-next g 5) 'body))
   (does-not-apply :lengths "It takes no series.")
-  (known-fault :early-end '(a 3)
+  (fixed-fault :early-end '(a 3)
                 '(fgatherlet ((f (lambda (x) (collect-first x))) (g collect-sum))
                    (fgather-next f 'a) (fgather-next f 'b) (fgather-next g 1) (fgather-next g 2)
                    (list (fgather-result f) (fgather-result g)))
@@ -214,7 +214,7 @@
                 '(multiple-value-list (gathering ((x collect) (y collect-sum)))))
   (in-situation :one-element 5 '(gathering ((y collect-sum)) (next-out y 5)))
   (does-not-apply :lengths "It takes no series.")
-  (known-fault :early-end 'a
+  (fixed-fault :early-end 'a
                 '(gathering ((f (lambda (x) (collect-first x)))) (next-out f 'a) (next-out f 'b))
                "gatherers of collectors that end early")
   (in-situation :declared-type 3
@@ -234,7 +234,7 @@
                 '(multiple-value-list (fgathering ((x collect) (y collect-sum)))))
   (in-situation :one-element 5 '(fgathering ((y collect-sum)) (fgather-next y 5)))
   (does-not-apply :lengths "It takes no series.")
-  (known-fault :early-end 'a
+  (fixed-fault :early-end 'a
                 '(fgathering ((f (lambda (x) (collect-first x))))
                    (fgather-next f 'a) (fgather-next f 'b))
                "gatherers of collectors that end early")

@@ -277,6 +277,25 @@
 
 ;;; library/gatherers
 
+(deftest gatherers-that-end-early
+    (:suite library-branches
+     :claim "a gatherer ignores what it gets once its collector has its result"
+     :tags (gatherer gathering gathererify))
+  (dolist (example '((nil (collect (subseries x 0 0))) ((2) (collect (subseries x 1 2)))
+                     ((1) (collect (until-if #'evenp x)))
+                     (((1 . 4) (2 . 5)) (collect (map-fn t #'cons x #Z(4 5))))))
+    (fixed-fault nil (first example)
+                 `(let ((g (gatherer (lambda (x) ,(second example)))))
+                    (next-out g 1) (next-out g 2) (next-out g 3)
+                    (result-of g))
+                 "gatherers of collectors that end early"))
+  (fixed-fault nil '(1 (1 2 3) (1))
+               '(multiple-value-list
+                 (gathering ((a collect-first) (b collect)
+                             (c (lambda (x) (collect (until-if #'evenp x)))))
+                   (dolist (i '(1 2 3)) (next-out a i) (next-out b i) (next-out c i))))
+               "gatherers of collectors that end early"))
+
 (deftest gatherers-with-local-declarations
     (:suite library-branches
      :claim "GATHERLET takes collectors of a type that no first value has"

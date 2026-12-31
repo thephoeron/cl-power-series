@@ -123,4 +123,23 @@
    ("scan-stream-situations" 3 :loop)
    ("scan-stream-situations" 4 :value :loop)
    ("scan-stream-situations" 5 :loop)
-   ("physical-fragments-with-wrappers" 2 :loop))))
+   ("physical-fragments-with-wrappers" 2 :loop)))
+
+ ("gatherers of collectors that end early"
+  :changed
+  (("library/gatherers" "gathererify"))
+  :results
+  (("gatherer-situations" 3 :value)
+   ("next-out-situations" 2 :value)
+   ("result-of-situations" 3 :value)
+   ("gather-next-and-result-situations" 3 :value)
+   ("fgather-next-and-result-situations" 3 :value)
+   ("gatherlet-situations" 3 :value)
+   ("fgatherlet-situations" 3 :value)
+   ("gathering-situations" 3 :value)
+   ("fgathering-situations" 3 :value)
+   ("gatherers-that-end-early" 1 :value)
+   ("gatherers-that-end-early" 2 :value)
+   ("gatherers-that-end-early" 3 :value)
+   ("gatherers-that-end-early" 4 :value)
+   ("gatherers-that-end-early" 5 :value))))
