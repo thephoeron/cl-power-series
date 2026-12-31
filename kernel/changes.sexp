@@ -1,0 +1,18 @@
+;;;; kernel/changes.sexp
+
+;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Released under the MIT License. See LICENSE for more information.
+
+;;;; What the kernel's code and results have that SERIES 2.2.11 doesn't, for each fault of
+;;;; kernel/FAULTS.md that is fixed.  Each entry is the name of the fault, and then:
+;;;;
+;;;;   :changed  the definitions of the original that differ, as lists of the file and the name;
+;;;;   :added    the definitions that the original doesn't have, in the same way;
+;;;;   :results  the forms in the tests that give something else than in the original, as lists
+;;;;             of the test, the number of the form among those that it runs with optimization,
+;;;;             and what differs: :value, :loop or :report.
+;;;;
+;;;; tests/tools/forms.lisp checks the definitions, and tests/tools/compare.lisp the results.
+;;;; Both fail for a difference that isn't here, and for an entry that no longer differs.
+
+()

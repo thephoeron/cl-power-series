@@ -9,6 +9,9 @@
 ;;;; the same and at the same times of evaluation, and no file may have another form.
 ;;;; With Quicklisp loaded, from the root of the repository:
 ;;;;   sbcl --non-interactive --load tests/tools/forms.lisp
+;;;; The definitions that a fix changes or adds are listed in kernel/changes.sexp, each for a
+;;;; fault of the original.  Only those may differ, and each of them has to.
+;;;;
 ;;;; It prints FORMS-PASSED when that holds, and exits with 1 otherwise.  With REMOVED=1
 ;;;; in the environment it also prints each form and each branch that is gone, with its
 ;;;; line in the original and the reason.
@@ -17,8 +20,8 @@
 ;;;; is loaded, and the code for every Lisp is compared, not only for the one that runs
 ;;;; the check.  Comments, blanks and the case of symbols don't count.
 ;;;;
-;;;; It holds while the code is the original's.  The first milestone that changes the code
-;;;; retires it, and the comparison of the generated loops goes on.
+;;;; It holds while nearly all of the code is the original's.  The milestone that changes the
+;;;; style of every file retires it, and the comparison of the generated loops goes on.
 
 (defpackage #:cl-power-series/tools/forms
   (:use #:cl))
@@ -407,6 +410,43 @@ each, and the reason.")
   "What has to be the same of FORM in both."
   (list (top-level-times form) (top-level-form form)))
 
+;;; What the fixes change
+
+(defun definition-name (form)
+  "The name of what the top-level FORM defines, as text."
+  (written (second (top-level-form form))))
+
+(defun listed (key)
+  "The definitions that kernel/changes.sexp has under KEY, as lists of the file and the name."
+  (remove-duplicates
+   (loop for (nil . plist) in (uiop:read-file-form
+                               (asdf:system-relative-pathname "cl-power-series" "kernel/changes.sexp"))
+         append (getf plist key))
+   :test #'equal))
+
+(defun place (form)
+  "The file of the kernel's FORM, and the name of what it defines."
+  (list (top-level-file form) (definition-name form)))
+
+(defun without-listed (missing extra)
+  "MISSING and EXTRA, the forms that only one side has, without those that a fix explains.
+The third value is the listed definitions that aren't changed or added."
+  (let ((changed (listed :changed)) (added (listed :added)))
+    (flet ((counterpart (form)
+             ;; The entry for a form of the original that is changed.
+             (find (definition-name form) changed :key #'second :test #'equal)))
+      (values (remove-if #'counterpart missing)
+              (remove-if (lambda (form)
+                           (or (member (place form) changed :test #'equal)
+                               (member (place form) added :test #'equal)))
+                         extra)
+              (append (remove-if (lambda (entry)
+                                   (and (find (second entry) missing :key #'definition-name :test #'equal)
+                                        (find entry extra :key #'place :test #'equal)))
+                                 changed)
+                      (remove-if (lambda (entry) (find entry extra :key #'place :test #'equal))
+                                 added))))))
+
 (defun compare-forms ()
   "Compare both sides, print the outcome, and return true if every form is in its place."
   (let* ((original (drop-listed (original-forms)))
@@ -420,7 +460,9 @@ each, and the reason.")
                           unless (pop (gethash wanted left))
                             collect form))
            (extra (loop for forms being the hash-values of left
-                        append forms)))
+                        append forms))
+           (stale '()))
+      (multiple-value-setq (missing extra stale) (without-listed missing extra))
       (flet ((show (title forms)
                (when forms
                  (format t "~a:~%~{  ~{~a, line ~d: ~a~}~%~}" title
@@ -430,9 +472,12 @@ each, and the reason.")
         (format t "~&~d top-level forms of the original are left, and ~d are in ~d files of the kernel.~%"
                 (length original) (length kernel)
                 (length (remove-duplicates (mapcar #'top-level-file kernel) :test #'string=)))
+        (format t "~d of them are changed and ~d are added, each for a fault on the list.~%"
+                (length (listed :changed)) (length (listed :added)))
         (show "In the original and not the same in the kernel" missing)
-        (show "In the kernel and not the same in the original" extra))
-      (and (null missing) (null extra) (not *kept*)))))
+        (show "In the kernel and not the same in the original" extra)
+        (format t "~{On the list, and not changed or added: ~{~a, ~a~}~%~}" stale))
+      (and (null missing) (null extra) (null stale) (not *kept*)))))
 
 (defun print-removed ()
   "Print what is gone, in the order of the original."

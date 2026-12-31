@@ -140,6 +140,7 @@
     (map-forms (lambda (form)
                  (let ((kind (cond ((named-p form '#:in-situation) :tested)
                                    ((named-p form '#:does-not-apply) :not-applicable)
+                                   ((named-p form '#:fixed-fault) :tested)
                                    ((named-p form '#:known-fault) :fault))))
                    (when kind
                      (push (cons (second form) kind) found))))
@@ -322,11 +323,11 @@
 ;;; The faults
 
 (defun faults-expected ()
-  "The names of the faults that tests expect, in alphabetical order."
+  "The names of the faults that tests expect, or expect to be fixed, in alphabetical order."
   (let ((names '()))
     (dolist (test *tests* (sort names #'string<))
       (map-forms (lambda (form)
-                   (when (named-p form '#:known-fault)
+                   (when (or (named-p form '#:known-fault) (named-p form '#:fixed-fault))
                      (pushnew (fifth form) names :test #'string=)))
                  (test-body test)))))
 
