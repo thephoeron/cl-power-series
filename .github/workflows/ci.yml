@@ -16,6 +16,7 @@ on:
       - '**/*.lisp'
       - '**/*.asd'
       - '**/*.sexp'
+      - 'kernel/**/*.md'
       - '.github/workflows/**'
       - '.github/ci/**'
   pull_request:
@@ -23,6 +24,7 @@ on:
       - '**/*.lisp'
       - '**/*.asd'
       - '**/*.sexp'
+      - 'kernel/**/*.md'
       - '.github/workflows/**'
       - '.github/ci/**'
   workflow_dispatch:
@@ -107,6 +109,15 @@ jobs:
           run-lisp .github/ci/run-isolation.lisp 2>&1 | tee isolation.log
           grep -qx 'ISOLATION-PASSED' isolation.log
 
+      - name: Check what the tests reach
+        if: matrix.lisp == 'sbcl' && !cancelled()
+        timeout-minutes: 10
+        env:
+          CHECK: '1'
+        run: |
+          run-lisp .github/ci/run-measures.lisp 2>&1 | tee measures.log
+          grep -qx 'MEASURES-PASSED' measures.log
+
       - name: Check the diagrams
         if: matrix.lisp == 'sbcl'
         env:
@@ -125,4 +136,5 @@ jobs:
             grep -a 'forms run in both' compare.log 2>/dev/null || true
             grep -a 'of the original are' forms.log 2>/dev/null || true
             grep -a 'files of the kernel checked' isolation.log 2>/dev/null || true
+            grep -a '^- .* outcomes reached\|^MISSING' measures.log 2>/dev/null || true
           } >> "$GITHUB_STEP_SUMMARY"

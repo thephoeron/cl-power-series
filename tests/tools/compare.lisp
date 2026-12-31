@@ -49,9 +49,12 @@
       (quickload "cl-power-series/kernel" "cl-falsify")
       (quickload "series" "cl-falsify"))
   (handler-bind ((warning #'muffle-warning))
-    (dolist (component (asdf:component-children (asdf:find-system "cl-power-series/kernel/tests")))
-      (when (typep component 'asdf:cl-source-file)
-        (load (asdf:component-pathname component))))))
+    (labels ((load-files (component)
+               (cond ((typep component 'asdf:parent-component)
+                      (mapc #'load-files (asdf:component-children component)))
+                     ((typep component 'asdf:cl-source-file)
+                      (load (asdf:component-pathname component))))))
+      (load-files (asdf:find-system "cl-power-series/kernel/tests")))))
 
 (defun support (name)
   "The symbol NAME of the package that runs the tests' forms."

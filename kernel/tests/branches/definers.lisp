@@ -1,0 +1,71 @@
+;;;; kernel/tests/branches/definers.lisp
+
+;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Released under the MIT License. See LICENSE for more information.
+
+;;;; The branches of the module definers that no other test reaches.
+;;;; Covers definers/defs, definers/defun and definers/fragl.
+
+(in-package #:series-kernel/internal-tests)
+
+(use-series-syntax)
+
+(defsuite definers-branches
+  :parent branches
+  :documentation "The branches of the module definers.")
+
+(deftest definition-by-the-name-of-a-function
+    (:suite definers-branches
+     :claim "DEFS-1 makes a macro for a body that is a symbol, and a function for another"
+     :tags (defs-1))
+  (flet ((definition (body &rest others)
+           (let ((form (apply #'defs-1 'operator '(x) "What it does." body others)))
+             (list (first form) (second form)))))
+    (expect-equal '(defmacro operator) (definition 'body '(optimized x) nil nil nil))
+    (expect-equal '(defmacro operator) (definition 'body '(optimized x) t nil nil))
+    (expect-equal 'operator (second (definition '(body x) '(optimized x) nil nil nil)))))
+
+(deftest functions-without-a-symbol-for-a-name
+    (:suite definers-branches
+     :claim "DEFUN of a SETF function works, and has no optimizer to take away"
+     :tags (undefine-optimizable-series-fn))
+  (expect-equal '(setf second-of) (undefine-optimizable-series-fn '(setf second-of)))
+  (expect-equal '(1 2)
+                (both-ways-after '(defun (setf second-of) (new old) (list new old))
+                                 '(funcall #'(setf second-of) 1 2))))
+
+(deftest optimizable-function-of-a-variable
+    (:suite definers-branches
+     :claim "an optimizable function can give an input back"
+     :tags (defun))
+  (expect-equal '((3 4) (3 4))
+                (both-ways-after '(defun two-of-the-same (x)
+                                   (declare (optimizable-series-function 2))
+                                   (values x x))
+                                 '(multiple-value-bind (a b) (two-of-the-same #Z(3 4))
+                                   (list (collect a) (collect b)))))
+  (known-fault nil '(3 4)
+               '(progn
+                 (defun same-series (x)
+                   (declare (optimizable-series-function))
+                   x)
+                 (eval '(collect (same-series #Z(3 4)))))
+               "optimizable functions whose last form is a variable"))
+
+(deftest fragments-with-types-and-limits
+    (:suite definers-branches
+     :claim "*FRAGL-1 fills in *TYPE* and *LIMIT* where the fragment has them"
+     :tags (*fragl-1))
+  (let ((*optimize-series-expressions* t) (*type* 'integer) (*limit* 5))
+    (loop for (stuff filled) in '(((((a)) *type* *limit*) (((a)) integer 5))
+                                  ((((a)) *limit*) (((a)) 5))
+                                  ((((a)) *type*) (((a)) integer))
+                                  ((((a)) 2) (((a)) 2)))
+          do (destructuring-bind (operator (list fragment input)) (*fragl-1 (copy-tree stuff))
+               (expect-equal '(apply-literal-frag list a) (list operator list input))
+               (expect-equal filled (eval fragment))
+               ;; What needs nothing filled in is quoted as it is.
+               (expect-equal (equal stuff filled) (eq 'quote (first fragment))))))
+  (let ((*optimize-series-expressions* nil))
+    (expect-equal t (consp (*fragl-1 (copy-tree '(((a)) ((b)) ((b (series-element-type a)))
+                                                  () () () () nil)))))))

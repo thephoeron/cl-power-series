@@ -1,0 +1,92 @@
+;;;; kernel/tests/branches/code-generation.lisp
+
+;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Released under the MIT License. See LICENSE for more information.
+
+;;;; The branches of the module code-generation that no other test reaches.
+;;;; Covers code-generation/types, code-generation/variables, code-generation/loops
+;;;; and code-generation/physical.
+
+(in-package #:series-kernel/internal-tests)
+
+(use-series-syntax)
+
+(defsuite code-generation-branches
+  :parent branches
+  :documentation "The branches of the module code-generation.")
+
+(deftest first-values-of-complex-types
+    (:suite code-generation-branches
+     :claim "INIT-ELEM has a first value for each kind of complex number"
+     :tags (init-elem))
+  ;; In CLISP the imaginary part of (COMPLEX 0.0) is the integer 0.
+  (dolist (type '(complex #-clisp (complex single-float) #-clisp (complex double-float)))
+    (expect-equal (list type t) (list type (typep (init-elem type) type))))
+  ;; A comment in INIT-ELEM says that it doesn't find one here.
+  (expect-equal nil (init-elem '(or (complex single-float) (complex double-float)))))
+
+(deftest number-types-without-zero
+    (:suite code-generation-branches
+     :claim "a declared type of numbers that leaves 0 out is refused"
+     :tags (init-elem))
+  (known-fault nil '(5 6)
+               '(let ((x #Z(5 6))) (declare (type (series (integer 1)) x)) (collect x))
+               "a declared number type without 0"))
+
+(deftest order-of-variables
+    (:suite code-generation-branches
+     :claim "AUX-ORDERING compares variables by name, with a value or without"
+     :tags (aux-ordering))
+  (expect-equal '(t nil t nil)
+                (mapcar #'(lambda (pair) (not (null (aux-ordering (first pair) (second pair)))))
+                        '((a b) (b a) ((a 1) b) (b (a 1))))))
+
+(deftest declarations-of-variables
+    (:suite code-generation-branches
+     :claim "COMPUTE-BINDS-AND-DECLS binds each variable and declares its type, quoted or not"
+     :tags (compute-binds-and-decls))
+  (multiple-value-bind (bindings declarations)
+      (compute-binds-and-decls (list (list (list 'b ''integer 1) (list 'c 'integer 2)
+                                           (list 'd t 3))))
+    (expect-equal '(((b 1) (c 2) (d 3))) bindings)
+    (expect-equal '(((type integer b) (type integer c) nil)) declarations)))
+
+(deftest output-variables-lifted
+    (:suite code-generation-branches
+     :claim "LIFT-OUT-VARS gives the output variables the values that the first SETQs do"
+     :tags (lift-out-vars find-initializers remove-initializers))
+  (let ((a (make-symbol "OUT-1")) (b (make-symbol "OUT-2")))
+    (flet ((bindings-and-body (bindings &rest body)
+             (let ((lifted (lift-out-vars (list* 'let bindings (copy-tree body)))))
+               (list (second lifted) (cddr lifted)))))
+      (expect-equal (list (list (list a 2) (list b 1)) '(5))
+                    (bindings-and-body (list a b) (list 'setq b 1) (list 'setq a 2) 5))
+      (expect-equal (list (list (list a 2) b) (list '(setq x 1) 5))
+                    (bindings-and-body (list (list a nil) b) '(setq x 1) (list 'setq a 2) 5))
+      (expect-equal (list (list a b) '(5)) (bindings-and-body (list a b) 5)))))
+
+(deftest output-already-assigned
+    (:suite code-generation-branches
+     :claim "CODIFY leaves out the output that a variable of the user's already has"
+     :tags (codify))
+  (let ((assigned (port 'a)) (wanted (port 'b)) (*user-names* '()))
+    (setf (free-out assigned) 'x)
+    (expect-equal 2
+                  (eval (codify (fragment '() (list assigned wanted) '()
+                                          :prolog (makeprolog (copy-tree '((setq a 1) (setq b 2))))
+                                          :aux (list (list (list 'a t) (list 'b t)))))))))
+
+(deftest physical-fragments-with-wrappers
+    (:suite code-generation-branches
+     :claim "an optimizable function that opens a file works without optimization too"
+     :tags (frag->physical))
+  (delete-test-file)
+  (expect-equal '(t (1 2))
+                (both-ways-after
+                 '(defun write-numbers (numbers)
+                   (declare (optimizable-series-function))
+                   (collect-file test-file numbers))
+                 '(progn
+                   (delete-test-file)
+                   (list (write-numbers #Z(1 2)) (collect (scan-file test-file))))))
+  (delete-test-file))

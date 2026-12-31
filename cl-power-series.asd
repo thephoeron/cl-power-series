@@ -7,7 +7,7 @@
 
 (asdf:defsystem "cl-power-series"
   :description "Formal power series that compute their own coefficients, on a modernized SERIES. Only the kernel is there yet."
-  :version "0.0.2"
+  :version "0.0.3"
   :author "Claude (Anthropic)"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
   :license "MIT"
@@ -18,7 +18,7 @@
 
 (asdf:defsystem "cl-power-series/kernel"
   :description "Richard C. Waters's SERIES 2.2.11 in a package of its own, to be modernized step by step."
-  :version "0.0.2"
+  :version "0.0.3"
   :author "Richard C. Waters, Fernando D. Mato Mira, Raymond Toy and others; Claude (Anthropic) from 2026"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
   :license "M.I.T.'s own permissive notice, in kernel/LICENSE"
@@ -91,8 +91,8 @@
    (:file "installation" :depends-on ("library"))))
 
 (asdf:defsystem "cl-power-series/kernel/tests"
-  :description "The tests of the kernel in cl-falsify: all 567 of SERIES's own, ported."
-  :version "0.0.2"
+  :description "The tests of the kernel in cl-falsify: all 567 of SERIES's own, ported, and those that they leave out."
+  :version "0.0.3"
   :author "Claude (Anthropic), from the tests of SERIES by Richard C. Waters and others"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
   :license "MIT, and M.I.T.'s own permissive notice for the ported tests"
@@ -116,7 +116,34 @@
                (:file "bug-reports")
                (:file "implicit-mapping")
                (:file "port")
-               (:static-file "original-tests.sexp"))
+               (:module "situations"
+                :serial t
+                :components ((:file "names")
+                             (:file "collectors")
+                             (:file "scanners")
+                             (:file "transducers")
+                             (:file "mapping")
+                             (:file "alteration")
+                             (:file "generators")
+                             (:file "literals")))
+               (:file "messages")
+               (:file "boundaries")
+               (:module "branches"
+                :serial t
+                :components ((:file "utilities")
+                             (:file "conditions")
+                             (:file "fragments")
+                             (:file "walker")
+                             (:file "series-objects")
+                             (:file "graph")
+                             (:file "code-generation")
+                             (:file "merging")
+                             (:file "definers")
+                             (:file "library")
+                             (:file "installation")))
+               (:static-file "original-tests.sexp")
+               (:static-file "unreached.sexp")
+               (:static-file "MEASURES.md"))
   :perform (asdf:test-op (operation system)
              (declare (ignore operation system))
              (uiop:symbol-call '#:cl-falsify '#:test-system "SERIES-KERNEL/TESTS:KERNEL")))

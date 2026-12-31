@@ -1,0 +1,77 @@
+;;;; kernel/tests/branches/walker.lisp
+
+;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Released under the MIT License. See LICENSE for more information.
+
+;;;; The branches of the module walker that no other test reaches.
+;;;; Covers walker/walk.
+
+(in-package #:series-kernel/internal-tests)
+
+(use-series-syntax)
+
+(defsuite walker-branches
+  :parent branches
+  :documentation "The branches of the module walker.")
+
+(deftest call-of-a-lambda-expression
+    (:suite walker-branches
+     :claim "a form whose operator is a LAMBDA expression works in a series expression"
+     :tags (my-lambda-macro m-&-r1 my-macroexpand))
+  (expect-equal '(3 6) (both-ways '(let ((x #Z(1 2))) (list (collect-sum x) ((lambda (y) (* y 2)) 3)))))
+  (known-fault nil '(3 10)
+               '(let ((x #Z(1 2))) (list (collect-sum x) ((lambda (&optional (y 5)) (* y 2)))))
+               "LAMBDA forms with more than required parameters")
+  (known-fault nil '((1) (2))
+               '(collect (map-fn t (lambda (a) ((lambda (&rest y) y) a)) #Z(1 2)))
+               "LAMBDA forms with more than required parameters")
+  (expect-equal 'refused
+                (handler-case (optimized '(let ((x #Z(1 2)))
+                                            (list (collect-sum x) ((lambda ((y)) y) 1))))
+                  (error () 'refused))))
+
+(deftest setq-of-nothing
+    (:suite walker-branches
+     :claim "SETQ without variables is NIL in a series expression too"
+     :tags (my-setq-macro))
+  (expect-equal '(3 nil) (both-ways '(let ((x #Z(1 2))) (list (collect-sum x) (setq))))))
+
+(deftest special-forms-in-an-expression
+    (:suite walker-branches
+     :claim "special forms work as they are inside a series expression"
+     :tags (m-&-r1))
+  (expect-equal '(3 (1 2))
+                (both-ways '(let ((x #Z(1 2)))
+                             (list (collect-sum x) (multiple-value-call #'list (values 1 2))))))
+  (expect-equal '(3 5) (both-ways '(let ((x #Z(1 2))) (list (collect-sum x) (load-time-value 5)))))
+  (expect-equal '(3 5)
+                (both-ways '(let ((x #Z(1 2))) (list (collect-sum x) (progv '() '() 5))))))
+
+(deftest compiler-let-in-an-expression
+    (:suite walker-branches
+     :claim "COMPILER-LET works around a series expression, and not inside one"
+     :tags (compiler-let-template))
+  #+clasp (skip-trial "Clasp has no COMPILER-LET.")
+  (expect-equal '(1 2) (both-ways '(compiler-let ((*unused* 1)) (let ((x #Z(1 2))) (collect x)))))
+  (known-fault nil '(3 4)
+               '(let ((x #Z(1 2))) (list (collect-sum x) (compiler-let ((*unused* 1)) 4)))
+               "COMPILER-LET inside a series expression"))
+
+(deftest compiler-let-template-binds
+    (:suite walker-branches
+     :claim "COMPILER-LET-TEMPLATE walks the body of COMPILER-LET with its variables bound"
+     :tags (compiler-let-template))
+  (let ((*renames* '()) (*fn* nil) (*env* nil) (*in-series-expr* nil)
+        (*not-straight-line-code* nil))
+    (expect-equal '(list 3) (compiler-let-template '(compiler-let ((*unused* 1)) (list 3))))
+    (expect-equal '("LET" () (list 3) 4)
+                  (let ((walked (compiler-let-template
+                                 '(compiler-let ((*unused* 1) *more*) (list 3) 4))))
+                    (cons (symbol-name (first walked)) (rest walked))))))
+
+(deftest template-that-is-a-function
+    (:suite walker-branches
+     :claim "M-&-R2 calls a template that is a function, and maps one that is a list"
+     :tags (m-&-r2))
+  (expect-equal '((a b) (a b)) (m-&-r2 '(a b) #'(lambda (code) (list code code))))
+  (expect-equal '((a) 1) (m-&-r2 '(a 0) (list #'list #'1+))))
