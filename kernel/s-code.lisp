@@ -820,13 +820,8 @@
 ;;;;
 ;;;; The companion file "SDOC.TXT" contains brief documentation.
 
-#+(and series-ansi)
 (in-package :series-kernel)
 
-#-(or series-ansi)
-(eval-when (compile load eval)
-  (in-package "SERIES-KERNEL")
-) ; end of eval-when
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   
@@ -842,8 +837,6 @@
 (defvar *last-series-error* nil
   "Info about error found most recently by SERIES.")
 
-;(pushnew :series-plain *features*)
-
 ;;; END OF TUNABLES
 
 (defmacro defconst-once (name value &optional documentation)
@@ -858,17 +851,14 @@ value, the old value is not clobbered."
   "T enables implicit mapping in optimized expressions")
 
 (defconst-once /ext-conflicts/
-  #+(or cmu scl) '(collect iterate)
-  #+allegro-v6.1 '(until)
-  #-(or cmu scl allegro-v6.1) '())
+  #+cmu '(collect iterate)
+  #-cmu '())
 
 
 (defconst-once /series-forms/
   '(let let* multiple-value-bind funcall defun)
   "Forms redefined by Series.")
 
-#+:gcl
-(declaim (declaration dynamic-extent)) ; Man, is GCL broken!
 
 (declaim (declaration indefinite-extent))
 
@@ -877,9 +867,7 @@ value, the old value is not clobbered."
 ) ; end of eval-when
 
 
-;;; Generic stuff that should be moved to/imported from EXTENSIONS
-
-;; mkant EXTENSIONS should push :EXTENSIONS in *FEATURES*!!!
+;;; Generic stuff
 
 (cl:defun atom-or-car (x)
   (if (listp x)
@@ -925,7 +913,6 @@ value, the old value is not clobbered."
   (deftype -vector-index+ ()
     `(-integer  0 ,array-total-size-limit))
     
-#-:extensions
 (progn
 (defmacro when-bind ((symbol predicate) &body body)
   "Binds the symbol to predicate and executes body only if predicate
@@ -956,14 +943,6 @@ value, the old value is not clobbered."
 
 ;; DEBUG
   (defmacro definline (&rest args) `(cl:defun ,@args))
-
-  ;; Define an inline function
-  ;; Comment out the #+:ignore line to inline stuff
-  #+:ignore
-  (defmacro definline (name &rest args)
-    `(progn
-       (declaim (inline ,name))
-       (cl:defun ,name ,@args)))
 
   (cl:defun eq-car (thing item)
     (and (consp thing) (eq (car thing) item)))
@@ -1030,15 +1009,6 @@ value, the old value is not clobbered."
 	 (values
 	   ,@(mapcar #'(lambda (p v) `(setf ,p ,v)) places vars)))))
 
-  #+:ignore
-  (cl:defun polyapply (fun args)
-    (declare (dynamic-extent args))
-    (if args
-	(cl:let ((d (cdr args)))
-	  (if d
-	      (valuate (cl:funcall fun (car args)) (polyapply fun (cdr args)))
-	    (cl:funcall fun (car args))))
-      (values)))
 
   (cl:defun polyapply (fun args)
     (declare (dynamic-extent args))
@@ -1179,13 +1149,6 @@ value, the old value is not clobbered."
   ;; is 1].  (The list actually looks like a property list.  We return
   ;; a list of the properties, a list of the last property/value pair,
   ;; and a list of values of the properties.
-  #+nil ; CLISP has bug in loop (?) and doesn't like this.
-  (cl:defun detangle2 (args)
-    (loop for d in args by #'cddr as b on args by #'cddr
-      collect d into vars
-      when (not (null (cdr b)))
-      collect (cadr b) into binds
-      finally (return (values vars b binds))))
 
   (cl:defun detangle2 (args)
     (cl:let ((vars '())
@@ -1207,18 +1170,6 @@ value, the old value is not clobbered."
   ;; FDMM: SETQ can make parallel assignments.
   ;; But SERIES does not take that into account yet.
   (cl:defun setq-p (thing)
-    #+:ignore	  
-    (when (eq-car thing 'setq)
-      (when-bind (args (cdr thing))
-	(cl:multiple-value-bind (vars lastbind binds) (detangle2 args)
-	  (when (and (not (null (cdr lastbind)))
-		     (every #'symbolp vars))
-	    (values vars binds)))))
-    ;; Backward-compatible single-variable version
-    #+:ignore
-    (when (and (eq-car thing 'setq) (= (mod (length thing) 2) 1))
-      (cadr thing))
-    ;; original version
     (when (and (eq-car thing 'setq) (= (length thing) 3))
       (cadr thing))
    )
@@ -1228,15 +1179,6 @@ value, the old value is not clobbered."
          (l nil (cons i l)))
         ((minusp i) l)))
 
-  #+:ignore
-  (cl:defun n-integer-values (n)
-    (cl:labels ((n-integer-values-1 (n &rest args)
-		  (declare (dynamic-extent args))		 
-		  (cond ((> n 1) (cl:multiple-value-call #'n-integer-values-1
-							 (1- n) (1- n) (values-list args)))
-			((= n 1) (valuate 0 (values-list args)))
-			(t (values)))))
-      (n-integer-values-1 n)))
 
   (cl:defun n-integer-values (n)
     (cl:labels ((n-integer-values-1 (n &rest args)
@@ -1552,7 +1494,6 @@ value, the old value is not clobbered."
       (copy-seq (when (retuns-list-p (cadr expr))
 		  expr))
       (t nil))))
-
 
 
 (cl:defun matching-scan-p (expr pred)
@@ -1956,7 +1897,7 @@ value, the old value is not clobbered."
 	    (when (and sym (eq code :internal)
 		       (not (boundp sym)) (not (fboundp sym)) (null (symbol-plist sym)))
 	      (unintern sym pkg)))
-	  #+(or cmu scl Harlequin-Common-Lisp)
+	  #+(or cmu harlequin-common-lisp)
 	  (unintern 'series :common-lisp-user)
 	  (shadowing-import /ext-conflicts/ pkg)
 	  (use-package :series-kernel pkg)
@@ -2095,10 +2036,6 @@ value, the old value is not clobbered."
   (wrappers nil)  ;functions that wrap forms around the whole loop.
   (impure nil)    ;whether this is referentially transparent or not (nil (referentially transparent (but movement constrained by series flow); t (not at all); :args, if it depends on args; :mutable, if it depends on mutable arguments that could be literal or private; :context, if movable depending on the whole expr(mutables that cannot be literal or private)) 
 )
-;; CMUCL 18b BUG fixnup macro - KEEP IN SYNC WITH THE ABOVE!!
-#+:cmu18
-(defmacro frag-wrappers (f) `(nth 11 ,f))
-#-:cmu18
 (defmacro frag-wrappers (f) `(wrappers ,f))
 
 ;; what whould be nil if loop wrapper only
@@ -2122,146 +2059,7 @@ value, the old value is not clobbered."
 (cl:defun epilog-wrapper-p (w)
   (eq (wrapper-type w) :epilog))
 
-#+:series-plain
-(progn
 
-  ;;; Prologs
-  
-  (defmacro doprolog ((v prologs) &body body)
-    `(dolist (,v ,prologs)
-       ,@body))
-
-  (declaim (inline makeprolog))
-  (cl:defun makeprolog (prologlist)
-    prologlist)	  
-
-  (declaim (inline flatten-prolog))
-  (cl:defun flatten-prolog (prologs)
-    prologs)
-
-  (declaim (inline mapprolog))
-  (cl:defun mapprolog (fun prologs)
-    (mapcar fun prologs))
-
-  (declaim (inline 2mapprolog))
-  (cl:defun 2mapprolog (fun prologs)
-    (2mapcar fun prologs))
-
-  (declaim (inline 3mapprolog))
-  (cl:defun 3mapprolog (fun prologs)
-    (3mapcar fun prologs))
-
-  (declaim (inline first-prolog-block))
-  (cl:defun first-prolog-block (prologs)
-    prologs)
-
-  (declaim (inline last-prolog-block))
-  (cl:defun last-prolog-block (prologs)
-    prologs)
-
-  (declaim (inline find-prolog))
-  (cl:defun find-prolog (var prologs)
-    (assoc var prologs))
-
-  (declaim (inline delete-prolog))
-  (cl:defun delete-prolog (var prologs)
-    (delete var prologs :key #'car))
-
-  (declaim (inline delete-last-prolog))
-  (cl:defun delete-last-prolog (prologs)
-    (nbutlast prologs))
-
-  (declaim (inline delete-prolog-if))
-  (cl:defun delete-prolog-if (p prologs)
-    (delete-if p prologs))
-
-  (declaim (inline remove-prolog-if))
-  (cl:defun remove-prolog-if (p prologs)
-    (remove-if p prologs))
-
-  (declaim (inline add-prolog))
-  (cl:defun add-prolog (frag p)
-    (push p (prolog frag)))
-
-  (declaim (inline prolog-append))
-  (cl:defun prolog-append (p l)
-    (append p l))
-  
-  (declaim (inline prolog-length))
-  (cl:defun prolog-length (p)
-    (length p))
-
-  (declaim (inline merge-prologs))
-  (cl:defun merge-prologs (p1 p2)
-    (nconc p1 p2))
-  
-  ;;; Auxs
-
-  (defmacro doaux ((v auxs) &body body)
-    `(dolist (,v ,auxs)
-       ,@body))
-
-  (declaim (inline makeaux))
-  (cl:defun makeaux (auxlist)
-    auxlist)	  
-
-  (declaim (inline flatten-aux))
-  (cl:defun flatten-aux (auxs)
-    auxs)
-
-  (declaim (inline mapauxn))
-  (cl:defun mapauxn (fun auxs)
-    (mapcar fun auxs))
-
-  (declaim (inline mapaux))
-  (cl:defun nmapaux (fun auxs)
-    (mapcan fun auxs))
-
-  (declaim (inline mapaux))
-  (cl:defun mapaux (fun auxs)
-    (mapcar fun auxs))
-
-  (declaim (inline 2mapaux))
-  (cl:defun 2mapaux (fun auxs)
-    (2mapcar fun auxs))
-
-  (declaim (inline 3mapaux))
-  (cl:defun 3mapaux (fun auxs)
-    (3mapcar fun auxs))
-
-  (declaim (inline first-aux-block))
-  (cl:defun first-aux-block (auxs)
-    auxs)
-
-  (declaim (inline find-aux))
-  (cl:defun find-aux (var auxs)
-    (assoc var auxs))
-
-  (declaim (inline delete-aux))
-  (cl:defun delete-aux (var auxs)
-    (delete var auxs :key #'car))
-
-  (declaim (inline delete-aux-if))
-  (cl:defun delete-aux-if (p auxs)
-    (delete-if p auxs))
-
-#|  
-  (declaim (inline remove-aux-if))
-  (cl:defun remove-aux-if (p auxs)
-    (remove-if p auxs))
-|#
-  (declaim (inline segregate-aux))
-  (cl:defun segregate-aux (p auxs)
-    (values (remove-if-not p auxs) (remove-if p auxs)))
-
-  (cl:defun add-aux (frag var typ &optional (val nil val-p))
-    (push (if val-p
-	      `(,var ,typ ,val)
-	    `(,var ,typ))
-	  (aux frag)))
-  )
-
-#-:series-plain
 (progn
   ;;; Prologs
   
@@ -2457,9 +2255,7 @@ value, the old value is not clobbered."
   (add-aux frag var typ val))
 
 (cl:defun add-nonliteral-aux (frag var typ val)
-  (add-aux frag var typ #-:series-plain val)
-  #+:series-plain 
-  (push `(setq ,var ,val) (prolog frag)))
+  (add-aux frag var typ val))
 
 (cl:defun simplify-aux (auxs)
   (mapaux #'(lambda (v)
@@ -2658,11 +2454,7 @@ value, the old value is not clobbered."
              (when (branches-to label (car tt))
 	       (return t))))))
 
-#+:series-plain
-(cl:defun prolog-branches-to (label frag)
-  (branches-to label (prolog frag)))
 
-#-:series-plain
 (cl:defun prolog-branches-to (label frag)
   (some #'(lambda (p) (branches-to label p)) (prolog frag)))
 
@@ -2826,12 +2618,7 @@ value, the old value is not clobbered."
 (cl:defun merge-frags (frag1 frag2)
   (when (must-run frag1) (setf (must-run frag2) t))
 
-  #+:series-plain
-  (progn
-    (setf (aux frag2)  (nconc (aux frag1)  (aux frag2)))
-    (setf (prolog frag2)    (nconc (prolog frag1)    (prolog frag2))))
 
-  #-:series-plain
   (cl:let ((a1 (aux frag1))
 	   (a2 (aux frag2))
 	   (p1 (prolog frag1))
@@ -3129,7 +2916,7 @@ value, the old value is not clobbered."
                (t nil)))
       (return code))
     (setq code (cons 'progn (cddr (walker::walk-form code)))))
-  #+(and cmu (not :cmu18e))
+  #+cmu
   (cl:let ((pcl::walk-form-macroexpand-p t))
     (loop 
 	(unless (and (listp code)
@@ -3138,14 +2925,6 @@ value, the old value is not clobbered."
 		       (t nil)))
 	  (return code))
 	(setq code (cons 'progn (cddr (walker::walk-form code))))))
-  #+(and cmu :cmu18e)
-  (loop 
-      (unless (and (listp code)
-		   (case (car code)
-		     ((cl:macrolet cl:symbol-macrolet) t)
-		     (t nil)))
-	(return code))
-      (setq code (cons 'progn (cddr (walker::macroexpand-all code)))))
   #+clisp
   (loop 
       (unless (and (listp code)
@@ -3241,8 +3020,7 @@ value, the old value is not clobbered."
    e.g., they have the same template as expr-template.")
 
 (cl:defun not-expr-like-special-form-p (sym)
-  (and #-series-ansi(special-form-p sym)
-       #+series-ansi(special-operator-p sym)
+  (and (special-operator-p sym)
        (not (member sym /expr-like-special-forms/))))
 
 
@@ -3267,9 +3045,6 @@ value, the old value is not clobbered."
 		  (and (not-expr-like-special-form-p head) (null template))
 		  (and *in-series-expr* (eq head 'multiple-value-call)))
 	  (rrs 6 "~%The form " head " not allowed in SERIES expressions."))
-	#+nil
-	(let ((*print-circle* t))
-	  (format t "template = ~A~%" template))
 	  
 	(m-&-r2 code
 		(if (symbolp head)
@@ -3623,13 +3398,6 @@ value, the old value is not clobbered."
 
 (deft               locally (q)   (e))
 
-#+symbolics
-(cl:eval-when (eval load)
-  (cl:defun WSLB (list)
-    (prog1 (EX list) (push (list (car list)) *renames*)))
-  (deft                LET-IF (Q E B) (E))
-  (deft   scl:WITH-STACK-LIST (Q WSLB) (E))
-  (deft  scl:WITH-STACK-LIST* (Q WSLB) (E)))
 
 ;;;                        ---- TYPE HANDLING ----
 
@@ -3811,7 +3579,7 @@ value, the old value is not clobbered."
 (defstruct (generator (:conc-name nil) (:type list))
   gen-state gen-base (current-alter-info nil))
 
-#+(or :lispworks :cmu :scl :excl :sbcl :ccl)
+#+(or lispworks cmu excl sbcl ccl)
 (deftype generator () 'cons)
 
 (cl:defun generator (s)
@@ -3878,7 +3646,6 @@ value, the old value is not clobbered."
   `(do-next-in ,generator #'(lambda () ,@ actions)))
 
 
-
 ;; The following is an example of an image function.  It selects the
 ;; datum-th part of the full item of the base series as the item of
 ;; the image series.
@@ -3915,7 +3682,7 @@ value, the old value is not clobbered."
 ;; print out series because that probably does a better job than this
 ;; routine would.  We basically print out series as if it were a list
 ;; of items.
-#+(or cmu scl)
+#+cmu
 (cl:defun print-series (series stream depth)
   (cl:let ((generator (generator series))
 	   (first-p t)
@@ -4421,7 +4188,7 @@ value, the old value is not clobbered."
 ;; This function converts a type to a "canonical" type.  Mainly meant
 ;; to handle things that have been deftype'd.  We want to convert that
 ;; deftype'd thing to the underlying Lisp type.  
-#+(or cmu scl)
+#+cmu
 (cl:defun canonical-type (type)
   (kernel:type-specifier (c::specifier-type (if (and (not (atom type))
                                                      (eq 'quote (first type)))
@@ -4431,7 +4198,7 @@ value, the old value is not clobbered."
 (cl:defun canonical-type (type)
   (ext:type-expand type))
 
-#-(or cmu scl CLISP)
+#-(or cmu clisp)
 (cl:defun canonical-type (type)
   type)
 
@@ -4455,23 +4222,12 @@ value, the old value is not clobbered."
                   ;; Can find elem-type.
                   (complex (coerce-maybe-fold 0 (cadr var-type))))
                  (t
-		  nil
-                  ;; BUG: Can't find elem-type, hope COERCE knows better.
-		  #+:ignore
-                  (coerce-maybe-fold 0 var-type))))
+                  ;; BUG: Can't find elem-type.
+		  nil)))
           ((subtypep var-type 'number)
            (coerce-maybe-fold 0 var-type))
           ((subtypep var-type 'cons)
-	   nil
-	   #+:ignore
-           (cond ((atom var-type)
-                  ''(nil))
-                 ((and (eq-car var-type 'cons) (cdr var-type))
-                  `',(cons (init-elem (cadr var-type))
-                        (init-elem (caddr var-type))))
-                 (t
-                  ;; BUG: Can't find elem-type, try random value.
-                  ''(nil))))
+	   nil)
           ((typep nil var-type)
            ;; Use NIL as the initializer if the resulting type would
            ;; be t for the given implementation.
@@ -4485,26 +4241,13 @@ value, the old value is not clobbered."
              ;; BUG: Only as good as DECODE-SEQ-TYPE.
              (make-sequence var-type (or len 0))))
           ((subtypep var-type 'array)
-	   nil
-	   ;; THIS IS PLAINLY WRONG FOR NON-SEQUENCE ARRAYS!!!
-	   ;; KEEPING CODE JUST FOR EVENTUAL SPECIAL-CASING	   
-           ;; Heuristic: assume they mean vector.
-           ;; BUG: fails if DECODE-SEQ-TYPE fails to find the right elem type!
-	   #+:ignore
-           (cl:multiple-value-bind (arr len elem-type)
-               (decode-seq-type `',var-type)
-             (declare (ignore arr))
-             ;; Probably no length, as that case is caught by previous branch
-             (make-sequence `(vector ,elem-type ,(or len 0)) (or len 0))))
+	   nil)
           ((eq t (upgraded-array-element-type var-type))
            ;; Use NIL as the initializer if the resulting type would
            ;; be t for the given implementation.
            nil)
           (t
-	   nil
-           ;; BUG: Try to hack it through MAKE-SEQUENCE.  This could fail.
-	   #+:ignore	
-           (aref (make-sequence `(vector ,var-type) 1) 0)))))
+	   nil))))
 
 (cl:defun aux-init (aux)
   (destructuring-bind (var-name &optional (var-type t) (var-value nil value-provided-p))
@@ -4535,9 +4278,6 @@ value, the old value is not clobbered."
 		       ((not (and (consp tt) (consp (cdr tt)))) nil)
 		     (clean-code2 tt (cdr tt) (cadr tt))))))
       (declare (dynamic-extent #'clean-code2))
-      #+:series-plain
-      (clean-code2 nil nil prologs)
-      #-:series-plain
       (dolist (p prologs)
         (clean-code2 nil nil p))      
       (clean-code2 nil nil code) ;depends on code not being setq at top.
@@ -4554,19 +4294,7 @@ value, the old value is not clobbered."
       (when code
 	(setq code (nsublis goes code))))
 
-    #+:series-plain
-    (cl:let ((suspicious (not-contained (mapauxn #'car aux) prologs code)))
-      (when suspicious 
-        (setq aux (delete-aux-if #'(lambda (v) (member (car v) suspicious)) aux)))
-      (multiple-value-setq (suspicious goes)
-	(not-contained-twice (mapauxn #'car aux) prologs code))
-      (setq suspicious (set-difference suspicious goes))
-      (when suspicious
-	(setq suspicious (clean-code1 suspicious prologs code))
-	(setq goes (nconc goes suspicious)))
-      (values (delete-aux-if #'(lambda (v) (member (car v) goes)) aux) prologs code))
     
-    #-:series-plain
     (do ((unfinished t))
 	((not unfinished) (values aux prologs code))
       (cl:multiple-value-bind (bound unbound) (segregate-aux #'cddr aux)
@@ -4644,15 +4372,6 @@ value, the old value is not clobbered."
 
   (cl:defun codify-2 (aux prologs code)
     (cl:multiple-value-bind (binds decls localdecls) (compute-binds-and-decls aux)
-      #+:series-plain
-      (cl:multiple-value-bind (body wrapped-p)
-        (declarize #'identity (delete nil decls) (delete nil localdecls) prologs code t nil)
-	(if binds
-	    (cl:funcall (lister wrapped-p) 'cl:let binds body)
-	  (if wrapped-p
-	      (prognize body)
-	    body)))
-      #-:series-plain
       (destarrify 'cl:let binds decls localdecls prologs code #'identity t)))
 
   (cl:defun codify-1 (aux prologs code)
@@ -5783,13 +5502,6 @@ value, the old value is not clobbered."
            (prologs (prolog frag))
 	   (code (body frag))
 	   (wrps (wrappers frag)))
-    #+:series-plain
-    (progn
-      (setq code (prolog-append prologs code))				  
-      (setq prologs nil))
-    #+:series-plain
-    (when wrps
-      (setq code (wrap-code wrps code)))
     (cl:let ((last-form (car (last (if code code (last-prolog-block prologs))))))
       (if (and rets (null (cdr rets)))
 	  (cl:let ((r (car rets)))
@@ -5799,14 +5511,13 @@ value, the old value is not clobbered."
 		       (setq code (delete last-form code))
 		     (setq prologs (delete-last-prolog prologs)))
 		   (when (and (not (contains-p r code))
-			      #-:series-plain (not (contains-p r prologs))
+			      (not (contains-p r prologs))
 			      )
 		     (setq aux (delete-aux r aux)))
 		   (setq rets (caddr last-form)))
 		  (t (setq rets r))))
 	(setq rets `(values ,@ rets))))
     (setq code (codify-1 aux prologs (nconc code (list rets))))
-    #-:series-plain
     (when wrps
       (setq code (car (wrap-code wrps (list code)))))
     (use-user-names aux code)
@@ -6099,12 +5810,6 @@ value, the old value is not clobbered."
            `(cl:defun ,name ,lambda-list
               . ,body))))
 
-#+symbolics(setf (gethash 'defun zwei:*lisp-indentation-offset-hash-table*)
-                 '(2 1))
-#+Symbolics
-(setf (get 'defun 'zwei:definition-function-spec-parser)
-      (get 'cl:defun 'zwei:definition-function-spec-parser))
-
 
 ;;;;                          ---- DEFS ----
 ;;;; Macro to define arbitrary SERIES functions.
@@ -6125,12 +5830,11 @@ value, the old value is not clobbered."
   (cl:defun compute-series-macform-2 (name arglist doc body-code trigger 
 					   local-p disc-expr opt-expr
 					   unopt-expansion)
-   #-:symbolics (declare (ignore arglist))
+   (declare (ignore arglist))
    (cl:let ((unopt (if (symbolp body-code)
 		       `(cons ',body-code stuff)
 		     unopt-expansion)))
      `(,name (&whole call &rest stuff &environment *env*)
-	#+:symbolics (declare (zl:arglist ,@(copy-list arglist)))
 	,@(when doc (list doc))
 	,(if trigger
 	   `(if ,(if (eq trigger t)
@@ -6343,28 +6047,10 @@ value, the old value is not clobbered."
 ) ;end of eval-when for fragl-1
 
 (defmacro fragl (&rest stuff)
-  #+symbolics (declare (scl:arglist args rets aux alt prolog body epilog wraprs))
-  #-:series-plain
-  (fragl-1 stuff)
-  #+:series-plain
-  (cl:let ((a (caddr stuff)))
-    (apply #'fragl-1
-	   (car stuff) (cadr stuff) (simplify-aux a)  (cadddr stuff)
-	   (nconc (aux->prolog a) (car (cddddr stuff)))
-	   (cdr (cddddr stuff))	   
-	   )))
+  (fragl-1 stuff))
 
 (defmacro *fragl (&rest stuff)
-  #+symbolics (declare (scl:arglist args rets aux alt prolog body epilog wraprs))
-  #-:series-plain
-  (*fragl-1 stuff)
-  #+:series-plain
-  (cl:let ((a (caddr stuff)))
-    (apply #'*fragl-1
-	   (car stuff) (cadr stuff) (simplify-aux a)  (cadddr stuff)
-	   (nconc (aux->prolog a) (car (cddddr stuff)))
-	   (cdr (cddddr stuff))	   
-	   )))
+  (*fragl-1 stuff))
 
 ;;;;                          ---- COLLECT ----
 
@@ -6447,13 +6133,13 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
 	         ((seq ,(optif *type* 'sequence))
 		  (index vector-index+ 0))
 		 ()              
-		 (#-(or :cmu :scl)
+		 (#-cmu
 		  (setq seq (make-sequence seq-type limit))
 		  ;; For some reason seq isn't initialized when
 		  ;; *optimize-series-expressions* is nil and this
 		  ;; errors out in CMUCL.  This makes sure seq is
 		  ;; initialized to something.
-		  #+(or :cmu :scl)
+		  #+cmu
 		  (setq seq (if seq
 				seq
 			      (make-sequence seq-type limit)))
@@ -6667,14 +6353,13 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
 
 (defmacro gathering (var-collector-pairs &environment *env* &body forms)
   (cl:multiple-value-bind (decls body)
-      #+:cltl2-series (values nil forms)
-      #-:cltl2-series (dynamize-vars (mapcar #'car var-collector-pairs) forms #'eq)
+      (dynamize-vars (mapcar #'car var-collector-pairs) forms #'eq)
     (gathering-1 'cl:let #'list 'gather-result decls var-collector-pairs *env* body)))
 
 (defmacro fgathering (var-collector-pairs &environment *env* &body forms)
   (cl:multiple-value-bind (decls body)
-      #+:cltl2-series (values nil forms)			  
-      #-:cltl2-series (dynamize-vars (mapcar #'(lambda (x)
+      			  
+      (dynamize-vars (mapcar #'(lambda (x)
 						 `(function ,(car x)))
 						     var-collector-pairs)
 				     forms
@@ -6870,9 +6555,6 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
  :trigger (produces-optimizable-series (caddr call))
  :discriminator (produces-optimizable-series (car (last call))))
 
-#+symbolics(setf (gethash 'multiple-value-bind
-                          zwei:*lisp-indentation-offset-hash-table*)
-                 '(1 3 2 1))
 
 (setf (get 'cl:multiple-value-bind 'series-optimizer)
       (get 'multiple-value-bind 'series-optimizer))
@@ -6896,8 +6578,6 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
       (return t)))
  :discriminator (produces-optimizable-series (car (last call))))
 
-#+symbolics(setf (gethash 'let zwei:*lisp-indentation-offset-hash-table*)
-                 '(1 1))
 
 (setf (get 'cl:let 'series-optimizer) (get 'let 'series-optimizer))
 (setf (get 'cl:let 'returns-series) (get 'let 'returns-series))
@@ -6920,8 +6600,6 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
       (return t)))
  :discriminator (produces-optimizable-series (car (last call))))
 
-#+symbolics(setf (gethash 'let* zwei:*lisp-indentation-offset-hash-table*)
-                 '(1 1))
 
 (setf (get 'cl:let* 'series-optimizer) (get 'let* 'series-optimizer))
 (setf (get 'cl:let* 'returns-series) (get 'let* 'returns-series))
@@ -7483,8 +7161,6 @@ are discarded."
   `(iterate-mac ,var-value-list ,@ body)
  :trigger t)
 
-#+symbolics(setf (gethash 'iterate zwei:*lisp-indentation-offset-hash-table*)
-                 '(1 1))
 
 ;; API
 (defS mapping (var-value-list &rest body)
@@ -7509,9 +7185,6 @@ result of mapping."
                ,@(mapcar #'car bindings)))
        bindings)))
 
-#+symbolics
-(setf (gethash 'mapping zwei:*lisp-indentation-offset-hash-table*)
-      '(1 1))
 
 ;; only used when optimization not possible.
 (defmacro mapping-mac (var-value-list &body body)
@@ -7632,13 +7305,6 @@ result of mapping."
 		   ;;(format t "~s" expr)
 		   (push expr revbody))))
 	      ;; need to first make caller psetf-aware probably
-	      #+:ignore 
-	      ((and (consp f) (case (car f) ((psetq psetf) t)))
-	       (cl:multiple-value-bind (vars lastbind binds) (detangle2 (cdr f))
-		 (unless (cdr lastbind)
-		   (ers 50 "~%missing value in assignment: " f))
-		 (push (cons 'psetf (mapcan #'xform-assignment vars binds))
-		       revbody)))
 	      ((eq-car f 'next-out)
 	       (setq state (if (or (eq state :epilog) (eq f epilog-start))
 			       :epilog
@@ -7660,11 +7326,6 @@ result of mapping."
     (cl:multiple-value-bind (bod type-alist propagations)
         (decode-dcls body '(types props))
       ;;#+:cmu
-      #+nil
-      (cl:flet ((fix-types (var)
-		  (cons (car var) (make-nullable (cdr var)))))
-	(declare (dynamic-extent #'fix-types))
-        (setq type-alist (mapcar #'fix-types type-alist)))
       (cl:let* ((forms (cdadar bod))
                 (frag (make-frag :impure t))
                 (input-alist nil)
@@ -7797,9 +7458,6 @@ valid way to use the variable in the body is in a call on NEXT-IN.
      (when (not (consp pair))
        (return t))))
 
-#+symbolics
-(setf (gethash 'producing zwei:*lisp-indentation-offset-hash-table*)
-      '(2 1))
 
 (defmacro terminate-producing ()
     "Causes the containing call on producing to terminate."
@@ -7910,42 +7568,7 @@ valid way to use the variable in the body is in a call on NEXT-IN.
 	    (return (find-alter-forms (prv a))))))))
 
 ;; API
-#+nil
-(defS alter (destinations items)
-  "Alters the values in DESTINATIONS to be ITEMS."
-  (fragl ((destinations) (items t)) ((result))
-         ((gen generator (generator destinations))
-          (result null nil))
-	 ()
-         ()
-         ((do-next-in gen #'(lambda () (go end)) items))
-	 ()
-	 ()
-	 nil ; series dataflow constraint takes care
-	 )
-  :optimizer
-  (cl:let ((ret (retify destinations)))
-    (when (not (series-var-p ret))
-      (rrs 5 "~%Alter applied to a series that is not known at compile time:~%"
-           *call*))
-    (format t "All alter forms:~%")
-    (write (find-alter-forms ret) :circle t)
-    (cl:let ((form (find-alter-form ret))
-             (frag (literal-frag '(((old t) (items t)) ((result)) ((result null))
-                                   ()
-				   ((setq result nil))
-				   ()
-				   ()
-				   ()
-				   nil ; series dataflow constraint takes care
-				   ))))
-      (unless form
-        (ers 65 "~%Alter applied to an unalterable series:~%" *call*)) 
-      (setf (body frag) (list (subst (var (cadr (args frag))) '*alt* form)))
-      (apply-frag frag (list ret items))))
-  :trigger t)
 
-;; The old version above is left for a reference.
 (defS alter (destinations items)
   "Alters the values in DESTINATIONS to be ITEMS."
   (fragl ((destinations) (items t)) ((result))
@@ -8088,10 +7711,6 @@ the order given."
      frag)))
 
 ;; put on #Z
-#+nil
-(cl:defun series-reader (stream subchar arg)
-  (declare (ignore subchar arg))
-  `(literal-series ',(read stream t nil t)))
 
 (cl:defun series-reader (stream subchar arg)
   (declare (ignore subchar arg))
@@ -8109,7 +7728,6 @@ the order given."
     (macroexpand `(scan (list ,item ,@ (copy-list item-list)))))
 
 
-#-:old-scan-range
 (progn
 ;; This deftype is used to appease the compiler (CMUCL) about an
 ;; unknown type when compiling scan-range.  If someone has a better
@@ -8224,78 +7842,6 @@ it is an error.  "
 )
 
 ;; API
-#+:old-scan-range
-(defS scan-range (&key (from 0) (by 1)
-                       (upto nil) (below nil)
-                       (downto nil) (above nil)
-                       (length nil) (type 'number))
-    "Creates a series of numbers by counting from :FROM by :BY."
-  (cl:let ((*type* (optif (if (eq-car type 'quote)
-			      (cadr type)
-			    'number)
-			  type)))
-    (when (> (length (delete nil (list upto below downto above length))) 1)
-      (ers 77 "~%Too many keywords specified in a call on SCAN-RANGE."))
-    (cond (upto
-           (*fragl ((from) (upto) (by)) ((numbers t))
-		   ((numbers *type* (- from by)))
-		   ()
-		   ()
-		   ((setq numbers (+ numbers by))
-		    (if (> numbers upto) (go end)))
-		   ()
-		   ()
-		   :args))
-          (below
-           (*fragl ((from) (below) (by)) ((numbers t))
-		   ((numbers *type* (- from by)))
-		   ()
-		   ()
-		   ((setq numbers (+ numbers by))
-		    (if (not (< numbers below)) (go end)))
-		   ()
-		   ()
-		   :args))
-          (downto
-           (*fragl ((from) (downto) (by)) ((numbers t))
-		   ((numbers *type* (- from by)))
-		   ()
-		   ()
-		   ((setq numbers (+ numbers by))
-		    (if (< numbers downto) (go end)))
-		   ()
-		   ()
-		   :args))
-          (above
-           (*fragl ((from) (above) (by)) ((numbers t))
-		   ((numbers *type* (- from by)))
-		   ()
-		   ()
-		   ((setq numbers (+ numbers by))
-		    (if (not (> numbers above)) (go end)))
-		   ()
-		   ()
-		   :args))
-          (length
-           (*fragl ((from) (length) (by)) ((numbers t))
-		   ((numbers *type* (- from by))
-		    (counter fixnum length))
-		   ()
-		   ()
-		   ((setq numbers (+ numbers by))
-		    (if (not (plusp counter)) (go end))
-		    (decf counter))
-		   ()
-		   ()
-		   :args))
-          (t (*fragl ((from) (by)) ((numbers t))
-		     ((numbers *type* (- from by)))
-		     ()
-		     ()
-		     ((setq numbers (+ numbers by)))
-		     ()
-		     ()
-		     :args)))))
 
 (defmacro null-scan (type)
   `(efragl ()
@@ -8376,7 +7922,7 @@ of sequence. If type is omitted, it defaults to list."
   (cl:let (type limit *limit* *type*)
     (when (not seq-p) ;it is actually seq-type that is optional
       (setq seq seq-type)
-      (setq seq-type #-:cltl2-series nil #+:cltl2-series (unless (constantp seq) (optq 'list))))
+      (setq seq-type nil))
     (multiple-value-setq (type limit *type*) (decode-seq-type (non-optq seq-type)))
     (cond ((member type '(list bag))
 	   (if (null seq)
@@ -8452,7 +7998,6 @@ of sequence. If type is omitted, it defaults to list."
 		       (progn
 			 (setq *limit* limit)
 			 (limited-scan *type* array-total-size-limit *limit* limit))))))
-	     #-:cltl2-series
 	     (if (lister-p seq)
 		 (list-scan (if *optimize-series-expressions* *type* t))
 	       (efragl ((seq-type) (seq)) ;dummy type input avoids warn
@@ -8490,24 +8035,6 @@ of sequence. If type is omitted, it defaults to list."
 			 ()
 			 ()
 			 :mutable)))
-	     #+:cltl2-series
-	     (efragl ((seq-type) (seq)) ;dummy type input avoids warn
-		     `(((elements t)) 
-		       ((elements ,(eoptif-q *type* t))
-			(temp sequence seq)
-			(limit nonnegative-integer (length seq))
-			(index (integer -1) -1))
-		       ((elements (setf (elt temp (the nonnegative-integer index)) *alt*)
-				  temp index))
-		       ()
-		       ((incf index)
-			(locally
-			 (declare (type nonnegative-integer index))
-			 (if (>= index limit) (go end))
-			 (setq elements (elt seq index))))
-		       ()
-		       ()
-		       :mutable))
 	     )))))
 
 ;; HELPER
@@ -8762,7 +8289,6 @@ returns non-NIL if a node is a leaf node."
 	   :mutable)))
 
 ;; API
-#-symbolics
 (defS scan-symbols (&optional (package nil))
   "(scan-symbols (&optional (package *package*))
 
@@ -8782,21 +8308,6 @@ Creates a series of the symbols in PACKAGE (which defaults to *PACKAGE*)."
                     ; and constrained by thread sync and package operations
 
 ;; API
-#+symbolics ;see do-symbols
-(defS scan-symbols (&optional (package nil))
-    "Creates a series of the symbols in PACKAGE."
-  (fragl ((package))
-	 ((symbols t))
-	 ((index t) (state t) (symbols symbol))
-	 ()
-         ((multiple-value-setq (index symbols state)
-            (si:loop-initialize-mapatoms-state (or package *package*) nil)))
-         ((if (multiple-value-setq (nil index symbols state)
-                (si:loop-test-and-step-mapatoms index symbols state))
-              (go end)))
-	 ()
-	 ()
-	 :context)) ; package can change
                     ; Movement should only be allowed if no unknown functions
                     ; and constrained by thread sync and package operations
 
@@ -8932,7 +8443,6 @@ order of scanning the hash table is not specified."
 	 :mutable ; table can change - OK if scan-private table
 	 )
   :optimizer
-  #-symbolics
   (apply-literal-frag
     (cl:let ((next (new-var 'next)))
       `((() ; args
@@ -8954,20 +8464,6 @@ order of scanning the hash table is not specified."
 	 :mutable ; impure
 	 ))))
 
-  #+symbolics
-  (apply-literal-frag
-    `((((table))
-       ((keys t) (values t))
-       ((state t nil) (keys t) (values t))
-       ()
-       ()
-       ((if (not (multiple-value-setq (state keys values)
-                   (si:send table :next-element state)))
-            (go end))) ()
-       ((#'(lambda (c) `(si:inhibit-gc-flips ,c)) :loop))
-       :mutable ; table can change - OK if scan-private table
-       )
-      ,table))
   )
 
 ;; API
@@ -9141,15 +8637,8 @@ non-negative integers."
          ((bools boolean t) (index fixnum 0))
 	 ()
          ()
-	 #-(and :allegro-version>= (version>= 5 0) (not (version>= 5 1)))
          (  (if (not bools) (go f))
           -x- (go f) d (setq index -1)
-          f (setq bools (and (not (minusp index))
-                             (= (prog1 index (incf index))
-                                monotonic-indices))))
-	 #+(and :allegro-version>= (version>= 5 0) (not (version>= 5 1)))
-	 ((if (not bools) (go f)) (go forward) d (go e) forward
-	  -x- (go f) e (setq index -1)
           f (setq bools (and (not (minusp index))
                              (= (prog1 index (incf index))
                                 monotonic-indices))))
@@ -9663,7 +9152,6 @@ returned.  The file is correctly closed, even if an abort occurs."
  :trigger t)
 
 
-
 ;; API
 (defS collect-alist (keys values)
   "(collect-alist keys values)
@@ -9872,13 +9360,6 @@ has zero length."
 
 (pushnew :series-kernel *features*)
 
-#+:cltl2-series
-(pushnew :cltl2-series *features*)
-
-;;#+:excl
-;;(setf excl:*cltl1-in-package-compatibility-p* nil)
-;;#+:excl
-;;(setf comp:*cltl1-compile-file-toplevel-compatibility-p* nil)
 
 ;;; A note on types.  Things are set up so that every aux variable
 ;;; (except the variable that is necessary when a non-series input is
