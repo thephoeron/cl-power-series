@@ -51,4 +51,12 @@
   (("collect-types-with-faults" 6 :loop)
    ("collect-types-with-faults" 7 :value :loop)
    ("collect-types-with-faults" 8 :value :loop)
-   ("collect-types-with-faults" 9 :value :loop))))
+   ("collect-types-with-faults" 9 :value :loop)))
+
+ ("COLLECT with the type SIMPLE-VECTOR"
+  :changed
+  (("library/collectors" "collect"))
+  :results
+  (("collect-types-with-faults" 2 :value :loop)
+   ("collect-types-with-faults" 3 :value :loop)
+   ("collect-types-with-faults" 4 :value :loop))))

@@ -153,7 +153,7 @@ proper subtype, so this may stay an error, with a message of its own.
 `(collect 'simple-vector ...)` can't be compiled, except in CLISP. Unoptimized, it works.
 With a length, as in `(simple-vector 3)`, it works both ways.
 
-*A fix* declares the variable with a type that is one, `simple-vector` alone.
+*Fixed*: it declares the variable with a type that is one, `simple-vector` alone.
 
 ### COLLECT with an array type of rank 1
 

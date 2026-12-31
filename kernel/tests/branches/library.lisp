@@ -51,7 +51,7 @@
   (known-fault nil '(1 0 1) '(coerce (collect 'sequence #Z(1 0 1)) 'list)
                "COLLECT with the type SEQUENCE")
   (dolist (type '(simple-vector (simple-vector) (simple-vector *)))
-    (known-fault nil '(1 0 1) `(coerce (collect ',type #Z(1 0 1)) 'list)
+    (fixed-fault nil '(1 0 1) `(coerce (collect ',type #Z(1 0 1)) 'list)
                  "COLLECT with the type SIMPLE-VECTOR" :lisps '(:sbcl :cmu :ccl :ecl)))
   (known-fault nil '(1 0 1) '(coerce (collect '(array t 1) #Z(1 0 1)) 'list)
                "COLLECT with an array type of rank 1")

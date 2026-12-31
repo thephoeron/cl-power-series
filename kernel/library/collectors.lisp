@@ -126,9 +126,11 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
           ((not (eq *type* 'sequence)) ;some kind of array with no dimension
             ;; It's good to have the type exactly right so CMUCL can
 	   ;; optimize better.
-	   (setq *type* (if (eq *type* 'simple-array)
-			    (list *type* el-type '(*))
-			  (list *type* el-type)))
+	   (setq *type* (case *type*
+			  (simple-array (list *type* el-type '(*)))
+			  ;; Its elements have no type of their own.
+			  (simple-vector *type*)
+			  (t (list *type* el-type))))
 	   (bind-if* (l (matching-scan-p items #'lister-p))
 		     (apply-literal-frag
 		       `((()
