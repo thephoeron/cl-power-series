@@ -55,9 +55,36 @@
              (p-adic-later polygon) (p-adic-later p-adic)
              (time-2 time-1) (changepoint time-1) (time-3 time-2)
              (stable polygon) (stable d-finite) (stable exponents)
-             (stable variables) (stable evaluation))))
+             (stable variables) (stable evaluation)))
+    (:name "modules"
+     :document "BUILD-PLAN.md"
+     :title "Hasse diagram of the kernel's modules, each above those it uses"
+     :verb "uses"
+     :width 520
+     :height 560
+     :nodes ((package "package" 260 540 t)
+             (settings "settings" 180 480 t)
+             (utilities "utilities" 340 480 t)
+             (conditions "conditions" 260 420 t)
+             (fragments "fragments" 200 360 t)
+             (objects "series-objects" 400 360 t)
+             (walker "walker" 120 300 t)
+             (graph "graph" 120 240 t)
+             (generation "code-generation" 340 270 t)
+             (merging "merging" 230 180 t)
+             (definers "definers" 230 125 t)
+             (library "library" 230 70 t)
+             (installation "installation" 230 20 t))
+     :edges ((settings package) (utilities package)
+             (conditions settings) (conditions utilities)
+             (fragments conditions) (objects conditions)
+             (walker fragments) (graph walker)
+             (generation fragments) (generation objects)
+             (merging graph) (merging generation)
+             (definers merging) (library definers) (installation library))))
   "The diagrams.  A node is a key, a label, the middle of its box, and whether it
-belongs to this library.  An edge is a node and one directly below it.")
+belongs to this library.  An edge is a node and one directly below it, and :VERB
+says in words what an edge means.")
 
 (defparameter *images* "docs/assets/images/hasse/"
   "The folder of the images, seen from the root of the repository.")
@@ -135,23 +162,25 @@ belongs to this library.  An edge is a node and one directly below it.")
         (format nil "cl-power-series ~a" label)
         label)))
 
-(defun order-in-words (nodes edges)
-  "A sentence for each node that waits for others."
+(defun order-in-words (nodes edges verb)
+  "A sentence for each node with others below it, where VERB says what an edge means."
   (loop for node in nodes
         for lower = (below (first node) edges)
         when lower
-          collect (format nil "~a waits for ~{~a~^ and ~}"
+          collect (format nil "~a ~a ~{~a~^ and ~}"
                           (full-label node)
+                          verb
                           (mapcar (lambda (key) (full-label (assoc key nodes))) lower))))
 
 (defun draw (diagram)
   "The SVG image of DIAGRAM, a string."
-  (destructuring-bind (&key title width height nodes edges &allow-other-keys) diagram
+  (destructuring-bind (&key title width height nodes edges (verb "waits for") &allow-other-keys)
+      diagram
     (with-output-to-string (out)
       (format out "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"~d\" height=\"~d\" viewBox=\"0 0 ~2:*~d ~d\" role=\"img\" font-family=\"ui-monospace, Menlo, Consolas, Noto Sans Mono, monospace\" font-size=\"12\">~%"
               width height)
       (format out "<title>~a</title>~%<desc>~%~{~a~%~}</desc>~%"
-              title (order-in-words nodes edges))
+              title (order-in-words nodes edges verb))
       (loop for (upper lower) in edges
             do (draw-edge out (assoc upper nodes) (assoc lower nodes)))
       (dolist (node nodes)
@@ -186,7 +215,9 @@ belongs to this library.  An edge is a node and one directly below it.")
 
 (defun put-diagram (diagram)
   "Write the image of DIAGRAM, and its place in the document that shows it."
-  (destructuring-bind (&key name document title nodes edges &allow-other-keys) diagram
+  (destructuring-bind (&key name document title nodes edges (verb "waits for")
+                       &allow-other-keys)
+      diagram
     (check-order nodes edges)
     (let* ((image (format nil "~a~a.svg" *images* name))
            (drawing (text-lines (draw diagram)))
@@ -201,7 +232,7 @@ belongs to this library.  An edge is a node and one directly below it.")
              (put-file document
                        (append (subseq lines 0 (1+ start))
                                (list (format nil "![~a: ~{~a~^; ~}](~a)"
-                                             title (order-in-words nodes edges) image))
+                                             title (order-in-words nodes edges verb) image))
                                (nthcdr end lines))))))))
 
 (mapc #'put-diagram *diagrams*)

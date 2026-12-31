@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="560" viewBox="0 0 520 560" role="img" font-family="ui-monospace, Menlo, Consolas, Noto Sans Mono, monospace" font-size="12">
+<title>Hasse diagram of the kernel's modules, each above those it uses</title>
+<desc>
+settings uses package
+utilities uses package
+conditions uses settings and utilities
+fragments uses conditions
+series-objects uses conditions
+walker uses fragments
+graph uses walker
+code-generation uses fragments and series-objects
+merging uses graph and code-generation
+definers uses merging
+library uses definers
+installation uses library
+</desc>
+<line x1="260" y1="527" x2="180" y2="493" stroke="#797979" stroke-width="1.5"/>
+<line x1="260" y1="527" x2="340" y2="493" stroke="#797979" stroke-width="1.5"/>
+<line x1="180" y1="467" x2="260" y2="433" stroke="#797979" stroke-width="1.5"/>
+<line x1="340" y1="467" x2="260" y2="433" stroke="#797979" stroke-width="1.5"/>
+<line x1="260" y1="407" x2="200" y2="373" stroke="#797979" stroke-width="1.5"/>
+<line x1="260" y1="407" x2="400" y2="373" stroke="#797979" stroke-width="1.5"/>
+<line x1="200" y1="347" x2="120" y2="313" stroke="#797979" stroke-width="1.5"/>
+<line x1="120" y1="287" x2="120" y2="253" stroke="#797979" stroke-width="1.5"/>
+<line x1="200" y1="347" x2="340" y2="283" stroke="#797979" stroke-width="1.5"/>
+<line x1="400" y1="347" x2="340" y2="283" stroke="#797979" stroke-width="1.5"/>
+<line x1="120" y1="227" x2="230" y2="193" stroke="#797979" stroke-width="1.5"/>
+<line x1="340" y1="257" x2="230" y2="193" stroke="#797979" stroke-width="1.5"/>
+<line x1="230" y1="167" x2="230" y2="138" stroke="#797979" stroke-width="1.5"/>
+<line x1="230" y1="112" x2="230" y2="83" stroke="#797979" stroke-width="1.5"/>
+<line x1="230" y1="57" x2="230" y2="33" stroke="#797979" stroke-width="1.5"/>
+<rect x="226" y="527" width="68" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="260" y="544" text-anchor="middle" fill="#797979">package</text>
+<rect x="143" y="467" width="75" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="180" y="484" text-anchor="middle" fill="#797979">settings</text>
+<rect x="299" y="467" width="82" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="340" y="484" text-anchor="middle" fill="#797979">utilities</text>
+<rect x="216" y="407" width="89" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="260" y="424" text-anchor="middle" fill="#797979">conditions</text>
+<rect x="159" y="347" width="82" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="200" y="364" text-anchor="middle" fill="#797979">fragments</text>
+<rect x="341" y="347" width="119" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="400" y="364" text-anchor="middle" fill="#797979">series-objects</text>
+<rect x="90" y="287" width="60" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="120" y="304" text-anchor="middle" fill="#797979">walker</text>
+<rect x="94" y="227" width="53" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="120" y="244" text-anchor="middle" fill="#797979">graph</text>
+<rect x="277" y="257" width="126" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="340" y="274" text-anchor="middle" fill="#797979">code-generation</text>
+<rect x="196" y="167" width="68" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="230" y="184" text-anchor="middle" fill="#797979">merging</text>
+<rect x="193" y="112" width="75" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="230" y="129" text-anchor="middle" fill="#797979">definers</text>
+<rect x="196" y="57" width="68" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="230" y="74" text-anchor="middle" fill="#797979">library</text>
+<rect x="178" y="7" width="104" height="26" rx="4" fill="none" stroke="#0578e7" stroke-width="1.5"/>
+<text x="230" y="24" text-anchor="middle" fill="#797979">installation</text>
+</svg>
