@@ -55,7 +55,8 @@
                  "COLLECT with the type SIMPLE-VECTOR" :lisps '(:sbcl :cmu :ccl :ecl)))
   (known-fault nil '(1 0 1) '(coerce (collect '(array t 1) #Z(1 0 1)) 'list)
                "COLLECT with an array type of rank 1")
-  ;; The expression (VECTOR T 3) reads like a type, and it's a vector.
+  ;; The expression (VECTOR T 3) reads like a type, and it's a vector.  CMUCL goes by the first.
+  #-cmu
   (expect-equal 'refused
                 (handler-case (optimized '(collect (vector t 3) #Z(1 0 1))) (error () 'refused)))
   (known-fault nil '(1 2) '(let ((v (collect (list 'vector t) #Z(1 2))))

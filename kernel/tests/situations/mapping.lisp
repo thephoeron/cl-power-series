@@ -10,12 +10,12 @@
 
 (use-series-syntax)
 
-(defsuite mapping-situations
+(defsuite mapped-functions-situations
   :parent situations
   :documentation "The higher-order functions, and iteration, each in every situation.")
 
 (deftest map-fn-situations
-    (:suite mapping-situations
+    (:suite mapped-functions-situations
      :claim "MAP-FN applies a function to the elements, in each situation that applies"
      :tags (map-fn))
   (in-situation :no-element nil '(collect (map-fn t #'list #Z())))
@@ -29,7 +29,7 @@
   (in-situation :off-line '((a) (c)) '(collect (map-fn t #'list (choose #Z(t nil t) #Z(a b c))))))
 
 (deftest collecting-fn-situations
-    (:suite mapping-situations
+    (:suite mapped-functions-situations
      :claim "COLLECTING-FN gives the state after each element, in each situation that applies"
      :tags (collecting-fn))
   (in-situation :no-element nil '(collect (collecting-fn 'integer (lambda () 0) #'+ #Z())))
@@ -49,7 +49,7 @@
                                          (choose #Z(t nil t) #Z(1 2 3))))))
 
 (deftest encapsulated-situations
-    (:suite mapping-situations
+    (:suite mapped-functions-situations
      :claim "ENCAPSULATED puts a form around the loop, in each situation that applies"
      :tags (encapsulated))
   (known-fault :no-element nil
@@ -77,7 +77,7 @@
                                (collect-fn t (lambda () n) #'+ (choose #Z(t nil t) #Z(1 2 3))))))
 
 (deftest iterate-situations
-    (:suite mapping-situations
+    (:suite mapped-functions-situations
      :claim "ITERATE runs its body for each element, in each situation that applies"
      :tags (iterate))
   (in-situation :no-element nil
@@ -104,7 +104,7 @@
                    seen)))
 
 (deftest mapping-situations
-    (:suite mapping-situations
+    (:suite mapped-functions-situations
      :claim "MAPPING gives the values of its body, in each situation that applies"
      :tags (mapping))
   (in-situation :no-element nil '(collect (mapping ((x #Z())) (list x))))
