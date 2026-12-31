@@ -37,6 +37,4 @@
  ("merging/substitution" "do-substitution" :else "(symbol-package code)"
   "Only constants and functions get here, and a symbol without a package is neither.")
  ("merging/substitution" "do-substitution" :else "(constantp code)"
-  "Only constants and functions get here, and the clause before this one takes the functions.")
- ("walker/walk" "m-&-r1" :else "(symbolp head)"
-  "An operator that isn't a symbol causes an error a few lines before; see LAMBDA forms in FAULTS.md."))
+  "Only constants and functions get here, and the clause before this one takes the functions."))

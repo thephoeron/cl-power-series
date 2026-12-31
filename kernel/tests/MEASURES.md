@@ -7,7 +7,7 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 - 84 exported names, `#Z` and `#M`, each with a test
 - 6 situations, in which each operator has a test or a reason
 - 51 numbered messages, each caused by a test
-- 2024 of 2040 branch outcomes reached in SBCL, and a reason for each of the other 16
+- 2025 of 2040 branch outcomes reached in SBCL, and a reason for each of the other 15
 - 20 faults of the original that tests show, in [FAULTS.md](../FAULTS.md)
 
 ## Names and situations
@@ -190,4 +190,3 @@ From `unreached.sexp`. Each is one way out of a test in the code, in SBCL's coun
 | `merging/substitution` | `do-substitution` | then | `(and (symbolp code) (null (symbol-package code)))` | Only constants and functions get here, and a symbol without a package is neither. |
 | `merging/substitution` | `do-substitution` | else | `(symbol-package code)` | Only constants and functions get here, and a symbol without a package is neither. |
 | `merging/substitution` | `do-substitution` | else | `(constantp code)` | Only constants and functions get here, and the clause before this one takes the functions. |
-| `walker/walk` | `m-&-r1` | else | `(symbolp head)` | An operator that isn't a symbol causes an error a few lines before; see LAMBDA forms in FAULTS.md. |

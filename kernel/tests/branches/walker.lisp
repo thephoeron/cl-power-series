@@ -19,10 +19,10 @@
      :claim "a form whose operator is a LAMBDA expression works in a series expression"
      :tags (my-lambda-macro m-&-r1 my-macroexpand))
   (expect-equal '(3 6) (both-ways '(let ((x #Z(1 2))) (list (collect-sum x) ((lambda (y) (* y 2)) 3)))))
-  (known-fault nil '(3 10)
+  (fixed-fault nil '(3 10)
                '(let ((x #Z(1 2))) (list (collect-sum x) ((lambda (&optional (y 5)) (* y 2)))))
                "LAMBDA forms with more than required parameters")
-  (known-fault nil '((1) (2))
+  (fixed-fault nil '((1) (2))
                '(collect (map-fn t (lambda (a) ((lambda (&rest y) y) a)) #Z(1 2)))
                "LAMBDA forms with more than required parameters")
   (expect-equal 'refused

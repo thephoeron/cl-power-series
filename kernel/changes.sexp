@@ -26,4 +26,14 @@
   :removed
   (("s-code.lisp" "compiler-let"))
   :results
-  (("compiler-let-in-an-expression" 2 :value :loop))))
+  (("compiler-let-in-an-expression" 2 :value :loop)))
+
+ ("LAMBDA forms with more than required parameters"
+  :changed
+  (("walker/walk" "m-&-r1"))
+  :results
+  (("lambda-form-with-a-wrong-number-of-arguments" 1 :loop)
+   ("lambda-form-with-a-wrong-number-of-arguments" 2 :loop)
+   ("call-of-a-lambda-expression" 2 :value :loop)
+   ("call-of-a-lambda-expression" 3 :value :loop)
+   ("call-of-a-lambda-expression" 4 :loop))))

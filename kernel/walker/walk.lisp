@@ -110,7 +110,7 @@
 		(template (and (symbolp head) (get head 'scan-template))))
 	;;(format t "code = ~A~%" code)
         (when (or (member head /fexprs-not-handled/) 
-		  (and (not-expr-like-special-form-p head) (null template))
+		  (and (symbolp head) (not-expr-like-special-form-p head) (null template))
 		  (and *in-series-expr* (eq head 'multiple-value-call)))
 	  (rrs 6 "~%The form " head " not allowed in SERIES expressions."))
 	  

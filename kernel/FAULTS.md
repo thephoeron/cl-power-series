@@ -115,7 +115,8 @@ collector has its result.
 `((lambda (&optional (y 5)) y))` inside a series expression stops with a type error. The
 same form with only required parameters works.
 
-*A fix* is one test in `m-&-r1`, after which the code that is there for such forms is used.
+*Fixed*: `m-&-r1` asks whether the head of a form is a special operator only when it's a
+symbol, and the code that is there for such forms is used.
 
 ### COMPILER-LET inside a series expression
 
