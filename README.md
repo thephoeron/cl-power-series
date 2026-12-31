@@ -27,7 +27,8 @@ building the library later with Claude Code.
   fractional powers of x.
 
 [cl-p-adic](https://github.com/thephoeron/cl-p-adic) is planned on top of it.
-A replacement for SERIES, under its own name, is planned as a separate library.
+[cl-modern-series](https://github.com/thephoeron/cl-modern-series) is to give the
+kernel the interface of SERIES, for existing code.
 
 ## About this library
 

@@ -65,8 +65,9 @@ bridge. Most of the algebra is the same under both.
 - **Order:** the kernel, then power series, then the polygon solver.
 - **One repository,** with the kernel as its own system,
   `cl-power-series/kernel`, and its own package, `series-kernel`.
-- **The replacement for SERIES,** a system and package named `series`, is a
-  library of its own. This repository defines neither.
+- **The replacement for SERIES** is a library of its own,
+  [cl-modern-series](https://github.com/thephoeron/cl-modern-series). This
+  repository defines no system and no package named `series`.
 - **History:** the original's 174 commits are merged in, so that authorship
   stays on record.
 - **Licence:** the kernel keeps M.I.T.'s own notice, in each file and in a
