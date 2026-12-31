@@ -7,7 +7,7 @@ to stand on a modernized SERIES, split into modules and rewritten with CLOS.
 **Status: 0.0.4, the kernel with 20 faults fixed.** The kernel is SERIES 2.2.11 with its
 whole history, in a package of its own and in 12 ASDF modules. The code for Lisps and
 switches that are gone is out, and only what the fixes need differs from the original. All
-of its tests are ported to [cl-falsify](https://github.com/thephoeron/cl-falsify), and 182
+of its tests are ported to [cl-falsify](https://github.com/thephoeron/cl-falsify), and 183
 more reach what those leave out. There are no power series yet.
 
 - [PITCH.md](PITCH.md): the approved pitch, with the design, the trials, the
@@ -69,7 +69,7 @@ A module stands above those it uses. The
 ```
 
 They are the 567 tests of SERIES, one for one, two that compare each with the original
-from SERIES's release, and 182 more. The added tests use every exported name in each
+from SERIES's release, and 183 more. The added tests use every exported name in each
 situation that applies to it, cause every numbered message, and reach every branch in
 SBCL that can be reached. [MEASURES.md](kernel/tests/MEASURES.md) lists all of it.
 
@@ -84,11 +84,11 @@ Lisp. For ECL and CLISP that is Ubuntu 24.04's package.
 
 | Lisp | On the kernel | On the classic SERIES |
 |---|---|---|
-| SBCL 2.7.0 | All 751 pass | All 751 pass |
-| Clozure CL 1.14 | 750 pass, 1 skipped | 749 pass, 2 skipped |
-| CMUCL 21f | 750 pass, 1 skipped | 749 pass, 2 skipped |
-| ECL 21.2.1 | 750 pass, 1 skipped | 749 pass, 2 skipped |
-| CLISP 2.49.93+ | 750 pass, 1 skipped | 749 pass, 2 skipped |
+| SBCL 2.7.0 | All 752 pass | All 752 pass |
+| Clozure CL 1.14 | 751 pass, 1 skipped | 750 pass, 2 skipped |
+| CMUCL 21f | 751 pass, 1 skipped | 750 pass, 2 skipped |
+| ECL 21.2.1 | 751 pass, 1 skipped | 750 pass, 2 skipped |
+| CLISP 2.49.93+ | 751 pass, 1 skipped | 750 pass, 2 skipped |
 | ABCL 1.10.0 | The tests don't load | The tests don't load |
 | Clasp 3.0.1-432, nightly | The tests don't load | The tests don't load |
 

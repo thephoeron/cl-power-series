@@ -30,6 +30,15 @@
                                             (list (collect-sum x) ((lambda ((y)) y) 1))))
                   (error () 'refused))))
 
+(deftest special-form-without-a-template
+    (:suite walker-branches
+     :claim "a special form that the walker doesn't know is violation 6"
+     :tags (m-&-r1 not-expr-like-special-form-p))
+  (expect-equal '(((1 2) 3) 6)
+                (multiple-value-list
+                 (with-violation-number
+                  '(let ((x #Z(1 2))) (list (collect x) (load-time-value 3)))))))
+
 (deftest setq-of-nothing
     (:suite walker-branches
      :claim "SETQ without variables is NIL in a series expression too"
