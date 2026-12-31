@@ -8,7 +8,7 @@ to stand on a modernized SERIES, split into modules and rewritten with CLOS.
 with its whole history, in a package of its own and in 12 ASDF modules. The code for
 Lisps and switches that are gone is out, and every other form is the original's,
 unchanged. All of its tests are ported to
-[cl-falsify](https://github.com/thephoeron/cl-falsify), and 161 more reach what those
+[cl-falsify](https://github.com/thephoeron/cl-falsify), and 177 more reach what those
 leave out. There are no power series yet.
 
 - [PITCH.md](PITCH.md): the approved pitch, with the design, the trials, the
@@ -70,12 +70,12 @@ A module stands above those it uses. The
 ```
 
 They are the 567 tests of SERIES, one for one, two that compare each with the original
-from SERIES's release, and 161 more. The added tests use every exported name in each
+from SERIES's release, and 177 more. The added tests use every exported name in each
 situation that applies to it, cause every numbered message, and reach every branch in
 SBCL that can be reached. [MEASURES.md](kernel/tests/MEASURES.md) lists all of it.
 
 The same tests run on the classic SERIES as well, so they say what the original does. They
-show 19 faults in it, from refused declarations to wrong results.
+show 20 faults in it, from refused declarations to wrong results.
 [FAULTS.md](kernel/FAULTS.md) describes each. None is fixed yet.
 
 These are the results of 2026-12-31 on Linux, in the most recent binary release of each
@@ -83,11 +83,11 @@ Lisp. For ECL and CLISP that is Ubuntu 24.04's package.
 
 | Lisp | On the kernel | On the classic SERIES |
 |---|---|---|
-| SBCL 2.7.0 | All 730 pass | All 730 pass |
-| Clozure CL 1.14 | 729 pass, 1 skipped | 729 pass, 1 skipped |
-| CMUCL 21f | 729 pass, 1 skipped | 729 pass, 1 skipped |
-| ECL 21.2.1 | 729 pass, 1 skipped | 729 pass, 1 skipped |
-| CLISP 2.49.93+ | 729 pass, 1 skipped | 729 pass, 1 skipped |
+| SBCL 2.7.0 | All 746 pass | All 746 pass |
+| Clozure CL 1.14 | 745 pass, 1 skipped | 745 pass, 1 skipped |
+| CMUCL 21f | 745 pass, 1 skipped | 745 pass, 1 skipped |
+| ECL 21.2.1 | 745 pass, 1 skipped | 745 pass, 1 skipped |
+| CLISP 2.49.93+ | 745 pass, 1 skipped | 745 pass, 1 skipped |
 | ABCL 1.10.0 | The tests don't load | The tests don't load |
 | Clasp 3.0.1-432, nightly | The tests don't load | The tests don't load |
 
@@ -108,8 +108,8 @@ SERIES's release in Quicklisp:
 
 - `tests/tools/classic.lisp` runs the tests on the classic SERIES.
 - `tests/tools/compare.lisp` runs them in two SBCL images and compares the values, the
-  reports and the generated loops. In SBCL 2.7.0, all 1119 forms gave the same,
-  with 944 loops. It also measures the speed of both.
+  reports and the generated loops. In SBCL 2.7.0, all 1137 forms gave the same,
+  with 960 loops. It also measures the speed of both.
 - `tests/tools/forms.lisp` checks that each top-level form of the original is in exactly
   one file, unchanged, and that the rest is gone for a reason on its list. It finds all 592,
   and 59 forms and branches gone. With `REMOVED=1` it prints those.

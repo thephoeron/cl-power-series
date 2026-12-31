@@ -469,13 +469,20 @@ each release.
 | Situations for each name: optimized and not, no element, one, inputs of different lengths, an input that ends early, a declared type, off-line use | Not counted | Every one that applies to the name | All |
 | Numbered messages that the code can give in SBCL | 48 of 51 | All, or a stated reason that no program can cause it | All 51 |
 | Branch outcomes in SBCL, by sb-cover | 1704 of 2040, or 83.5% | All, or a stated reason for each that is left | 2024 of 2040, and 16 reasons |
-| Deliberate breaks that the tests catch | Not tried | All, with at least one break in each file | 97 tried |
+| Deliberate breaks that the tests catch | Not tried | All, with at least one break in each file | 241 tried |
 
-The breaks of 0.0.3 each turn one test of a function round: 60 anywhere, and one in each
-of the 37 files that have such a function. The tests catch all but three, and one more after
-a test was made stricter. Of the three, two change no value, and the comparison of the loops
-sees one of those. The last matters only to a macro that changes the form it's given, which
-Common Lisp doesn't allow.
+0.0.3 was tried with two kinds of break in SBCL:
+
+- **A test turned round,** 97 times: 60 anywhere, and one in each of the 37 files that have
+  a function with a test in it. All but three are caught, one of them since a test was made
+  stricter. Of the three, two change no value, and the comparison of the loops sees one of
+  those. The last matters only to a macro that changes the form it's given, which Common
+  Lisp doesn't allow.
+- **A numeric comparison shifted by one,** such as `<=` for `<`, 144 times: every `<`, `>`,
+  `<=`, `>=`, `plusp` and `minusp` in the kernel, and every `=` and `zerop` both ways.
+  `kernel/tests/boundaries.lisp` has the 16 tests that this called for, and 102 are caught
+  with them. The other 42 change no result that is defined. Most are of lengths, counts and
+  positions, which never go past the boundary.
 
 The 12 names that no test uses are `collect-ignore`, `collect-product`,
 `collect-stream`, `scan-stream`, `gather-next`, `gather-result`, `gatherlet`,
