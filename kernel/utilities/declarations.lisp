@@ -26,8 +26,6 @@
 
 (in-package #:series-kernel)
 
- ; end eval-when
-
 (cl:defun extract-declarations (forms)
   "Grab all the DECLARE expressions at the beginning of the list forms"
   (cl:let ((decls nil))
