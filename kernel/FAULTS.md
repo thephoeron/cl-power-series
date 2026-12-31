@@ -112,7 +112,9 @@ changes nothing.
 `(funcall #'collect-sum #Z(1 2))` works optimized. Unoptimized it's an error, since
 `collect-sum` is a macro.
 
-*A fix* makes the collectors functions with an optimizer, which the plan has for M7 anyway.
+*Fixed*: SERIES's own `funcall` turns such a call into one of the collector. Other functions
+that call one, such as `mapcar` and `apply`, still can't take a collector. For that it has to be
+a function with an optimizer, which the plan has for M7.
 
 ### LAMBDA forms with more than required parameters
 

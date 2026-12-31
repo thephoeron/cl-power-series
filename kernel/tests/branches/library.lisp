@@ -160,7 +160,11 @@
                 (both-ways '(let ((f #'list) (x #Z(1 2))) (list (funcall f 1 2) (collect-sum x)))))
   (expect-equal t (both-ways '(let ((x (funcall (car (list #'list)) (scan '(1))))) (consp x))))
   (expect-equal 67 (error-number-when-optimized '(funcall (lambda (x y) (list (collect x) y)) #Z(1 2))))
-  (known-fault nil 3 '(funcall #'collect-sum #Z(1 2)) "FUNCALL of a collector by name"))
+  (fixed-fault nil 3 '(funcall #'collect-sum #Z(1 2)) "FUNCALL of a collector by name")
+  (fixed-fault nil '((1 2) 3 2) '(list (funcall #'collect 'list #Z(1 2))
+                                       (funcall #'collect-last #Z(1 3))
+                                       (funcall #'(lambda (x) (funcall #'collect-length x)) #Z(a b)))
+               "FUNCALL of a collector by name"))
 
 ;;; library/mapping
 

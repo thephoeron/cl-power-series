@@ -111,8 +111,17 @@
 		      (setq code (iterative-copy-tree code)))
 		    (multiple-value-setq (code flag) (macroexpand-1 code *env*)))))))))
 
+;; What an unoptimized FUNCALL is.  Collectors are macros, so nothing can call one.
+(defmacro funcall-by-name (function &rest expr-list &environment environment)
+  "Call FUNCTION on the values of EXPR-LIST, also when it's the name of a collector."
+  (if (and (eq-car function 'function) (symbolp (cadr function))
+	   (get (cadr function) 'series-optimizer)
+	   (macro-function (cadr function) environment))
+      (cons (cadr function) expr-list)
+    `(cl:funcall ,function ,@expr-list)))
+
 ;; EXTENSION
-(defS funcall (function &rest expr-list) "" cl:funcall
+(defS funcall (function &rest expr-list) "" funcall-by-name
  :optimizer
   (cond ((and (eq-car function 'function) (symbolp (cadr function))
               (get (cadr function) 'series-optimizer))

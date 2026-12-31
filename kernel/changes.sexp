@@ -156,4 +156,10 @@
 
  ("unoptimized ENCAPSULATED of a scanner without elements"
   :changed
-  (("library/mapping" "encapsulated-macro"))))
+  (("library/mapping" "encapsulated-macro")))
+
+ ("FUNCALL of a collector by name"
+  :changed
+  (("library/special-forms" "funcall"))
+  :added
+  (("library/special-forms" "funcall-by-name"))))
