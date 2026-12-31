@@ -10,9 +10,9 @@ one pull request and one version. It starts as a draft only after Colin approves
 it, and no second pull request is open in this repository meanwhile. The novelty
 survey is done; see [SURVEY.md](SURVEY.md).
 
-**Status: M1 and M2 are released as 0.0.1 and 0.0.2, M3 is built, M4 is under way, and the rest is a
-plan.** M1 to M15, but for M4, revise the plan approved with the pitch. M16 to M29 are new,
-and replace its list of later releases. The changes to what was approved are under [Choices](#choices). Colin settled
+**Status: M1 and M2 are released as 0.0.1 and 0.0.2, M3 is merged, M4 is built, and the
+rest is a plan.** M1 to M15, but for M4, revise the plan approved with the pitch. M16 to M29
+are new, and replace its list of later releases. The changes to what was approved are under [Choices](#choices). Colin settled
 them all on 2026-12-31 and approved M1, then had the split into modules moved forward from
 M3 to M2. So the missing tests went from M2 to M3. Colin approved the layout of the modules
 on the same day, and put a new M4, the faults that the missing tests showed, before
@@ -684,9 +684,9 @@ it is divided by module, one version for each part.
 ## M4. The faults of the original (0.0.4)
 
 *Done when* each of the 20 faults that M3 found gives the right result, optimized and not, the
-567 original tests pass unchanged, and everything that no fault touches gives the
-same values, reports and loops as before. *Risk:* some faults lie in how loops are merged. A
-fix there changes loops, and may touch some that were right.
+567 original tests pass unchanged, and everything that no fault touches gives the same values,
+reports and loops as before. *Risk:* some faults lie in how loops are merged. A fix there
+changes loops, and may touch some that were right.
 
 ### F4.1 Checks for code that changes
 
