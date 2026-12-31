@@ -29,8 +29,17 @@
     (:suite code-generation-branches
      :claim "a declared type of numbers that leaves 0 out is refused"
      :tags (init-elem))
-  (known-fault nil '(5 6)
+  (fixed-fault nil '(5 6)
                '(let ((x #Z(5 6))) (declare (type (series (integer 1)) x)) (collect x))
+               "a declared number type without 0")
+  (fixed-fault nil '(#C(5 6))
+               '(let ((x #Z(#C(5 6)))) (declare (type (series (complex (integer 1))) x)) (collect x))
+               "a declared number type without 0")
+  (fixed-fault nil '((1 1) nil nil (2))
+               '(list (collect (map-fn '(integer 1 10) #'1+ #Z(0 0)))
+                       (collect (map-fn '(integer 1 10) #'1+ #Z()))
+                       (collect-last (map-fn '(integer 1 10) #'1+ #Z()))
+                       (collect (choose-if #'evenp (map-fn '(integer 1 10) #'1+ #Z(0 1)))))
                "a declared number type without 0"))
 
 (deftest order-of-variables

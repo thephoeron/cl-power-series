@@ -60,6 +60,12 @@
 
 ;; fdmm: LOCALLY makes this unnecessary. Return NIL whenever not sure it works.
 
+(cl:defun zero-of-type (type)
+  "The number 0 as TYPE has it, or NIL if it has none, as in (INTEGER 1)."
+  (cl:let ((zero (ignore-errors (coerce-maybe-fold 0 type))))
+    (when (typep zero type)
+      zero)))
+
 (cl:defun init-elem (type)
   (cl:let ((var-type (canonical-type type)))
     (cond ((subtypep var-type 'complex)
@@ -68,12 +74,13 @@
                  ((and (eq-car var-type 'complex)
                        (cdr var-type))
                   ;; Can find elem-type.
-                  (complex (coerce-maybe-fold 0 (cadr var-type))))
+                  (cl:let ((zero (zero-of-type (cadr var-type))))
+                    (when zero (complex zero))))
                  (t
                   ;; BUG: Can't find elem-type.
 		  nil)))
           ((subtypep var-type 'number)
-           (coerce-maybe-fold 0 var-type))
+           (zero-of-type var-type))
           ((subtypep var-type 'cons)
 	   nil)
           ((typep nil var-type)

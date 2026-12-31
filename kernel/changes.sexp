@@ -80,4 +80,15 @@
   (("library/collectors" "check-collected-type"))
   :results
   (("collect-types-with-faults" 1 :loop)
-   ("collect-types-with-faults" 12 :loop))))
+   ("collect-types-with-faults" 12 :loop)))
+
+ ("a declared number type without 0"
+  :changed
+  (("code-generation/types" "init-elem"))
+  :added
+  (("code-generation/types" "zero-of-type"))
+  :results
+  (("combined-series-types" 7 :loop)
+   ("number-types-without-zero" 1 :value :loop)
+   ("number-types-without-zero" 2 :value :loop)
+   ("number-types-without-zero" 3 :value :loop))))

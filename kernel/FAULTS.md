@@ -80,7 +80,7 @@ Each of these stops with an error, and works the other way or in plain Common Li
 and nor can `(map-fn '(integer 1 10) ...)`. A loop's variables get 0 as their first value
 whatever type of numbers they have.
 
-*A fix* gives such a variable no first value, or a wider type.
+*Fixed*: such a variable has no first value.
 
 ### AND in the declared type of a series
 
