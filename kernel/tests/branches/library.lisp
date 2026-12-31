@@ -48,8 +48,8 @@
     (:suite library-branches
      :claim "COLLECT fails for some types of sequence that it ought to take"
      :tags (collect))
-  (known-fault nil '(1 0 1) '(coerce (collect 'sequence #Z(1 0 1)) 'list)
-               "COLLECT with the type SEQUENCE")
+  (fixed-fault nil '(1 0 1) '(coerce (collect 'sequence #Z(1 0 1)) 'list)
+               "COLLECT with the type SEQUENCE" :error 80)
   (dolist (type '(simple-vector (simple-vector) (simple-vector *)))
     (fixed-fault nil '(1 0 1) `(coerce (collect ',type #Z(1 0 1)) 'list)
                  "COLLECT with the type SIMPLE-VECTOR" :lisps '(:sbcl :cmu :ccl :ecl)))
@@ -70,7 +70,9 @@
   (fixed-fault nil '(1 0 1) '(coerce (collect '(simple-array t 1) #Z(1 0 1)) 'list)
                "COLLECT with an array type of rank 1")
   (fixed-fault nil '(1 0 1) '(collect (scan '(array t 1) (vector 1 0 1)))
-               "COLLECT with an array type of rank 1"))
+               "COLLECT with an array type of rank 1")
+  (fixed-fault nil '(1 0 1) '(coerce (collect-append 'sequence #Z((1 0) (1))) 'list)
+               "COLLECT with the type SEQUENCE" :error 80))
 
 ;;; library/special-forms
 

@@ -31,6 +31,14 @@
 ;; We put this SERIES function here so the compiler doesn't think it's
 ;; a function while compiling gatherers.
 
+;; CHECKER
+(cl:defun check-collected-type (type name)
+  "Report error 80 for the collector NAME if TYPE, a quoted type, is SEQUENCE itself.
+SEQUENCE doesn't say what to make, and only a proper subtype of it is allowed."
+  (when (equal type '(quote sequence))
+    (ers 80 "~%The type SEQUENCE doesn't say what to make. Give a proper subtype of it, such as LIST, to "
+	 name ".")))
+
 ;; seq-type must be a subtype of SEQUENCE or BAG.
 
 ;; API
@@ -44,6 +52,7 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
     (unless items-p ;it is actually seq-type that is optional
       (setq items seq-type)
       (setq seq-type (optq 'list)))
+    (check-collected-type (non-optq seq-type) 'collect)
     (multiple-value-setq (*type* limit el-type)
       (decode-seq-type (non-optq seq-type)))
     (cond ((eq *type* 'list)
@@ -203,6 +212,7 @@ example:
     (when (not items-p) ;it is actually seq-type that is optional
       (setq items seq-type)
       (setq seq-type (optq 'list)))
+    (check-collected-type (non-optq seq-type) 'collect-append)
     (cond ((equal seq-type (optq 'list))
            (fragl ((items t)) ((lst))
 		  ((lst list nil) (list-end list nil))

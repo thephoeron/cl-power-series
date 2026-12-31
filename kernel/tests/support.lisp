@@ -170,13 +170,14 @@ LISPS are the features of the Lisps that show it."
   "True if the tests run on the classic SERIES, and not on the kernel."
   (not (string= (package-name *tested-package*) '#:series-kernel)))
 
-(defun fixed-fault (situation value form fault &key (lisps '(:common-lisp)))
+(defun fixed-fault (situation value form fault &key (lisps '(:common-lisp)) error)
   "Expect VALUE from FORM both ways on the kernel, and that the classic SERIES fails to give it.
-The other arguments are as for KNOWN-FAULT.  FORM may be one that ends in an error of SERIES,
-and then VALUE is its number."
+The other arguments are as for KNOWN-FAULT.  With ERROR, a number, the kernel refuses FORM
+with that error both ways instead."
   (if (classic-p)
       (known-fault situation value form fault :lisps lisps)
-      (expect-equal (list situation value) (list situation (both-ways form)))))
+      (expect-equal (list situation (or error value))
+                    (list situation (if error (error-number form) (both-ways form))))))
 
 (defun does-not-apply (situation reason)
   "Say that SITUATION isn't possible for the name under test, for REASON."

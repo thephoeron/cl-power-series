@@ -71,4 +71,13 @@
 
  ("SCAN of a vector with a fill pointer"
   :changed
-  (("library/scanners" "scan"))))
+  (("library/scanners" "scan")))
+
+ ("COLLECT with the type SEQUENCE"
+  :changed
+  (("library/collectors" "collect-append"))
+  :added
+  (("library/collectors" "check-collected-type"))
+  :results
+  (("collect-types-with-faults" 1 :loop)
+   ("collect-types-with-faults" 12 :loop))))

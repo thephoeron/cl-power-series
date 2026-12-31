@@ -144,9 +144,10 @@ input, as in a function that gives its input back.
 
 `(collect 'sequence #Z(1 0 1))` is an error, and not one of SERIES's own. `make-sequence` gets
 `sequence` for the type, which doesn't say what to make. The documentation asks for a
-proper subtype, so this may stay an error, with a message of its own.
+proper subtype, so it's right that this is an error, but the message didn't say why. So it is
+with `collect-append`.
 
-*A fix* makes a list, or reports the error.
+*Fixed*: it's error 80 of SERIES's own, which names the type.
 
 ### COLLECT with the type SIMPLE-VECTOR
 

@@ -210,6 +210,10 @@
   (let ((numbers '()))
     (map-forms
      (lambda (form)
+       (when (named-p form '#:fixed-fault)
+         (let ((number (getf (nthcdr 5 form) :error)))
+           (when number
+             (pushnew number numbers))))
        (when (or (named-p form '#:expect-values) (named-p form '#:expect-equal))
          (destructuring-bind (expected &optional actual &rest more) (rest form)
            (declare (ignore more))
