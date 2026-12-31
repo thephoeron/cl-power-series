@@ -90,10 +90,19 @@
   (expect-equal '((1 2 3 7 8) (1 2 3 5 6))
                 (both-ways '(let ((x (scan (list 1 2 3))))
                              (list (collect (catenate x #Z(7 8))) (collect (catenate x #Z(5 6)))))))
-  (known-fault nil '(((1 . 5) (2 . 6)) (1 2 3 7))
+  (fixed-fault nil '(((1 . 5) (2 . 6)) (1 2 3 7))
                '(let ((x (scan (list 1 2 3))))
                  (list (collect (map-fn t #'cons x #Z(5 6))) (collect (catenate x #Z(7)))))
-               "a series whose readers end at different times"))
+               "a series whose readers end at different times")
+  (dolist (example '(((1 (1 2)) (collect-first x) (collect (subseries x 0 2)))
+                     (((1 2) (1 2)) (collect (subseries x 0 2)) (collect (until #Z(nil nil t) x)))
+                     (((1 2) (1 9))
+                      (collect (until #Z(nil nil t) x)) (collect (catenate (subseries x 0 1) #Z(9))))
+                     (((nil 1 nil 2) (0 1 0 2))
+                      (collect (expand #Z(nil t nil t) x)) (collect (spread #Z(1 1) x 0)))))
+    (fixed-fault nil (first example)
+                 `(let ((x (map-fn t #'identity #Z(1 2 3 4 5)))) (list ,@(rest example)))
+                 "a series whose readers end at different times")))
 
 (deftest endless-choice-between-readers
     (:suite merging-branches

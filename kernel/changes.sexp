@@ -178,4 +178,14 @@
   :results
   (("optimizable-function-of-a-variable" 3 :value :report)
    ("optimizable-function-of-a-variable" 4 :value :loop)
-   ("optimizable-function-of-a-variable" 5 :value :loop))))
+   ("optimizable-function-of-a-variable" 5 :value :loop)))
+
+ ("a series whose readers end at different times"
+  :changed
+  (("merging/on-line" "check-termination"))
+  :results
+  (("several-readers-of-a-series" 4 :value :loop)
+   ("several-readers-of-a-series" 5 :value :loop)
+   ("several-readers-of-a-series" 6 :value :loop)
+   ("several-readers-of-a-series" 7 :value :loop)
+   ("several-readers-of-a-series" 8 :value :loop))))

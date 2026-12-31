@@ -355,7 +355,7 @@
 ;; This is only called from on-line-merge
 (cl:defun check-termination (*graph*)
   (block nil
-    (cl:let ((counter 8.) (all-term-counters 0)
+    (cl:let ((counter 8.) (all-term-counters 0) (all-output-counters 0)
 	     (outputs nil) (terminations nil)
 	     (problem-terminations nil) all-terminated conditions current-label)
       (dofrags (f 1)
@@ -367,6 +367,7 @@
                         (rets f)))
           (push (list counter f) outputs)
           (mark (+ 2 counter) f)
+          (setq all-output-counters (+ all-output-counters counter))
           (setq counter (* 2 counter)))
         (when (or (active-terminator-p f)
                   (some #'(lambda (a)
@@ -380,8 +381,11 @@
           (setq counter (* 2 counter))))
 
 ;;; first sweep to test connection of terms to outputs.
+;;; An output point can have dflow to other frags here, which don't
+;;; feed into it.  So its own mark must not go along with the dflow.
       (dofrags (f 5)                                ; 5 = 1+4
-        (cl:let ((current-marks (logandc1 2 (marks f)))) ;strips out 2 bit
+        (cl:let ((current-marks (logandc1 (+ 2 all-output-counters) ;strips out 2 bit
+					  (marks f))))
           (dolist (a (all-nxts f))
             (when (marked-p 1 (fr a))
               (mark current-marks (fr a))))))

@@ -25,8 +25,10 @@ Optimized, the first list is `((1 . 5) (2 . 6) (3 . 6))`. It should be `((1 . 5)
 The loop has to go on after `#Z(5 6)` ends, for the other reader of `x`, and it runs the
 first reader once more with the old 6.
 
-*A fix* changes how a loop goes on for the readers that are left (`merging/off-line`). It
-gives right results where they were wrong, and changes the loops of such expressions only.
+*Fixed*: `check-termination` (`merging/on-line`) marks which parts of a loop each output needs.
+The mark of `x`, which the other reader needs, went on to the first reader as well, as if `x`
+needed that. So nothing stopped the first reader. The loops of such expressions change, and no
+others.
 
 ### SCAN of what COLLECT gives
 
