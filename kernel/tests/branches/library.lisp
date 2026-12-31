@@ -268,7 +268,7 @@
   (expect-equal '(1 2)
                 (both-ways '(let ((v (make-array 3 :fill-pointer 2 :initial-contents '(1 2 3))))
                              (collect (scan 'vector v)))))
-  (known-fault nil '(1 2)
+  (fixed-fault nil '(1 2)
                '(let ((v (make-array 3 :fill-pointer 2 :initial-contents '(1 2 3))))
                  (collect (scan v)))
                "SCAN of a vector with a fill pointer"))

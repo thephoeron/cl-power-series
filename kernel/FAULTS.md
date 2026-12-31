@@ -52,7 +52,7 @@ variable called `list` isn't taken for the type any more either.
 `(collect (scan v))`, where `v` has three elements and its fill pointer is at 2, has two
 elements optimized and three unoptimized. With `(scan 'vector v)` it's two both ways.
 
-*A fix* makes it two both ways, as Common Lisp's sequence functions have it.
+*Fixed*: it's two both ways, as Common Lisp's sequence functions have it.
 
 ## A loop that never ends
 

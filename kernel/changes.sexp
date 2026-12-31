@@ -67,4 +67,8 @@
   :results
   (("collect-types-with-faults" 5 :value :loop)
    ("collect-types-with-faults" 10 :value :loop)
-   ("collect-types-with-faults" 11 :value :loop))))
+   ("collect-types-with-faults" 11 :value :loop)))
+
+ ("SCAN of a vector with a fill pointer"
+  :changed
+  (("library/scanners" "scan"))))

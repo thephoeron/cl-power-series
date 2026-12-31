@@ -285,7 +285,7 @@ of sequence. If type is omitted, it defaults to list."
 		   (setq limit
 			 (if (listp thing)
 			     (length thing)
-			   (array-total-size thing)))
+			   (array-fill-pointer-or-total-size thing)))
 		   (if (= limit 0)
 		       (null-scan (eoptif-q *type* t))
 		     (if (consp thing)
