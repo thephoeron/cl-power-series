@@ -1,5 +1,8 @@
-;;;;-*- Mode: lisp; Package: (SERIES-KERNEL :use "COMMON-LISP" :colon-mode :external) -*-
+;;;; kernel/package.lisp
 
+;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; The code is from s-package.lisp of SERIES, whose notice is:
+;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
 ;;;;
 ;;;; Permission to use, copy, modify, and distribute this software and its
@@ -19,6 +22,8 @@
 ;;;;     ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS
 ;;;;     SOFTWARE.
 
+;;;; The package, with the names of SERIES 2.2.11.
+
 ;;;; The package initialization stuff is done here now, instead of in s-code.lisp.  This is based a comment by Bruno Haible who said
 ;;;;
 ;;;; "The important point is that the packages setup when you compile
@@ -26,114 +31,6 @@
 ;;;; file....  What will help, 100%, is to have a file which issues
 ;;;; all the necessary `defpackage' forms, and make sure this file is
 ;;;; loaded before anything else and before any `compile-file'.
-
-;;;; $Id: s-package.lisp,v 1.16 2008/11/28 20:38:30 rtoy Exp $
-;;;;
-;;;; $Log: s-package.lisp,v $
-;;;; Revision 1.16  2008/11/28 20:38:30  rtoy
-;;;; Bug ID: 2212396
-;;;;
-;;;; Update for CCL, which doesn't have :mcl in *features* anymore.
-;;;;
-;;;; Revision 1.15  2008/10/27 16:25:58  rtoy
-;;;; Bug 2165712:  Export COLLECT-IGNORE functionality
-;;;;
-;;;; s-code.lisp:
-;;;; o Add better docstring for COLLECT-IGNORE.
-;;;;
-;;;; s-package.lisp:
-;;;; o Export COLLECT-IGNORE
-;;;;
-;;;; s-doc.txt:
-;;;; o Document COLLECT-IGNORE.
-;;;;
-;;;; Revision 1.14  2008/10/27 14:24:53  rtoy
-;;;; Support SCL.  Just add scl conditionalizations where we have cmucl
-;;;; ones, and convert uppercase symbols and symbol-names to use
-;;;; symbol-name and uninterned symbols.  This is to support scl's default
-;;;; "modern" mode.
-;;;;
-;;;; Changes from Stelian Ionescu.
-;;;;
-;;;; Revision 1.13  2008/10/27 14:19:23  rtoy
-;;;; Add support for ecl.
-;;;;
-;;;; (From Stelian Ionescu.)
-;;;;
-;;;; Revision 1.12  2004/12/15 17:18:57  rtoy
-;;;; Apply fixes from Hannu Koivisto to support sbcl.  Also added asdf
-;;;; support.  His comments:
-;;;;
-;;;;
-;;;; 	* series.asd:
-;;;; 	  * Initial checkin.
-;;;; 	* series.system:
-;;;; 	  * Removed logical pathname stuff and made this "self-sufficient", i.e. it is
-;;;; 	    sufficient to just load it; no need to edit pathname translations.
-;;;; 	  * Removed s-install from series system; we certainly don't want Series to
-;;;; 	    install itself to CL-USER whenever the system is compiled/loaded.
-;;;;
-;;;; 	* s-test.lisp:
-;;;; 	  * Replaced all uses of defconstant with series::defconst-once.
-;;;;
-;;;; 	* s-package.lisp:
-;;;; 	  * sb-cltl2 module is now required at compile time too.
-;;;;
-;;;; 	* s-code.lisp:
-;;;; 	  * (defconst-once) New macro.
-;;;; 	  * Replaced all uses of defconstant with it.
-;;;;
-;;;; 	* RELEASE-NOTES:
-;;;; 	  * Installation instructions based on system definition files.
-;;;; 	  * Updated the list of contributors.
-;;;; 	  * Some cosmetic changes.
-;;;;
-;;;; Revision 1.11  2003/06/08 12:53:21  rtoy
-;;;; From Alexey Dejneka:
-;;;;
-;;;; o Add support for SBCL
-;;;; o Import COMPILER-LET from SBCL.
-;;;;
-;;;; Revision 1.10  2001/12/23 17:11:17  rtoy
-;;;; COMPILER-LET is in the EXT package in Clisp now.
-;;;;
-;;;; Revision 1.9  2001/12/23 16:54:44  rtoy
-;;;; Make series support Allegro "modern" lisp with its case-sensitive
-;;;; reader.  Mostly just making every that needs to be lower case actually
-;;;; lower case.  The tests still work.
-;;;;
-;;;; Revision 1.8  2000/09/22 15:58:39  rtoy
-;;;; Add support for MCL (from Rainer Joswig).
-;;;;
-;;;; Revision 1.7  2000/03/28 10:23:49  matomira
-;;;; polycall et all are now tail recursive.
-;;;; LETIFICATION WORKS COMPLETELY!!
-;;;;
-;;;; Revision 1.8  2000/03/14 10:48:10  matomira
-;;;; Workaround for ACL 5.0.1 TAGBODY bug added.
-;;;; ALL-TIME SERIES BUG FIX: wrappers now inserted more precisely.
-;;;; Abstracted use of wrapper component of frags.
-;;;; GENERATOR deftyped to CONS, not LIST, when necessary.
-;;;;
-;;;; Revision 1.7  2000/03/11 17:36:34  matomira
-;;;; Added eval-when compatibility magic.
-;;;;
-;;;; Revision 1.6  2000/03/03 19:17:15  matomira
-;;;; Series 2.0 - Change details in RELEASE-NOTES.
-;;;;
-;;;; Revision 1.4  1999/12/01 16:09:05  toy
-;;;; Need to import compiler-let from the extensions package in CMUCL.
-;;;;
-;;;; Revision 1.3  1999/09/14 20:19:43  toy
-;;;; Export the new function collect-stream.
-;;;;
-;;;; Revision 1.2  1999/07/02 20:38:13  toy
-;;;; Forgot a few items from s-code.lisp, and had to put the in-package
-;;;; stuff back into s-code.lisp.
-;;;;
-;;;; Revision 1.1  1999/07/02 19:52:32  toy
-;;;; Initial revision
-;;;;
 
 #+sbcl
 (eval-when (:execute :load-toplevel :compile-toplevel)
@@ -198,6 +95,3 @@
   #+ecl
   (:import-from "SI" "COMPILER-LET")
 )
-
-
-

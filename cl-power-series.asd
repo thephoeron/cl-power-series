@@ -7,28 +7,92 @@
 
 (asdf:defsystem "cl-power-series"
   :description "Formal power series that compute their own coefficients, on a modernized SERIES. Only the kernel is there yet."
-  :version "0.0.1"
+  :version "0.0.2"
   :author "Claude (Anthropic)"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
   :license "MIT"
   :homepage "https://github.com/thephoeron/cl-power-series"
   :source-control (:git "https://github.com/thephoeron/cl-power-series.git")
-  :depends-on ("cl-power-series/kernel"))
+  :depends-on ("cl-power-series/kernel")
+  :in-order-to ((asdf:test-op (asdf:test-op "cl-power-series/kernel/tests"))))
 
 (asdf:defsystem "cl-power-series/kernel"
   :description "Richard C. Waters's SERIES 2.2.11 in a package of its own, to be modernized step by step."
-  :version "0.0.1"
+  :version "0.0.2"
   :author "Richard C. Waters, Fernando D. Mato Mira, Raymond Toy and others; Claude (Anthropic) from 2026"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
   :license "M.I.T.'s own permissive notice, in kernel/LICENSE"
   :pathname "kernel/"
-  :serial t
-  :components ((:file "s-package")
-               (:file "s-code")))
+  :in-order-to ((asdf:test-op (asdf:test-op "cl-power-series/kernel/tests")))
+  :components
+  ((:file "package")
+   (:file "settings" :depends-on ("package"))
+   (:module "utilities"
+    :depends-on ("package")
+    :components ((:file "types")
+                 (:file "binding")
+                 (:file "sequences" :depends-on ("binding"))
+                 (:file "forms" :depends-on ("sequences"))
+                 (:file "constants")
+                 (:file "declarations" :depends-on ("types" "sequences"))))
+   (:file "conditions" :depends-on ("settings" "utilities"))
+   (:module "fragments"
+    :depends-on ("conditions")
+    :components ((:file "structures")
+                 (:file "code" :depends-on ("structures"))
+                 (:file "operations" :depends-on ("structures"))))
+   (:module "walker"
+    :depends-on ("fragments")
+    :components ((:file "macroexpansion")
+                 (:file "walk" :depends-on ("macroexpansion"))))
+   (:file "series-objects" :depends-on ("conditions"))
+   (:module "graph"
+    :depends-on ("walker")
+    :components ((:file "types")
+                 (:file "fragmentation" :depends-on ("types"))
+                 (:file "special-forms" :depends-on ("fragmentation"))
+                 (:file "expressions" :depends-on ("fragmentation"))
+                 (:file "declarations" :depends-on ("expressions"))))
+   (:module "code-generation"
+    :depends-on ("fragments" "series-objects")
+    :components ((:file "types")
+                 (:file "variables" :depends-on ("types"))
+                 (:file "loops" :depends-on ("variables"))
+                 (:file "physical" :depends-on ("loops"))))
+   (:module "merging"
+    :depends-on ("graph" "code-generation")
+    :components ((:file "coercion")
+                 (:file "substitution")
+                 (:file "dead-code")
+                 (:file "ports")
+                 (:file "on-line" :depends-on ("ports"))
+                 (:file "off-line" :depends-on ("on-line"))
+                 (:file "splitting" :depends-on ("on-line"))
+                 (:file "phases"
+                  :depends-on ("coercion" "substitution" "dead-code" "splitting"))))
+   (:module "definers"
+    :depends-on ("merging")
+    :components ((:file "defs")
+                 (:file "defun" :depends-on ("defs"))
+                 (:file "fragl")))
+   (:module "library"
+    :depends-on ("definers")
+    :components ((:file "collectors")
+                 (:file "special-forms")
+                 (:file "mapping")
+                 (:file "iteration" :depends-on ("special-forms" "mapping"))
+                 (:file "alteration" :depends-on ("mapping"))
+                 (:file "scanners" :depends-on ("mapping"))
+                 (:file "transducers" :depends-on ("special-forms" "scanners"))
+                 (:file "gatherers"
+                  :depends-on ("collectors" "special-forms" "scanners"))
+                 (:file "producing" :depends-on ("gatherers"))
+                 (:file "literals" :depends-on ("scanners"))))
+   (:file "installation" :depends-on ("library"))))
 
 (asdf:defsystem "cl-power-series/kernel/tests"
   :description "The tests of the kernel in cl-falsify: all 567 of SERIES's own, ported."
-  :version "0.0.1"
+  :version "0.0.2"
   :author "Claude (Anthropic), from the tests of SERIES by Richard C. Waters and others"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
   :license "MIT, and M.I.T.'s own permissive notice for the ported tests"

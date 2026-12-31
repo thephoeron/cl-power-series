@@ -1,0 +1,753 @@
+;;;; kernel/library/scanners.lisp
+
+;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; The code is from s-code.lisp of SERIES, whose notice is:
+;;;;
+;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
+;;;;
+;;;; Permission to use, copy, modify, and distribute this software and its
+;;;; documentation for any purpose and without fee is hereby granted,
+;;;; provided that this copyright and permission notice appear in all
+;;;; copies and supporting documentation, and that the name of M.I.T. not
+;;;; be used in advertising or publicity pertaining to distribution of the
+;;;; software without specific, written prior permission. M.I.T. makes no
+;;;; representations about the suitability of this software for any
+;;;; purpose.  It is provided "as is" without express or implied warranty.
+;;;;
+;;;;     M.I.T. DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE, INCLUDING
+;;;;     ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS, IN NO EVENT SHALL
+;;;;     M.I.T. BE LIABLE FOR ANY SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR
+;;;;     ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+;;;;     WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+;;;;     ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS
+;;;;     SOFTWARE.
+
+;;;; Scanners: from a value to a series.
+
+(in-package #:series-kernel)
+
+;; This deftype is used to appease the compiler (CMUCL) about an
+;; unknown type when compiling scan-range.  If someone has a better
+;; way of getting scan-range to generate the correct initial values
+;; without this hack, I'd love to have it.
+(deftype *type* () t)
+
+;; API
+;; This version of scan-range fixes a long-standing bug that occurs
+;; when :type is not 'number.  Say :type is 'single-float.  Then the
+;; looping variables are declared to be single-float's, but the
+;; variables end up being initialized with fixnums.  This loses.  To
+;; fix this, the initializers are coerced to the correct type.
+;; However, you need a reasonably smart compiler to do constant
+;; folding so that you don't do the coercion every time through the
+;; loop.
+(defS scan-range (&key (from 0) (by 1)
+                       (upto nil) (below nil)
+                       (downto nil) (above nil)
+                       (length nil) (type 'number))
+    "(scan-range &key (:start 0) (:by 1) (:type 'number) :upto :below
+                      :downto :above :length)
+
+The function SCAN-RANGE returns a series of numbers starting with the
+:start argument (default integer 0) and counting up by the :by
+argument (default integer 1). The :type argument (default number) is a
+type specifier indicating the type of numbers in the series
+produced. The :type argument must be a (not necessarily proper)
+subtype of number. The :start and :by arguments must be of that
+type.
+
+One of the last five arguments may be used to specify the kind of end
+test to be used; these are called termination arguments. If :upto is
+specified, counting continues only so long as the numbers generated
+are less than or equal to :upto. If :below is specified, counting
+continues only so long as the numbers generated are less than
+:below. If :downto is specified, counting continues only so long as
+the numbers generated are greater than or equal to :downto. If :above
+is specified, counting continues only so long as the numbers generated
+are greater than :above. If :length is specified, it must be a
+non-negative integer and the output series has this length.
+
+If none of the termination arguments are specified, the output has
+unbounded length. If more than one termination argument is specified,
+it is an error.  "
+  (cl:let ((*type* (optif (if (eq-car type 'quote)
+			      (cadr type)
+			    'number)
+			  type)))
+    (when (> (length (delete nil (list upto below downto above length))) 1)
+      (ers 77 "~%Too many keywords specified in a call on SCAN-RANGE."))
+    (cond (upto
+           (*fragl ((from) (upto) (by)) ((numbers t))
+		   ((numbers *type* (coerce-maybe-fold (- from by) '*type*)))
+		   ()
+		   ()
+		   ((setq numbers (+ numbers (coerce-maybe-fold by '*type*)))
+		    (if (> numbers upto) (go end)))
+		   ()
+		   ()
+		   :args))
+          (below
+           (*fragl ((from) (below) (by)) ((numbers t))
+		   ((numbers *type* (coerce-maybe-fold (- from by) '*type*)))
+		   ()
+		   ()
+		   ((setq numbers (+ numbers (coerce-maybe-fold by '*type*)))
+		    (if (not (< numbers below)) (go end)))
+		   ()
+		   ()
+		   :args))
+          (downto
+           (*fragl ((from) (downto) (by)) ((numbers t))
+		   ((numbers *type* (coerce-maybe-fold (- from by) '*type*)))
+		   ()
+		   ()
+		   ((setq numbers (+ numbers (coerce-maybe-fold by '*type*)))
+		    (if (< numbers downto) (go end)))
+		   ()
+		   ()
+		   :args))
+          (above
+           (*fragl ((from) (above) (by)) ((numbers t))
+		   ((numbers *type* (coerce-maybe-fold (- from by) '*type*)))
+		   ()
+		   ()
+		   ((setq numbers (+ numbers (coerce-maybe-fold by '*type*)))
+		    (if (not (> numbers above)) (go end)))
+		   ()
+		   ()
+		   :args))
+          (length
+           (*fragl ((from) (length) (by)) ((numbers t))
+		   ((numbers *type* (coerce-maybe-fold (- from by) '*type*))
+		    (counter fixnum length))
+		   ()
+		   ()
+		   ((setq numbers (+ numbers (coerce-maybe-fold by '*type*)))
+		    (if (not (plusp counter)) (go end))
+		    (decf counter))
+		   ()
+		   ()
+		   :args))
+          (t (*fragl ((from) (by)) ((numbers t))
+		     ((numbers *type* (coerce-maybe-fold (- from by) '*type*)))
+		     ()
+		     ()
+		     ((setq numbers (+ numbers (coerce-maybe-fold by '*type*))))
+		     ()
+		     ()
+		     :args)))))
+
+;; API
+
+(defmacro null-scan (type)
+  `(efragl ()
+	   `(((elements t))
+	     ((elements ,,type))
+	     ()
+	     ()
+	     ((go end))
+	     ()
+	     ()
+	     nil)))
+
+(defmacro limited-scan (type unopt-type-limit opt-type-limit unopt-limit &optional opt-limit)
+  `(eoptif-q
+      (*fragl ((seq) ,@(when opt-limit `((,opt-limit))))
+	      ((elements t))
+	       ((elements ,type)
+		(temp t seq) 
+		(index (integer -1 ,@(when opt-type-limit `(,opt-type-limit))) -1))
+	       ((elements (setf (row-major-aref temp (the (integer- 0
+								    ,@(when opt-type-limit `(,opt-type-limit)))
+						       index)) *alt*) temp index))
+	       ()
+	       ((incf index)
+		(locally
+		 (declare (type (integer 0 ,opt-type-limit) index))
+		 (if (= index ,(or opt-limit opt-type-limit)) (go end))
+		 (setq elements (row-major-aref seq (the (integer- 0
+								   ,@(when opt-type-limit `(,opt-type-limit)))
+						      index)))))
+	       ()
+	       ()
+	       :mutable)
+    (*fragl ((seq) (,unopt-limit)) ((elements t))
+	     ((elements ,type)
+	      (temp t seq) 
+	      (index (integer -1 ,@(when unopt-type-limit `(,unopt-type-limit))) -1))
+	     ((elements (setf (row-major-aref temp (the (integer- 0
+								  ,@(when unopt-type-limit `(,unopt-type-limit)))
+						     index)) *alt*) temp index))
+	     ()
+	     ((incf index)
+	      (locally
+	       (declare (type (integer 0 ,@(when unopt-type-limit `(,unopt-type-limit))) index))
+	       (if (= index ,unopt-limit) (go end))
+	       (setq elements (row-major-aref seq (the (integer- 0
+								 ,@(when unopt-type-limit `(,unopt-type-limit)))
+						    index)))))
+	     ()
+	     ()
+	     :mutable)))
+
+(defmacro list-scan (type)
+  `(efragl ((seq))
+	   `(((elements t))
+	     ((elements ,,type)
+	      (listptr list seq)
+	      (parent list))
+	     ((elements (setf (car parent) *alt*) parent))
+	     ()
+	     ((if (endp listptr) (go end))
+	      (setq parent listptr)
+	      (setq elements (car listptr))
+	      (setq listptr (cdr listptr)))
+	     ()
+	     ()
+	     :mutable)))
+
+;; API
+(defS scan (seq-type &optional (seq nil seq-p))
+    "(scan [type] sequence)
+
+SCAN returns a series containing the elements of sequence in
+order. The type argument is a type specifier indicating the type of
+sequence to be scanned; it must be a (not necessarily proper) subtype
+of sequence. If type is omitted, it defaults to list."
+  (cl:let (type limit *limit* *type*)
+    (when (not seq-p) ;it is actually seq-type that is optional
+      (setq seq seq-type)
+      (setq seq-type nil))
+    (multiple-value-setq (type limit *type*) (decode-seq-type (non-optq seq-type)))
+    (cond ((member type '(list bag))
+	   (if (null seq)
+	       (null-scan (eoptif-q *type* t))
+	     (list-scan (eoptif-q *type* t))))
+          (limit
+	   (setq *limit* limit)
+	   (if (= *limit* 0)
+	       (if (constantp seq)
+		   (null-scan (eoptif *type* t))
+		 (efragl ((seq))
+			 `(((elements t))
+			   ((elements ,(eoptif-q *type* t))
+			    (temp t seq))
+			   ()
+			   ()
+			   ((go end))
+			   ()
+			   ()
+			   :args)))
+	     (limited-scan *type* nil *limit* limit)))
+          ((not (eq type 'sequence))	;some kind of array
+	   ;; Check to see if SEQ is constant.
+	   (if (constantp seq)
+	       (cl:let ((thing (if (symbolp seq)
+				   (symbol-value seq)
+				   seq)))
+		 ;; THING should be either the SEQ or if SEQ is a
+		 ;; symbol, the value of the symbol.
+		 (when (and (consp seq) (eq (car seq) 'quote))
+		   (setq thing (cadr seq)))
+		 (setq limit (array-fill-pointer-or-total-size thing))
+		 (when (eq *type* t)
+		   (setq *type* (array-element-type thing)))		 
+		 (if (= limit 0)
+		     (null-scan (eoptif-q *type* t))
+		   (progn
+		     (setq *limit* limit)
+		     (limited-scan *type* array-total-size-limit *limit* limit))))
+	     (efragl ((seq))
+		     `(((elements t))
+		       ((elements ,(eoptif-q *type* t))
+			(temp t seq)
+			(limit vector-index+ (array-fill-pointer-or-total-size seq))
+			(index -vector-index+ -1))
+		       ((elements (setf (row-major-aref temp (the vector-index index)) *alt*) temp index))
+		       ()
+		       ((incf index)
+			(locally
+			 (declare (type vector-index+ index))
+			 (if (= index limit) (go end))
+			 (setq elements (row-major-aref seq (the vector-index index)))))
+		       ()
+		       ()
+		       :mutable))))
+          (t
+	   (if (constantp seq)
+	       (if (null seq)
+		   (null-scan (eoptif-q *type* t))
+		 (cl:let ((thing seq))   
+		   (when (eq-car seq 'quote)
+		     (setq thing (cadr seq)))
+		   (when (and (eq *type* t) (not (listp thing)))
+		     (setq *type* (array-element-type thing)))
+		   (setq limit
+			 (if (listp thing)
+			     (length thing)
+			   (array-total-size thing)))
+		   (if (= limit 0)
+		       (null-scan (eoptif-q *type* t))
+		     (if (consp thing)
+			 (list-scan (eoptif-q *type* t))
+		       (progn
+			 (setq *limit* limit)
+			 (limited-scan *type* array-total-size-limit *limit* limit))))))
+	     (if (lister-p seq)
+		 (list-scan (if *optimize-series-expressions* *type* t))
+	       (efragl ((seq-type) (seq)) ;dummy type input avoids warn
+		       `(((elements t))
+		         ((elements ,(eoptif-q *type* t))
+			  (parent list)
+			  (listptr list)
+			  (temp array)
+			  (limit vector-index+)
+			  (index -vector-index -1)
+			  (lstp boolean))
+			 ((elements (if lstp
+					(setf (car parent) *alt*)
+				      (setf (row-major-aref temp (the vector-index index)) *alt*))
+				    parent temp index lstp))
+			 ((if (setq lstp (listp seq))
+			      (setq listptr seq
+				    temp #())
+			    (locally
+			     (declare (type array seq))
+			     (setq temp seq)
+			     (setq limit (array-fill-pointer-or-total-size seq)))))
+			 ((if lstp
+			      (progn
+				(if (endp listptr) (go end))
+				(setq parent listptr)
+				(setq elements (car listptr))
+				(setq listptr (cdr listptr)))
+			    (progn
+			      (incf index)
+			      (locally			  
+			       (declare (type array seq) (type vector-index index))
+			       (if (>= index limit) (go end))
+			       (setq elements (the *type* (row-major-aref seq index)))))))
+			 ()
+			 ()
+			 :mutable)))
+	     )))))
+
+;; API
+(defS cotruncate (&rest items-list)
+  "(cotruncate &rest series)
+
+Truncates the inputs so that they are all no longer than the shortest one."
+  (values-lists (length items-list)
+                (apply #'map-fn t #'list (mapcar #'promote-series items-list))
+                (mapcar #'alter-fn items-list))
+ :optimizer
+  (cl:let* ((args (copy-list items-list))
+	    (vars (n-gensyms (length args) (symbol-name '#:cotrunc-)))
+	    (ports (mapcar #'(lambda (v) (list v t)) vars)))
+    (apply-frag
+      (literal-frag `(,ports ,(copy-list ports) nil nil nil nil nil nil nil))
+      args)))
+
+;; API
+(defS scan* (seq-type seq)
+    "Enumerates a series of the values in SEQ without checking for the end."
+  (cl:multiple-value-bind (type limit *type*)
+      (decode-seq-type (non-optq seq-type))
+      (declare (ignore limit))
+    (cond ((member type '(list bag))
+           (efragl ((seq))
+		   `(((elements t))
+		     ((elements ,(eoptif-q *type* t))
+		      (listptr list seq)
+		      (parent list))
+		     ((elements (setf (car parent) *alt*) parent))
+		     ()
+		     ((setq parent listptr)
+		      (setq elements (car listptr))
+		      (setq listptr (cdr listptr)))
+		     ()
+		     ()
+		     :mutable)))
+          ((not (eq type 'sequence))	;some kind of array
+           (efragl ((seq))
+		   `(((elements t))
+		     ((elements ,(eoptif-q *type* t))
+		      (temp array seq)
+		      (index -vector-index -1))
+		     ((elements (setf (row-major-aref temp (the vector-index index)) *alt*) temp index))
+		     ()
+		     ((incf index)
+		      (setq elements
+			    (row-major-aref seq (the vector-index index))))
+		     ()
+		     ()
+		     :mutable)))
+          (t (efragl ((seq-type) (seq)) ;dummy type input avoids warn
+		     `(((elements t)) 
+		       ((elements ,(eoptif-q *type* t))
+			(temp t seq)
+			(index nonnegative-integer 0))
+		       ((elements (setf (elt temp index) *alt*) temp index))
+		       ()
+		       ((setq elements (elt seq index))
+			(incf index))
+		       ()
+		       ()
+		       :mutable))))))
+
+;; HELPER
+(cl:defun decode-multiple-types-arg (type n)
+  (cond ((or (not (eq-car type 'quote))
+             (not (eq-car (cadr type) 'values)))
+         (make-list n :initial-element type))
+        (t (when (not (= (length (cdadr type)) n))
+	     (ers 78 "~%SCAN-MULTIPLE: type and number of sequences conflict."))
+	   (mapcar #'(lambda (x) `(quote ,x)) (cdadr type)))))
+
+;; API
+(defS scan-multiple (type sequence &rest sequences)
+  "(scan-multiple type first-seq &rest more-sequences)
+
+Like several calls to SCAN, but scans multiple sequences in parallel
+efficiently."
+  (cl:let ((types (mapcar #'cadr
+                            (decode-multiple-types-arg (list 'quote type)
+                                                       (1+ (length sequences))))))
+    (apply #'cotruncate
+           (scan (car types) sequence)
+           (mapcar #'scan* (cdr types) sequences)))
+ :optimizer
+  (cl:let ((types (decode-multiple-types-arg type (1+ (length sequences)))))
+    `(cotruncate (scan ,(car types) ,sequence)
+                 ,@(mapcar #'(lambda (type seq) `(scan* ,type ,seq))
+                           (cdr types) sequences))))
+
+;; API
+(defS scan-sublists (lst)
+  "(scan-sublists list)
+
+Creates a series of the sublists in a list.
+
+  (SCAN-SUBLISTS '(A B C)) => #Z((A B C) (B C) (C)) "
+  (fragl ((lst)) ((sublists t))
+	 ((sublists list)
+	  (lstptr list lst))
+	 ()
+         ()
+         ((if (endp lstptr) (go end))
+          (setq sublists lstptr)
+          (setq lstptr (cdr lstptr)))
+	 ()
+	 ()
+	 :mutable))
+
+;; API
+(defS scan-alist (alist &optional (test #'eql))
+  "(scan-alist alist &optional (test #'eql))
+
+Creates two series containing the keys and values in an alist."
+  (fragl ((alist) (test)) ((keys t) (values t))
+         ((alistptr list alist)
+	  (keys t) (values t) (parent list))
+         ((keys (setf (car parent) *alt*) parent)
+          (values (setf (cdr parent) *alt*) parent))
+         ()
+         (L (if (null alistptr) (go end))
+            (setq parent (car alistptr))
+            (setq alistptr (cdr alistptr))
+            (if (or (null parent)
+                    (not (eq parent (assoc (car parent) alist :test test))))
+                (go L))
+            (setq keys (car parent))
+            (setq values (cdr parent)))
+	 ()
+	 ()
+	 :mutable))
+
+;; API
+(defS scan-plist (plist)
+  "(scan-plist plist)
+
+Creates two series containing the indicators and values in a plist."
+  (fragl ((plist)) ((indicators t) (values t))
+         ((indicators t) (values t)
+	  (plistptr list plist)
+	  (parent list))
+         ((indicators (setf (car parent) *alt*) parent)
+          (values (setf (cadr parent) *alt*) parent))
+         ()
+         (L (if (null plistptr) (go end))
+            (setq parent plistptr)
+            (setq indicators (car plistptr))
+            (setq plistptr (cdr plistptr))
+            (setq values (car plistptr))
+            (setq plistptr (cdr plistptr))
+            (do ((ptr plist (cddr ptr)))
+                ((eq (car ptr) indicators)
+                 (if (not (eq ptr parent)) (go L)))))
+	 ()
+	 ()
+	 :mutable))
+
+;; API
+(defS scan-lists-of-lists (tree &optional (test #'atom test-p))
+  "(scan-lists-of-lists lists-of-lists &optional (leaf-test 'atom))
+
+Creates a series of the nodes in a tree, in preorder order.  LEAF-TEST
+returns non-NIL if a node is a leaf node."
+  (if test-p
+      (fragl ((tree) (test)) ((nodes t))
+	     ((nodes t)
+	      (state list (list tree)))
+	     ()
+             ()
+             ((if (null state) (go end))
+              (setq nodes (car state))
+              (setq state (cdr state))
+              (when (not (or (atom nodes) (cl:funcall test nodes)))
+                (do ((ns nodes (cdr ns))
+                     (r nil (cons (car ns) r)))
+                    ((not (consp ns))
+                     (setq state (nreconc r state))))))
+	     ()
+	     ()
+	     :mutable)
+    (fragl ((tree)) ((nodes t))
+	   ((nodes t)
+	    (state list (list tree)))
+	   ()
+	   ()
+	   ((if (null state) (go end))
+	    (setq nodes (car state))
+	    (setq state (cdr state))
+	    (when (not (atom nodes))
+	      (do ((ns nodes (cdr ns))
+		   (r nil (cons (car ns) r)))
+		  ((not (consp ns))
+		   (setq state (nreconc r state))))))
+	   ()
+	   ()
+	   :mutable)))
+
+;; API
+(defS scan-lists-of-lists-fringe (tree &optional (test #'atom test-p))
+  "(scan-lists-of-lists-fringe lists-of-lists &optional (leaf-test 'atom)
+
+Creates a series of the leaves of a tree, in preorder order.  LEAF-TEST
+returns non-NIL if a node is a leaf node."
+  (if test-p
+      (fragl ((tree) (test)) ((leaves t))
+             ((leaves t) (parent list)
+	      (state list (list (list tree))))
+             ((leaves (setf (car parent) *alt*) parent))
+             ()
+             (L (if (null state) (go end))
+                (setq leaves (car state))
+                (setq state (cdr state))
+                (setq parent leaves)
+                (setq leaves (car leaves))
+                (when (not (or (atom leaves) (cl:funcall test leaves)))
+                  (do ((ns leaves (cdr ns))
+                       (r nil (cons ns r)))
+                      ((not (consp ns)) (setq state (nreconc r state))))
+                  (go L)))
+	     ()
+	     ()
+	     :mutable)
+    (fragl ((tree)) ((leaves t))
+	   ((leaves t) (parent list)
+	    (state list (list (list tree))))
+	   ((leaves (setf (car parent) *alt*) parent))
+	   ()
+	   (L (if (null state) (go end))
+	      (setq leaves (car state))
+	      (setq state (cdr state))
+	      (setq parent leaves)
+	      (setq leaves (car leaves))
+	      (when (not (atom leaves))
+		(do ((ns leaves (cdr ns))
+		     (r nil (cons ns r)))
+		    ((not (consp ns)) (setq state (nreconc r state))))
+		(go L)))
+	   ()
+	   ()
+	   :mutable)))
+
+;; API
+(defS scan-symbols (&optional (package nil))
+  "(scan-symbols (&optional (package *package*))
+
+Creates a series of the symbols in PACKAGE (which defaults to *PACKAGE*)."
+  (fragl ((package)) ((symbols t))
+	 ((symbols symbol)
+	  (lst list nil))
+	 ()
+         ((do-symbols (s (or package *package*)) (push s lst)))
+         ((if (null lst) (go end))
+          (setq symbols (car lst))
+          (setq lst (cdr lst)))
+	 ()
+	 ()
+	 :context)) ; package can change -
+
+                    ; Movement should only be allowed if no unknown functions
+                    ; and constrained by thread sync and package operations
+
+;; API
+                    ; Movement should only be allowed if no unknown functions
+                    ; and constrained by thread sync and package operations
+
+;; API
+(defS scan-file (name &optional (reader #'read))
+    "(scan-file file-name &optional (reader #'read)
+
+SCAN-FILE opens the file named by the string FILE-NAME and applies the
+function READER to it repeatedly until the end of the file is
+reached. READER must accept the standard input function arguments
+input-stream, eof-error-p, and eof-value as its arguments. (For
+instance, reader can be read, read-preserving-white-space, read-line,
+or read-char.) If omitted, READER defaults to READ. SCAN-FILE returns
+a series of the values returned by READER, up to but not including the
+value returned when the end of the file is reached. The file is
+correctly closed, even if an abort occurs. "
+  (fragl ((name) (reader)) ((items t))
+	 ((items t)
+	  (lastcons cons (list nil))
+	  (lst list))
+	 ()
+         ((setq lst lastcons)
+	  (with-open-file (f name :direction :input)
+            (cl:let ((done (list nil)))
+              (loop              
+                (cl:let ((item (cl:funcall reader f nil done)))
+                  (when (eq item done)
+                    (return nil))
+		  (setq lastcons (setf (cdr lastcons) (cons item nil)))))))
+	  (setq lst (cdr lst)))
+         ((if (null lst) (go end))
+          (setq items (car lst))
+          (setq lst (cdr lst)))
+	 ()
+	 ()
+	 :context) ; file can change
+                   ; Movement should only be allowed if no unknown functions
+                   ; and constrained by sync and file operations
+ :optimizer
+  (apply-literal-frag
+    (cl:let ((file (new-var 'file)))
+      `((((reader)) ((items t))
+	 ((items t) (done t (list nil)))
+	 ()
+         ()
+         ((if (eq (setq items (cl:funcall reader ,file nil done)) done)
+              (go end)))
+	 ()
+         ((#'(lambda (code)
+              (list 'with-open-file
+                    '(,file ,name :direction :input)
+                    code)) :loop))
+	 :context)
+	,reader))))
+
+;; API
+(defS scan-stream (name &optional (reader #'read))
+  "(scan-stream stream &optional (reader #'read))
+
+Creates a series of the forms in the stream STREAM.  Similar to
+SCAN-FILE, except we read from an existing stream."
+  (fragl ((name) (reader)) ((items t))
+	 ((items t)
+	  (lastcons cons (list nil))
+	  (lst list))
+	 ()
+         ((setq lst lastcons)
+	  (cl:let ((done (list nil)))
+            (loop                
+                (cl:let ((item (cl:funcall reader name nil done)))
+		  (when (eq item done)
+                    (return nil))
+		  (setq lastcons (setf (cdr lastcons) (cons item nil))))))
+	  (setq lst (cdr lst)))
+         ((if (null lst) (go end))
+          (setq items (car lst))
+          (setq lst (cdr lst)))
+	 ()
+	 ()
+	 :mutable ; stream can change - OK if scan-private stream
+	 )
+ :optimizer
+  (apply-literal-frag
+   `((((reader)) ((items t))
+      ((items t) (done t (list nil)))
+      ()
+      ()
+      ((if (eq (setq items (cl:funcall reader ,name nil done)) done)
+           (go end)))
+      ()
+      ()
+      :mutable ; stream can change - OK if scan-private stream
+      )
+     ,reader
+     )))
+
+;; API
+(defS scan-hash (table)
+    "(scan-hash table)
+
+Scans the entries of the hash table and returns two series containing
+the keys and their associated values.  The first element of key series
+is the key of the first entry in the hash table, and the first element
+of the values series is the value of the first entry, and so on.  The
+order of scanning the hash table is not specified."
+
+  #-CLISP
+  (fragl ((table))
+	 ((keys t) (values t))
+	 ((keys t) (values t)
+	  (lst list nil))
+	 ()
+         ((maphash #'(lambda (key val) (push (cons key val) lst)) table))
+         ((if (null lst) (go end))
+          (setq keys (caar lst))
+          (setq values (cdar lst))
+          (setq lst (cdr lst)))
+	 ()
+	 ()
+	 :mutable ; table can change - OK if scan-private table
+	 )
+  #+CLISP
+  (fragl ((table))
+	 ((keys t) (values t))
+	 ((state t (sys::hash-table-iterator table))
+	  (nextp t) (keys t) (values t))
+	 ()
+         ()
+         ((multiple-value-setq (nextp keys values) (sys::hash-table-iterate state))
+          (unless nextp (go end)))
+         ()
+	 ()
+	 :mutable ; table can change - OK if scan-private table
+	 )
+  :optimizer
+  (apply-literal-frag
+    (cl:let ((next (new-var 'next)))
+      `((() ; args
+	 ((keys t) (values t)) ; rets
+	 ((keys t) (values t)) ; aux
+	 (); alt
+	 (); prolog
+         (; body:
+	  (cl:multiple-value-bind (more? key value)
+	      (,next)  
+	    (unless more? (go end))
+	    (setq keys key
+		  values value)))
+	 () ; epilog
+         (; wraprs:
+	  ((lambda (code) 
+	     `(with-hash-table-iterator (,',next ,',table) ,code))
+	   :loop))
+	 :mutable ; impure
+	 ))))
+
+  )

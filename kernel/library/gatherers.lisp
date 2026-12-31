@@ -1,0 +1,182 @@
+;;;; kernel/library/gatherers.lisp
+
+;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; The code is from s-code.lisp of SERIES, whose notice is:
+;;;;
+;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
+;;;;
+;;;; Permission to use, copy, modify, and distribute this software and its
+;;;; documentation for any purpose and without fee is hereby granted,
+;;;; provided that this copyright and permission notice appear in all
+;;;; copies and supporting documentation, and that the name of M.I.T. not
+;;;; be used in advertising or publicity pertaining to distribution of the
+;;;; software without specific, written prior permission. M.I.T. makes no
+;;;; representations about the suitability of this software for any
+;;;; purpose.  It is provided "as is" without express or implied warranty.
+;;;;
+;;;;     M.I.T. DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE, INCLUDING
+;;;;     ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS, IN NO EVENT SHALL
+;;;;     M.I.T. BE LIABLE FOR ANY SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR
+;;;;     ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+;;;;     WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+;;;;     ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS
+;;;;     SOFTWARE.
+
+;;;; Gatherers: collectors that are given one value at a time.
+
+(in-package #:series-kernel)
+
+;;;;                          ---- GATHERERS ----
+
+;;; The following functions support gatherers. No optimization ever
+;;; applies to gatherers except in PRODUCING and GATHERING.  A
+;;; gatherer is a function of two arguments.  If the second argument
+;;; is NIL, the first argument is added into the accumulator of the
+;;; gatherer.  If the second argument is not NIL, the accumulated
+;;; result is returned.  It is an error to call the gatherer again
+;;; after the accumulated result has been returned.
+
+(eval-when (:compile-toplevel :load-toplevel :execute)
+
+  (defmacro gather-next (gatherer item)
+    `(cl:funcall ,gatherer ,item nil))
+
+  (defmacro gather-result (gatherer)
+    `(cl:funcall ,gatherer nil t))
+
+) ; end of eval-when
+
+(cl:defun next-out (gatherer item)
+  (gather-next gatherer item)
+  nil)
+
+(cl:defun result-of (gatherer)
+  (gather-result gatherer))
+
+;; this assumes the frag is a one-in one-out collector and that if
+;; there are wrappers, they are only relevant to the epilog.
+(cl:defun gathererify (frag)
+  (when (off-line-spot (car (args frag)))
+    (convert-to-reducer (car (args frag))))
+  (cl:let ((code `(tagbody ,@(body frag)))
+	   (ecode `(progn ,@(epilog frag)))
+	   (wrps (wrappers frag)))
+   (setq ecode (apply-wrappers wrps ecode #'epilog-wrapper-p))
+   (setf (wrappers frag) (delete-if #'epilog-wrapper-p wrps))
+   (codify-1 (aux frag)
+	     (prolog frag)
+	     `((function (lambda (,(var (car (args frag))) result-p)
+			     (cond ((null result-p) ,code)
+				   (t ,ecode ,(var (car (rets frag)))))))))))
+
+(cl:defun frag-for-collector (collector *env*)
+  (cl:let ((frag
+               (top-starting-series-expr collector
+                 (progn
+                   (when (not (eq-car collector 'lambda))
+                     (cl:let ((x (new-var 'gatherer)))
+                       (setq collector `(lambda (,x) (,collector ,x)))))
+                   (cl:multiple-value-bind (forms type-alist ignore-vars outs)
+                       (decode-dcls (cddr collector) '(types ignores opts))
+                     (cl:let* ((series-vars
+                                   (mapcar #'car
+                                           (remove-if-not
+                                             #'(lambda (e)
+                                                 (or (eq (cdr e) 'series)
+                                                     (eq-car (cdr e) 'series)))
+                                             type-alist))))
+                       (preprocess-body (cadr collector) series-vars
+                                        type-alist ignore-vars forms outs))))
+                                         nil)))
+    (when (not (and (frag-p frag)
+                    (= 1 (length (args frag)))
+                    (series-var-p (car (args frag)))
+                    (= 1 (length (rets frag)))
+                    (not (series-var-p (car (rets frag))))))
+      (ers 61 "~%Input to GATHERER fails to be one-input one-output collector."))
+    frag))
+
+(cl:defun gather-sanitize (collector)
+  (cl:let ((x (new-var 'gather)))
+    `#'(lambda (,x) (funcall ,collector (scan (collect ,x))))))
+
+(cl:defun gatherlet-1 (binder bindifier decls var-collector-pairs *env* body)
+  (cl:let* ((frags (mapcar #'(lambda (p) (frag-for-collector (cadr p) *env*))
+			   var-collector-pairs))
+	    (stuff (mapcar #'gathererify frags))
+	    (fns (mapcar #'(lambda (p s) (cons (car p) (cl:funcall bindifier
+								   (cl:let ((f (car (last s))))
+								     (if (and (listp f)
+									      (eq (car f) 'locally))
+									 (car (last f))
+								       f)))))
+			 var-collector-pairs stuff))
+	    (fullbody `(,binder ,fns ,@decls ,@body)))
+    (dolist (s (reverse stuff))
+      (cl:let ((f (car (last s))))
+        (setq fullbody (nconc (butlast s)
+			      (list (if (and (listp f)
+					     (eq (car f) 'locally))
+					(nconc (butlast f) (list fullbody))
+				      fullbody))))))
+    (cl:let ((wrps (mapcan #'(lambda (f)
+			       (prog1 (frag-wrappers f) (setf (wrappers f) nil)))
+			   frags)))
+      (setq fullbody (apply-wrappers wrps fullbody)))
+    fullbody))
+
+(cl:defun gathering-1 (binder bindifier  result-op decls var-collector-pairs *env* body)
+  (cl:let ((returns (mapcar #'(lambda (p) `(,result-op ,(car p)))
+			     var-collector-pairs)))
+    (gatherlet-1 binder bindifier decls var-collector-pairs *env*
+		  `(,@body ,(if (= (length returns) 1)
+				(car returns)
+			      `(values ,@returns))))))
+
+(eval-when (:load-toplevel :execute)
+
+  (defmacro fgather-next (gatherer item)
+    `(,gatherer ,item nil))
+
+  (defmacro fgather-result (gatherer)
+    `(,gatherer nil t))
+
+  (defmacro gatherer (collector &environment *env*)
+    (unless (or (eq-car collector 'function)
+		   (eq-car collector 'lambda))
+    (cl:let ((x (new-var 'gather)))
+      (setq collector
+            `#'(lambda (,x)
+                 (cl:funcall ,collector (cl:funcall #'scan (collect ,x)))))))
+    (cl:let ((frag (frag-for-collector (if (eq-car collector 'function)
+					   (cadr collector)
+					 collector) *env*)))
+    (when (wrappers frag)
+      (cl:let ((x (new-var 'gather)))
+        (setq frag (frag-for-collector
+                     `(lambda (,x) (funcall ,collector (scan (collect ,x))))
+                     *env*))))
+    (gathererify frag)))
+
+(defmacro gatherlet (var-collector-pairs &environment *env* &body body)
+  (gatherlet-1 'cl:let #'list nil var-collector-pairs *env* body))
+
+(defmacro fgatherlet (var-collector-pairs &environment *env* &body body)
+  (gatherlet-1 'cl:flet #'cdadr nil var-collector-pairs *env* body))
+
+(defmacro gathering (var-collector-pairs &environment *env* &body forms)
+  (cl:multiple-value-bind (decls body)
+      (dynamize-vars (mapcar #'car var-collector-pairs) forms #'eq)
+    (gathering-1 'cl:let #'list 'gather-result decls var-collector-pairs *env* body)))
+
+(defmacro fgathering (var-collector-pairs &environment *env* &body forms)
+  (cl:multiple-value-bind (decls body)
+      			  
+      (dynamize-vars (mapcar #'(lambda (x)
+						 `(function ,(car x)))
+						     var-collector-pairs)
+				     forms
+				     #'equal)
+    (gathering-1 'cl:flet #'cdadr 'fgather-result decls var-collector-pairs *env* body)))
+
+) ; end of eval-when
