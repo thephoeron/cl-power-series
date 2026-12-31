@@ -1,4 +1,4 @@
-;-*- Mode: lisp; syntax:ANSI-COMMON-LISP; Package: (SERIES :use "COMMON-LISP" :colon-mode :external) -*-
+;-*- Mode: lisp; syntax:ANSI-COMMON-LISP; Package: (SERIES-KERNEL :use "COMMON-LISP" :colon-mode :external) -*-
 
 ;;;; The standard version of this program is available from
 ;;;;
@@ -821,11 +821,11 @@
 ;;;; The companion file "SDOC.TXT" contains brief documentation.
 
 #+(and series-ansi)
-(in-package :series)
+(in-package :series-kernel)
 
 #-(or series-ansi)
 (eval-when (compile load eval)
-  (in-package "SERIES")
+  (in-package "SERIES-KERNEL")
 ) ; end of eval-when
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
@@ -1941,7 +1941,7 @@ value, the old value is not clobbered."
 			(remove nil) (shadow-extensions shadow))
   (setq *series-implicit-map* implicit-map)
   (when (not (packagep pkg)) (setq pkg (find-package pkg)))
-  (cl:let ((spkg (find-package :series)))
+  (cl:let ((spkg (find-package :series-kernel)))
     (when (not remove)
       (when macro
         (set-dispatch-macro-character #\# #\Z (cl:function series-reader))
@@ -1959,7 +1959,7 @@ value, the old value is not clobbered."
 	  #+(or cmu scl Harlequin-Common-Lisp)
 	  (unintern 'series :common-lisp-user)
 	  (shadowing-import /ext-conflicts/ pkg)
-	  (use-package :series pkg)
+	  (use-package :series-kernel pkg)
 	  (when shadow (shadowing-import /series-forms/ pkg))
 	  (unless shadow-extensions
 	    (when /ext-conflicts/
@@ -1971,7 +1971,7 @@ value, the old value is not clobbered."
 		(shadowing-import syms pkg))))
 	  ))
     (when (and remove (member spkg (package-use-list pkg)))
-      (unuse-package :series pkg)
+      (unuse-package :series-kernel pkg)
       (dolist (sym (intersection (union /series-forms/ /ext-conflicts/)
 				 (package-shadowing-symbols pkg)))
 	(unintern sym pkg))))
@@ -9870,7 +9870,7 @@ has zero length."
 	   nil))
  :trigger t)
 
-(pushnew :series *features*)
+(pushnew :series-kernel *features*)
 
 #+:cltl2-series
 (pushnew :cltl2-series *features*)
@@ -9895,7 +9895,7 @@ has zero length."
 ;;; information starting on the inputs. The final pass also discards
 ;;; any type declarations which are t.
 
-(provide "SERIES")
+(provide "SERIES-KERNEL")
 
 ;;; ------------------------------------------------------------
 

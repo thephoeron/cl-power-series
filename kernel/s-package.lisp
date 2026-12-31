@@ -1,4 +1,23 @@
-;;;;-*- Mode: lisp; Package: (SERIES :use "COMMON-LISP" :colon-mode :external) -*-
+;;;;-*- Mode: lisp; Package: (SERIES-KERNEL :use "COMMON-LISP" :colon-mode :external) -*-
+
+;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
+;;;;
+;;;; Permission to use, copy, modify, and distribute this software and its
+;;;; documentation for any purpose and without fee is hereby granted,
+;;;; provided that this copyright and permission notice appear in all
+;;;; copies and supporting documentation, and that the name of M.I.T. not
+;;;; be used in advertising or publicity pertaining to distribution of the
+;;;; software without specific, written prior permission. M.I.T. makes no
+;;;; representations about the suitability of this software for any
+;;;; purpose.  It is provided "as is" without express or implied warranty.
+;;;;
+;;;;     M.I.T. DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE, INCLUDING
+;;;;     ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS, IN NO EVENT SHALL
+;;;;     M.I.T. BE LIABLE FOR ANY SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR
+;;;;     ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+;;;;     WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+;;;;     ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS
+;;;;     SOFTWARE.
 
 ;;;; The package initialization stuff is done here now, instead of in s-code.lisp.  This is based a comment by Bruno Haible who said
 ;;;;
@@ -144,7 +163,7 @@
 (eval-when (:execute :load-toplevel :compile-toplevel)
   (require :sb-cltl2))
 
-(defpackage #:series
+(defpackage #:series-kernel
     (:use #:cl)
   (:export 
    ;;(2) readmacros (#M and #Z)
@@ -240,7 +259,7 @@
 
 #-(or series-ansi)
 (eval-when (compile load eval)
-  (in-package "SERIES" :use '("LISP"))
+  (in-package "SERIES-KERNEL" :use '("LISP"))
   (shadow '(let let* multiple-value-bind funcall defun eval-when #+(or cmu scl) collect #+(or cmu scl) iterate))
 ) ; end of eval-when
 

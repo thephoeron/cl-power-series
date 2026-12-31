@@ -1,5 +1,15 @@
 _____________________________________________________________________________
 
+2.2.11 as the kernel of cl-power-series 0.0.1, 2026:
+
+   - The package is SERIES-KERNEL, with no nickname, so that it can be loaded
+     beside SERIES. So INSTALL uses that package, the feature is
+     :SERIES-KERNEL, and the module provided is "SERIES-KERNEL".
+   - s-package.lisp has M.I.T.'s notice, as the other files do.
+   - The system definitions, s-install.lisp and the README are left out. This
+     repository defines no system named SERIES.
+_____________________________________________________________________________
+
 2.1.5:
 	
   DEVELOPMENT:
