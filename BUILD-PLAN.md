@@ -13,7 +13,7 @@ survey is done; see [SURVEY.md](SURVEY.md).
 **Status: a plan, with no code yet.** M1 to M14 revise the plan approved with the
 pitch. M15 to M28 are new, and replace its list of later releases. The changes to
 what was approved are under [Choices](#choices). Colin settled them all on 2026-12-31
-and approved M1, which starts once this repository's first pull request is merged.
+and approved M1, which is under way.
 
 - [The releases](#the-releases)
 - [What was wrong or missing](#what-was-wrong-or-missing)
