@@ -10,12 +10,14 @@ one pull request and one version. It starts as a draft only after Colin approves
 it, and no second pull request is open in this repository meanwhile. The novelty
 survey is done; see [SURVEY.md](SURVEY.md).
 
-**Status: M1 and M2 are released as 0.0.1 and 0.0.2, M3 is built, and the rest is a plan.** M1 to M14
-revise the plan approved with the pitch. M15 to M28 are new, and replace its list of later
-releases. The changes to what was approved are under [Choices](#choices). Colin settled
+**Status: M1 and M2 are released as 0.0.1 and 0.0.2, M3 is built, M4 is under way, and the rest is a
+plan.** M1 to M15, but for M4, revise the plan approved with the pitch. M16 to M29 are new,
+and replace its list of later releases. The changes to what was approved are under [Choices](#choices). Colin settled
 them all on 2026-12-31 and approved M1, then had the split into modules moved forward from
 M3 to M2. So the missing tests went from M2 to M3. Colin approved the layout of the modules
-on the same day. Every later milestone waits for Colin's approval.
+on the same day, and put a new M4, the faults that the missing tests showed, before
+everything else. Style and docstrings, once M4, became M5, and each later milestone moved
+up by one. Every later milestone waits for Colin's approval.
 
 - [The releases](#the-releases)
 - [What was wrong or missing](#what-was-wrong-or-missing)
@@ -44,15 +46,15 @@ on the same day. Every later milestone waits for Colin's approval.
 | Release | What it adds | Milestones | What can start then |
 |---|---|---|---|
 | Now | | | cl-time-series 0.1 and 0.2, and cl-changepoint after cl-time-series 0.1. They need nothing from here |
-| **0.1.0** | The kernel: a modernized SERIES | M1 to M9 | cl-modern-series, all of it. cl-time-series' scanning of a time series (its F8.3) |
-| **0.2.0** | Coefficient rings, polynomials, power series | M10 to M14 | cl-p-adic 0.1. cl-time-series 0.3, and its 0.5 |
-| **0.3.0** | Newton's polygon, Laurent and Puiseux series, the branch solver | M15 to M18 | cl-p-adic 0.2 to 0.6, in its own order |
-| **0.4.0** | Rational functions and Padé approximants | M19, M20 | cl-time-series can give up its own class of fractions |
-| **0.5.0** | D-finite series | M21, M22 | No library waits for it |
-| **0.6.0** | Generalized exponents | M23 | No library waits for it |
-| **0.7.0** | Several variables, faster composition | M24, M25 | No library waits for it |
-| **0.8.0** | Evaluation with rigorous bounds | M26 | No library waits for it |
-| **1.0.0** | The full code review, then a frozen interface | M27, M28 | |
+| **0.1.0** | The kernel: a modernized SERIES | M1 to M10 | cl-modern-series, all of it. cl-time-series' scanning of a time series (its F8.3) |
+| **0.2.0** | Coefficient rings, polynomials, power series | M11 to M15 | cl-p-adic 0.1. cl-time-series 0.3, and its 0.5 |
+| **0.3.0** | Newton's polygon, Laurent and Puiseux series, the branch solver | M16 to M19 | cl-p-adic 0.2 to 0.6, in its own order |
+| **0.4.0** | Rational functions and Padé approximants | M20, M21 | cl-time-series can give up its own class of fractions |
+| **0.5.0** | D-finite series | M22, M23 | No library waits for it |
+| **0.6.0** | Generalized exponents | M24 | No library waits for it |
+| **0.7.0** | Several variables, faster composition | M25, M26 | No library waits for it |
+| **0.8.0** | Evaluation with rigorous bounds | M27 | No library waits for it |
+| **1.0.0** | The full code review, then a frozen interface | M28, M29 | |
 
 What waits for what is a partial order. In this Hasse diagram, later releases
 stand higher.
@@ -81,7 +83,7 @@ a [trial](#trials-for-this-plan).
 2. **`valuation` came one release too late.** cl-p-adic defines it in its first
    milestone, on 0.2. This library planned it for 0.3. The two would have been
    different functions, and cl-p-adic waits for 0.2 only so that the shared names
-   are settled. It moves to M11.
+   are settled. It moves to M12.
 3. **Nothing said how a ring answers "I can't tell whether this is zero".** An
    element of ℚ_p known to finite precision may be 0. Reciprocals, polygons and
    greatest common divisors all have to ask. A ring's zero test gets a second value
@@ -89,24 +91,24 @@ a [trial](#trials-for-this-plan).
 4. **There was no polynomial type.** The branch solver, Padé approximants, K[c]/(s),
    cl-p-adic's lifting and its extension fields, and cl-time-series' filters all
    need polynomials over a ring. Left out, each would be written with its own
-   representation. M10 has one (choice 2).
+   representation. M11 has one (choice 2).
 5. **ℤ wasn't among the rings of 0.2,** though the relaxed product over ℤ was
    promised to cl-p-adic there.
 6. **Matrix coefficients weren't thought of.** cl-time-series 0.5 applies matrices
    of operators, whose product depends on the order. Every product here keeps the
-   order of its factors from M10 on, and a ring says whether it commutes.
+   order of its factors from M11 on, and a ring says whether it commutes.
 7. **Definitions that refer to each other** were planned for the kernel and not for
    `solve-expansion`. Sine and cosine are the plainest example. They are one
    equation for a pair, so `solve-expansion` takes several unknowns. In a trial
    such a pair fused into a single loop.
 8. **The kernel's benchmark and the way into Quicklisp came with 0.2.0.**
    cl-modern-series follows 0.1.0, links to the first and needs the second. Both
-   move to M9 (choice 3).
+   move to M10 (choice 3).
 9. **`foundation-series` wasn't named** among the internal names to keep. folio2
    uses it. SERIES's own suite calls seven internal functions, `make-frag` among them.
-   cl-modern-series runs that suite, so M5 can't change those freely.
+   cl-modern-series runs that suite, so M6 can't change those freely.
 10. **Scanning was planned with one output.** A time series scans into times and
-    values, and collects from both. M6 allows several.
+    values, and collects from both. M7 allows several.
 11. **Two of the pitch's sources have moved on.** Poteaux and Weimann's paper was
     published in 2021, and Duval's was checked for this plan. Neither changes
     the design.
@@ -129,7 +131,7 @@ a [trial](#trials-for-this-plan).
 | Series objects may stay structures if generalized-reference needs that | Claude, in cl-modern-series | Disputed: a standard class can't inherit from a structure class in any of the five Lisps tried, so `relaxed-power-series` couldn't be both a power series and a SERIES object, as approved |
 | Duval's substitution avoids roots of leading coefficients | Claude, in the pitch | Verified in a summary of the paper, which writes uq + vm = 1 where the pitch has uq − vm = 1. The degrees add up as the tests expect: Σ eₖfₖ is the degree in y |
 | The solver needs characteristic 0, or larger than the degree in y | Claude, in the pitch | Verified in the same summary. Poteaux and Weimann ask for more, larger than the total degree, for their faster algorithm |
-| The block algorithm of the pitch's trial is van der Hoeven's | Claude, in the pitch | Partly verified: a summary of the paper of 2002 has the same blocks and the cost O(M(n) log n). M13 compares them line by line |
+| The block algorithm of the pitch's trial is van der Hoeven's | Claude, in the pitch | Partly verified: a summary of the paper of 2002 has the same blocks and the cost O(M(n) log n). M14 compares them line by line |
 
 ## What the other libraries need
 
@@ -144,15 +146,15 @@ pull request.
 
 | Its milestone | What it needs from here | Interface | From | Old plan |
 |---|---|---|---|---|
-| M1, the package | Every name of SERIES 2.2.11, as the kernel's own symbols | The 84 exports, in `series-kernel` | 0.1.0, M8 | There |
-| | New names listed apart, so that it can leave them out | `series-kernel:*new-names*`, a list | 0.1.0, M8 | There, with no name |
-| | Internal names, for code that says `series::` | `series-kernel/compatibility`: the 23 names that its trial needed, `foundation-series` among them, and the `install` and shadowing macros of the pitch | 0.1.0, M8 | `foundation-series` missing |
+| M1, the package | Every name of SERIES 2.2.11, as the kernel's own symbols | The 84 exports, in `series-kernel` | 0.1.0, M9 | There |
+| | New names listed apart, so that it can leave them out | `series-kernel:*new-names*`, a list | 0.1.0, M9 | There, with no name |
+| | Internal names, for code that says `series::` | `series-kernel/compatibility`: the 23 names that its trial needed, `foundation-series` among them, and the `install` and shadowing macros of the pitch | 0.1.0, M9 | `foundation-series` missing |
 | M2, the switch | No system and no package named `series` here | | 0.1.0, M1 | There |
-| | The internal functions that SERIES's suite calls. The suite itself is in that library, not here | Seven of those 23 names | 0.1.0, M8 | There |
-| M3, libraries that use SERIES | Series objects settled as classes or structures | [Choice 4](#choices) | Before M6 | Open |
+| | The internal functions that SERIES's suite calls. The suite itself is in that library, not here | Seven of those 23 names | 0.1.0, M9 | There |
+| M3, libraries that use SERIES | Series objects settled as classes or structures | [Choice 4](#choices) | Before M7 | Open |
 | | Fixes for differences that it finds | A patch release between two milestones | After 0.1.0 | Missing |
-| M4, documentation | The manual, and a kernel benchmark to link to | `docs/` | 0.1.0, M8 and M9 | The benchmark was late, with 0.2.0 |
-| M5, release | This library in Quicklisp first | | 0.1.0, M9 | Late, with 0.2.0 |
+| M4, documentation | The manual, and a kernel benchmark to link to | `docs/` | 0.1.0, M9 and M10 | The benchmark was late, with 0.2.0 |
+| M5, release | This library in Quicklisp first | | 0.1.0, M10 | Late, with 0.2.0 |
 | Its 1.0.0 | A frozen kernel interface | [The first layer](#the-interface-and-when-it-freezes) | 0.1.0 | Late, with 1.0.0 |
 
 ### cl-p-adic
@@ -161,24 +163,24 @@ It starts after 0.2.0, as approved.
 
 | Its milestone | What it needs from here | Interface | From | Old plan |
 |---|---|---|---|---|
-| 0.1, M1, fields and balls | Rings whose elements aren't Lisp numbers, and may not be told from 0 | `coefficient-ring`, `ring-zero-p` with two values, `undecided-zero` | 0.2.0, M10 | The second value was missing |
-| | A shared `valuation`, which says whether it is certain | `valuation` | 0.2.0, M11 | Late, with 0.3 |
-| | A test for primes, the same as for `prime-field` | `prime-number-p` | 0.2.0, M10 | Missing |
+| 0.1, M1, fields and balls | Rings whose elements aren't Lisp numbers, and may not be told from 0 | `coefficient-ring`, `ring-zero-p` with two values, `undecided-zero` | 0.2.0, M11 | The second value was missing |
+| | A shared `valuation`, which says whether it is certain | `valuation` | 0.2.0, M12 | Late, with 0.3 |
+| | A test for primes, the same as for `prime-field` | `prime-number-p` | 0.2.0, M11 | Missing |
 | | Safety from breaking changes in a dist | The frozen layers | 0.3.0 | Impossible as planned |
-| M2, lifting | Polynomials, their values and derivatives | `polynomial`, `polynomial-value`, `polynomial-derivative` | 0.2.0, M10 | Missing |
+| M2, lifting | Polynomials, their values and derivatives | `polynomial`, `polynomial-value`, `polynomial-derivative` | 0.2.0, M11 | Missing |
 | M3, exp and log | Nothing | | | |
-| M4, relaxed numbers | A class to subclass, and definitions by equations, also of several numbers at once | `relaxed-expansion`, `compute-term`, `expansion-term`, `solve-expansion`, `ill-founded-definition` | 0.2.0, M11 | Several at once were missing |
-| | Products over ℤ before any carrying | `integer-ring`, `relaxed-product` | 0.2.0, M10 and M13 | `integer-ring` was missing |
-| | A causality test that works with any test library | `check-causality`, in the system `cl-power-series/checks` | 0.2.0, M11 | There, with no home |
-| | Printing that ends | Digits up to `*print-length*`, or a stated default when it is nil | 0.2.0, M11 | Missing: SERIES prints an endless series without end |
+| M4, relaxed numbers | A class to subclass, and definitions by equations, also of several numbers at once | `relaxed-expansion`, `compute-term`, `expansion-term`, `solve-expansion`, `ill-founded-definition` | 0.2.0, M12 | Several at once were missing |
+| | Products over ℤ before any carrying | `integer-ring`, `relaxed-product` | 0.2.0, M11 and M14 | `integer-ring` was missing |
+| | A causality test that works with any test library | `check-causality`, in the system `cl-power-series/checks` | 0.2.0, M12 | There, with no home |
+| | Printing that ends | Digits up to `*print-length*`, or a stated default when it is nil | 0.2.0, M12 | Missing: SERIES prints an endless series without end |
 | M5 and M6 | Nothing more | | | |
-| 0.2, polygons and roots | Polygons with coefficients known in part, and rational valuations | `newton-polygon`, `undetermined-polygon` | 0.3.0, M16 | Lower bounds were in cl-p-adic's pitch and not here |
-| | Residues and lifts, and edge polynomials over the residue ring | `uniformizer`, `residue`, `lift-residue`, `residue-ring`, `edge-polynomial` | 0.3.0, M15 and M16 | There |
-| | Greatest common divisors and squarefree parts | `polynomial-gcd`, `polynomial-squarefree-parts` | 0.2.0, M10 | Missing |
-| 0.3, unramified extensions | Rings R[X]/(f), over ℚ_p and over a prime field | `quotient-ring` | 0.3.0, M17 | There inside the solver, not exported |
+| 0.2, polygons and roots | Polygons with coefficients known in part, and rational valuations | `newton-polygon`, `undetermined-polygon` | 0.3.0, M17 | Lower bounds were in cl-p-adic's pitch and not here |
+| | Residues and lifts, and edge polynomials over the residue ring | `uniformizer`, `residue`, `lift-residue`, `residue-ring`, `edge-polynomial` | 0.3.0, M16 and M17 | There |
+| | Greatest common divisors and squarefree parts | `polynomial-gcd`, `polynomial-squarefree-parts` | 0.2.0, M11 | Missing |
+| 0.3, unramified extensions | Rings R[X]/(f), over ℚ_p and over a prime field | `quotient-ring` | 0.3.0, M18 | There inside the solver, not exported |
 | 0.4, ramified extensions | The same, and polygons with fractional valuations | As above | 0.3.0 | Rational valuations were missing |
 | 0.5, linear algebra | Nothing. It chooses pivots of least valuation, so it needs its own | | | |
-| 0.6, factoring | Polygons from points that it computes itself, since the Montes algorithm repeats them with other valuations | `newton-polygon-from-points` | 0.3.0, M16 | Missing |
+| 0.6, factoring | Polygons from points that it computes itself, since the Montes algorithm repeats them with other valuations | `newton-polygon-from-points` | 0.3.0, M17 | Missing |
 
 ### cl-time-series
 
@@ -186,13 +188,13 @@ Its 0.1 and 0.2 need nothing from here, by its plan.
 
 | Its milestone | What it needs from here | Interface | From | Old plan |
 |---|---|---|---|---|
-| M7 (0.3), operators | Truncated series over ℚ and double floats: products, reciprocals, expansions | `truncated-power-series` and M12's operations | 0.2.0, M12 | There |
-| | Fractions of polynomials in the lag | `polynomial` | 0.2.0, M10 | Missing |
-| | (1 − z)^d for a d that was estimated, so a float | `power-series-power`, with an exponent from the ring | 0.2.0, M12 | Rational exponents only |
-| | Coefficients in and out as whole typed vectors, without one call for each | `make-truncated-power-series` with `:copy nil`, `coefficients`, `fill-coefficients` | 0.2.0, M11 | Missing |
-| Its decision D1, before M7 | A fraction that is applied to a vector by recursion, not by expansion | `rational-function`, `apply-rational-function` | 0.4.0, M19 | The class was there, applying it was missing |
-| M8 (0.4), F8.3, SERIES | A scan with several outputs, read by blocks, and a collector with several inputs | The kernel's scanning and collecting protocol | 0.1.0, M6 | Several were missing |
-| M9 (0.5), several columns | Coefficients that don't commute | `ring-commutative-p`, and products that keep the order | 0.2.0, M10 | Missing |
+| M7 (0.3), operators | Truncated series over ℚ and double floats: products, reciprocals, expansions | `truncated-power-series` and M13's operations | 0.2.0, M13 | There |
+| | Fractions of polynomials in the lag | `polynomial` | 0.2.0, M11 | Missing |
+| | (1 − z)^d for a d that was estimated, so a float | `power-series-power`, with an exponent from the ring | 0.2.0, M13 | Rational exponents only |
+| | Coefficients in and out as whole typed vectors, without one call for each | `make-truncated-power-series` with `:copy nil`, `coefficients`, `fill-coefficients` | 0.2.0, M12 | Missing |
+| Its decision D1, before M7 | A fraction that is applied to a vector by recursion, not by expansion | `rational-function`, `apply-rational-function` | 0.4.0, M20 | The class was there, applying it was missing |
+| M8 (0.4), F8.3, SERIES | A scan with several outputs, read by blocks, and a collector with several inputs | The kernel's scanning and collecting protocol | 0.1.0, M7 | Several were missing |
+| M9 (0.5), several columns | Coefficients that don't commute | `ring-commutative-p`, and products that keep the order | 0.2.0, M11 | Missing |
 | | Matrix fractions, and coefficients that change over time | Nothing: both stay in cl-time-series | | |
 
 ### cl-changepoint
@@ -250,7 +252,7 @@ change or add to what was approved with the pitch, or settle what it left open.
    for the tags between them. The alternatives were to submit at 0.2.0, or to use the
    type `git`, as for the maintainer's other libraries, which takes whatever is on the
    main branch.
-4. **How generalized-reference recognizes a series.** Due before M6.
+4. **How generalized-reference recognizes a series.** Due before M7.
    - *Settled:* change generalized-reference to specialize on the class
      `foundation-series` in place of `structure-object`. In the original that class is a structure
      class, so one change serves both libraries. It costs the kernel nothing.
@@ -386,24 +388,26 @@ that they stand with there, and `install` goes to the end:
 code, so `mapping` names `scan` without needing it loaded.
 
 **One package.** All modules stay in `series-kernel`. The walker's templates and the generated
-code name internal functions by symbol, and 17 original tests call internals. M8 adds the
+code name internal functions by symbol, and 17 original tests call internals. M9 adds the
 package for compatibility.
 
 **What it prepares.** Each later change to classes has its own place:
 
-- M4 brings one file at a time to the style guide.
-- M5 turns the two structures into classes in `fragments/structures`, and the operators in
+- M4 changes only the definitions that a fault needs.
+- M5 brings one file at a time to the style guide.
+- M6 turns the two structures into classes in `fragments/structures`, and the operators in
   `definers`.
-- M6 replaces the series objects in `series-objects`, and touches `code-generation/physical`
+- M7 replaces the series objects in `series-objects`, and touches `code-generation/physical`
   and `library/scanners`.
-- M7 adds `feedback` as a file in `library`.
+- M8 adds `feedback` as a file in `library`.
 
 **How it is proved that nothing changed:**
 
 1. Every top-level form that is left of the original is in exactly one file, equal to the
    form in SERIES's release. Every form or branch that is gone is on a list, with its
-   reason. `tests/tools/forms.lisp` checks both. It does so until M4, the first milestone
-   that changes the code itself. From there on the comparison of the loops takes over.
+   reason. `tests/tools/forms.lisp` checks both. In M4 it also holds that only the
+   definitions listed for a fault differ. It does so until M5, which changes every file.
+   From there on the comparison of the loops takes over.
 2. Each file compiles in a new image that has loaded only what the definition says it needs,
    without a warning about anything undefined. `tests/tools/isolation.lisp` checks this.
 3. The 569 tests pass on every Lisp where they pass now.
@@ -423,7 +427,7 @@ tests are split between two libraries:
 | System here | What it holds | Depends on |
 |---|---|---|
 | `cl-power-series/kernel/tests` | The ported tests from M1 on, the added ones from M3 on, and the comparison with the original | The kernel and cl-falsify |
-| `cl-power-series/tests` | The tests of the algebra, from M10 on | The library, its checks and cl-falsify |
+| `cl-power-series/tests` | The tests of the algebra, from M11 on | The library, its checks and cl-falsify |
 | `cl-power-series/checks` | The causality test, as functions that return what they found | The library, and no test library |
 
 Other libraries load the third in whatever they test with. Our own tests call the same
@@ -451,7 +455,7 @@ functions from cl-falsify.
 
 ### The reference
 
-From M1 to M9 the reference is SERIES 2.2.11, loaded from its release in Quicklisp in an
+From M1 to M10 the reference is SERIES 2.2.11, loaded from its release in Quicklisp in an
 image of its own. A test that is added for a feature of the original runs there first,
 so it states what the original does and not what we assume. Where the original looks
 wrong, the difference is written down and put to Colin. Only new features, such as
@@ -495,7 +499,7 @@ no test expects are the errors 50, 99 and 100.
 17 of the original tests (389 to 405) call seven internal functions, and four more (385
 to 388) look into the generated loop. A comment in the original says that its tests of
 internals would probably have to change with them. All 21 are ported with the rest, into a
-suite of their own. They stay as they are for as long as M5 can keep those functions. If
+suite of their own. They stay as they are for as long as M6 can keep those functions. If
 it can't keep one, that goes to Colin first, because cl-modern-series runs the originals.
 
 The comparison of all generated loops with the original's stays here and isn't
@@ -532,7 +536,7 @@ called ready:
 
 ## The speed gate
 
-Checked in SBCL at each step from M4 to M9 with `tests/tools/compare.lisp`, on the least
+Checked in SBCL at each step from M4 to M10 with `tests/tools/compare.lisp`, on the least
 times of runs in turns. M1 found that medians can't be used: with the same code, whole
 images differed by up to 40% on a shared machine.
 
@@ -543,7 +547,7 @@ images differed by up to 40% on a shared machine.
 - **Macro expansion:** at most three times as long, and compiling a whole file
   at most 10% longer.
 
-From M10 on, the kernel's benchmark runs again whenever a milestone touches the
+From M11 on, the kernel's benchmark runs again whenever a milestone touches the
 kernel.
 
 ## What would stop the plan
@@ -552,7 +556,7 @@ kernel.
   copying its internals.
 - Feedback fails for definitions that refer to each other, or for an operator
   that skips or adds elements. Then only that part stays unfused.
-- The speed gate still fails after M6.
+- The speed gate still fails after M7.
 
 In the first and last cases the plan returns to an earlier design: this
 library's own coefficient vectors, with the original SERIES as an optional
@@ -674,22 +678,57 @@ it is divided by module, one version for each part.
 - Where the original is at fault, leave the code as it is and describe the fault in
   [FAULTS.md](kernel/FAULTS.md). When each is fixed is Colin's to settle.
 
-## M4. Style and docstrings (0.0.4)
+## M4. The faults of the original (0.0.4)
+
+*Done when* each fault of [FAULTS.md](kernel/FAULTS.md) gives the right result, optimized and
+not, the 567 original tests pass unchanged, and everything that no fault touches gives the
+same values, reports and loops as before. *Risk:* some faults lie in how loops are merged. A
+fix there changes loops, and may touch some that were right.
+
+### F4.1 Checks for code that changes
+
+- Keep one list, `kernel/changes.sexp`. For each fault it has the definitions that the fix
+  changes or adds, and the forms in the tests whose value, report or loop then differs from
+  the original's.
+- Let the check of the forms accept only the listed definitions, and the comparison only the
+  listed forms. An entry that no longer differs fails too, so the list can't grow stale.
+- Let each test of a fault state both sides: the classic SERIES still has the fault, and the
+  kernel gives the right result.
+
+### F4.2 The fixes
+
+- Fix one cause in each commit, and turn its tests from expected faults into ordinary ones.
+- Follow SERIES's documentation where it settles what is right. Where it doesn't, the choice
+  goes to Colin.
+- Run each fix on all of the tests, and on expressions made up for it.
+- Pass the speed gate.
+
+### F4.3 What stays
+
+FAULTS.md also lists three weaknesses without a test. They aren't part of this milestone.
+
+- `producing` reads every input off-line. A fix would change loops that give right results,
+  so it goes with the operators in M6.
+- `delete1a` doesn't stop when the item isn't in the list, and `defs-1` puts a declaration in
+  one list too many. Nothing in the kernel reaches either, so both go with the style in M5.
+
+## M5. Style and docstrings (0.0.5)
 
 *Done when* the tests run on Clasp and ABCL, or the reason that they can't is known, and no
 definition lacks a docstring.
 
-### F4.1 One consistent style
+### F5.1 One consistent style
 
 - Bring every file to the style guide of *Learn Lisp The Hard Way*, and check
   the loops after each file.
-- Take the check of the forms out of CI, since the code is no longer the original's.
+- Take the check of the forms out of CI, since every file changes.
+- Make `delete1a` stop at the end of its list, and let `defs-1` place a declaration right.
 
-### F4.2 Docstrings
+### F5.2 Docstrings
 
 - Write one for every definition, and check the existing ones against the code.
 
-### F4.3 Clasp and ABCL, where the tests don't load
+### F5.3 Clasp and ABCL, where the tests don't load
 
 - Replace `compiler-let` with portable code, since the ANSI standard dropped it. The
   original's test 491 calls it, so the compatibility package keeps a macro of that name.
@@ -700,32 +739,34 @@ definition lacks a docstring.
   tests pass in ABCL 1.9.2.
 - Run the tests on both.
 
-## M5. The graph in CLOS (0.0.5)
+## M6. The graph in CLOS (0.0.6)
 
 *Done when* the loops are the same as before and the speed gate passes. *Risk:* 17
 original tests call seven internal functions, `make-frag` and `make-general-setq` among
 them, so these keep working on the new classes, or go to
 [Colin](#tests-of-internals).
 
-### F5.1 Fragments and ports
+### F6.1 Fragments and ports
 
 - Turn both structures into classes, as in the trial, with generic functions
   for the walks over them.
 
-### F5.2 Operators
+### F6.2 Operators
 
 - Make each operator a funcallable object that carries its fragment, through
   `closer-mop`.
 - Let users add an operator with a fused and an unfused form by methods.
+- Let the first input of `producing` pass in step with the loop where it can, so that its
+  loops get shorter.
 - Pass the speed gate.
 
-## M6. Series objects in CLOS (0.0.6)
+## M7. Series objects in CLOS (0.0.7)
 
 Needs the change to generalized-reference from choice 4. *Done when* the speed gate
 passes, reading in order included, and a class of series and a collection defined outside
 the kernel work, fused and unfused.
 
-### F6.1 The vector-backed class
+### F7.1 The vector-backed class
 
 - Keep the elements in a growing vector, so that element n is read in constant
   time once known.
@@ -734,7 +775,7 @@ the kernel work, fused and unfused.
   call.
 - Pass the speed gate, for reading in order as well.
 
-### F6.2 The interface that users extend
+### F7.2 The interface that users extend
 
 - Generic functions for element n, for reading and writing a block of elements, for a
   generator, for scanning a collection and for collecting into one.
@@ -743,36 +784,36 @@ the kernel work, fused and unfused.
 - Tests in cl-falsify, with a class of series and a collection defined outside the
   kernel, one of them with two outputs.
 
-### F6.3 Printing and types
+### F7.3 Printing and types
 
 - Keep the printed forms of the original.
 - Keep `(series integer)` as a type specifier.
 
-## M7. Feedback (0.0.7)
+## M8. Feedback (0.0.8)
 
 *Done when* single and mutual definitions agree fused and unfused, and every ill-founded
 one signals the condition.
 
-### F7.1 The strict delay
+### F8.1 The strict delay
 
 - Add `feedback`, which delays a series by one element and may take its own
   result as input, fused and unfused.
 - Signal `ill-founded-definition` with the index of an element that depends on
   itself.
 
-### F7.2 Definitions that refer to each other
+### F8.2 Definitions that refer to each other
 
 - Build them as one delay for several series: all the delayed values are read before
   any new one is stored. The graph then has no cycle, and the trial's pair fused. Two
   separate delays would need an order between them that the graph doesn't state.
 - State which operators can't stand inside a feedback loop, with tests.
 
-## M8. Interface and manual (0.0.8)
+## M9. Interface and manual (0.0.9)
 
 *Done when* a stand-in for cl-modern-series, kept in the tests, passes the original's
 own suite, read from SERIES's release in Quicklisp.
 
-### F8.1 Exported names
+### F9.1 Exported names
 
 - Export every name of SERIES 2.2.11 from `series-kernel`, 84 in all, with the same
   meaning, and test the list against the original's.
@@ -782,22 +823,22 @@ own suite, read from SERIES's release in Quicklisp.
   the 23 that cl-modern-series' trial needed.
 - Try all three with a stand-in for the replacement, kept in the tests.
 
-### F8.2 Manual
+### F9.2 Manual
 
 - Rewrite it in our own words, with M.I.T.'s notice kept in the supporting
   documentation as the notice asks.
 - Add the parts that are new: classes, methods, feedback.
 
-## M9. Release of the kernel (0.1.0)
+## M10. Release of the kernel (0.1.0)
 
 *Done when* everything under [At every release](#at-every-release) is, on LispWorks too.
 
-### F9.1 The kernel's benchmark
+### F10.1 The kernel's benchmark
 
 - Fused and unfused loops, macro expansion and compiling a file, against the original,
   on every Lisp in CI, as a page that cl-modern-series can link to.
 
-### F9.2 Release 0.1.0
+### F10.2 Release 0.1.0
 
 - Ask for a LispWorks run, and record its result in the README.
 - Review the whole kernel, and freeze layer 1.
@@ -805,14 +846,14 @@ own suite, read from SERIES's release in Quicklisp.
 
 # Release 0.2.0: power series
 
-## M10. Rings and polynomials (0.1.1)
+## M11. Rings and polynomials (0.1.1)
 
 *Done when* every law below holds over each ring, and over two rings that only the tests
 define: 2 × 2 matrices, which don't commute, and numbers in ℚ₅ known in part, which may
 not be told from 0. *Risk:* generic arithmetic that is slow. *Stop* if one dispatch for
 each block can't come within twice the time of a loop written for the type.
 
-### F10.1 The ring protocol
+### F11.1 The ring protocol
 
 - `coefficient-ring` as a class, with the operations that a new ring must
   define, and one dispatch for each block of coefficients.
@@ -823,30 +864,30 @@ each block can't come within twice the time of a loop written for the type.
 - `ring-commutative-p`, and no product that swaps its factors.
 - `ring-exact-p`, so that algorithms can refuse floats or avoid subtraction.
 
-### F10.2 The rings
+### F11.2 The rings
 
 - Integers, rationals, complex rationals, prime fields, double floats and complex
-  double floats. The complex ones were in M11 of the approved plan.
+  double floats. The complex ones were in M12 of the approved plan.
 - A test for primes, exact below a stated bound and documented above it.
   cl-primality, in Quicklisp, tests with random bases and has a licence of its own
   (LLGPL), so the plan is to write one.
 
-### F10.3 The tests of the algebra
+### F11.3 The tests of the algebra
 
 - Start `cl-power-series/tests` on cl-falsify, with the laws of a ring as seeded trials
   that any ring can be run through. Every later milestone adds its own laws there.
 
-### F10.4 Polynomials
+### F11.4 Polynomials
 
 - `polynomial` over any ring, with its degree, value, derivative, sum and product.
 - Division, greatest common divisor and squarefree parts over a field.
 
-## M11. Expansions and power series (0.1.2)
+## M12. Expansions and power series (0.1.2)
 
 *Done when* 7-adic integers and a pair of mutual definitions run through the same
 protocol as power series. *Stop* if a subclass needs more than one method to work.
 
-### F11.1 Expansions
+### F12.1 Expansions
 
 - `relaxed-expansion`, a subclass of the kernel's series class, and its
   protocol: one method, `compute-term`, gives term n from the terms before it.
@@ -858,7 +899,7 @@ protocol as power series. *Stop* if a subclass needs more than one method to wor
 - Try it on 7-adic integers with the simplest carry operator, in the tests
   only.
 
-### F11.2 Power series
+### F12.2 Power series
 
 - `power-series`, `relaxed-power-series` and `truncated-power-series`, with
   `solve-power-series`.
@@ -869,45 +910,45 @@ protocol as power series. *Stop* if a subclass needs more than one method to wor
 - Sum, naive product, Hadamard product, derivative and integral.
 - `equal-to-order-p`, and no predicate that claims full equality.
 
-### F11.3 The causality test
+### F12.3 The causality test
 
 - An input that signals an error when an operator reads a term too early, in a system
   of its own, `cl-power-series/checks`, that depends on no test library.
 
-## M12. The algebra (0.1.3)
+## M13. The algebra (0.1.3)
 
 *Done when* the laws of calculus hold over every ring where they should, to 200 terms
 exactly, and within stated bounds in floats.
 
-### F12.1 Quotients and powers
+### F13.1 Quotients and powers
 
 - Reciprocal, quotient and integer powers, with a stated limit on the search
   for the first nonzero coefficient.
 - Powers with any exponent from the ring, rational or float, by the differential
   equation.
 
-### F12.2 exp, log, composition and reversion
+### F13.2 exp, log, composition and reversion
 
 - Each from its own recursive definition, and by Newton iteration for truncated
   series.
 - Tests of the laws of calculus, and against known sequences.
 
-### F12.3 Evaluation of a truncation
+### F13.3 Evaluation of a truncation
 
 - Horner evaluation, through the polynomial.
 
-## M13. Relaxed multiplication (0.1.4)
+## M14. Relaxed multiplication (0.1.4)
 
 *Done when* relaxed and naive products agree at every size around a block boundary, also
 when both factors are still being computed. *Stop* if the relaxed product isn't faster
 below 10⁵ terms for some exact ring: it then stays out of the defaults.
 
-### F13.1 Reading
+### F14.1 Reading
 
 - Compare the algorithm reconstructed for the pitch's trial with van der Hoeven's
   paper of 2002, line by line.
 
-### F13.2 The block algorithm
+### F14.2 The block algorithm
 
 - Relaxed products by blocks, with Karatsuba inside them, for exact rings, keeping the
   order of the factors.
@@ -915,18 +956,18 @@ below 10⁵ terms for some exact ring: it then stays out of the defaults.
   any carrying.
 - Tests against the naive product on sizes around every block boundary.
 
-### F13.3 Choosing the product
+### F14.3 Choosing the product
 
 - Measure where each pays off, for small and large integers, rationals and
   prime fields.
 - Keep the naive product for floats, with the reason in the documentation.
 
-## M14. Release of power series (0.2.0)
+## M15. Release of power series (0.2.0)
 
 Two milestones of the approved plan, benchmark and release, are one here, so that no
 pull request holds documents alone.
 
-### F14.1 Benchmark
+### F15.1 Benchmark
 
 - Catalan and Bell numbers and the tree function, exp, log and reversion, and
   the growth of both products, in Lisp only.
@@ -934,13 +975,13 @@ pull request holds documents alone.
   measured outside the repository, with links to their sources and instructions
   in prose.
 
-### F14.2 Documentation
+### F15.2 Documentation
 
 - Quick start, and experiments that a reader can repeat.
 - A page on time series, limited to what the algebra gives.
 - A page on building another kind of expansion on this library, and one on adding a ring.
 
-### F14.3 Release 0.2.0
+### F15.3 Release 0.2.0
 
 - Everything under [At every release](#at-every-release), with a LispWorks run.
 - Freeze layer 2.
@@ -953,63 +994,63 @@ solver's code more than the solver: it then returns only solutions over the base
 names the others by their edge polynomial. That is the second option of the pitch's
 question 8, so Colin decides it.
 
-## M15. Valuations, Laurent and Puiseux series (0.2.1)
+## M16. Valuations, Laurent and Puiseux series (0.2.1)
 
 *Done when* K((x)) and the test ring for ℚ₅ pass one set of tests for the protocol.
 
-### F15.1 The valuation protocol
+### F16.1 The valuation protocol
 
 - `uniformizer`, `residue`, `lift-residue` and `residue-ring`, beside `valuation`.
 - Valuations are rational numbers, not only integers.
 
-### F15.2 Series with other exponents
+### F16.2 Series with other exponents
 
 - `laurent-series`: a power series times a power of x.
 - `puiseux-series`: a Laurent series in x^(1/q), with q carried through every operation.
 
-## M16. The polygon (0.2.2)
+## M17. The polygon (0.2.2)
 
 *Done when* slopes and lengths match the roots' valuations for products of known factors,
 over K((x)) and ℚ_p, and every polygon that depends on an unknown coefficient is reported.
 
-### F16.1 `newton-polygon`
+### F17.1 `newton-polygon`
 
 - Slopes, lengths and edge polynomials, for a polynomial over any ring with a valuation.
 - Accept lower bounds for uncertain coefficients. Signal `undetermined-polygon` when one
   could lie below an edge.
 - `newton-polygon-from-points`, for a caller that computes its own valuations.
 
-### F16.2 The hyperfield experiment
+### F17.2 The hyperfield experiment
 
 - Slopes and multiplicities read both ways, as in the pitch, in the documentation and with
   no dependency.
 
-## M17. Quotient rings that split (0.2.3)
+## M18. Quotient rings that split (0.2.3)
 
 *Done when* arithmetic in K[c]/(s) agrees with arithmetic in its factors, for products of
 known factors.
 
-### F17.1 `quotient-ring`
+### F18.1 `quotient-ring`
 
 - R[X]/(f) for a monic f over any commutative ring here, itself a coefficient ring, exported
   for cl-p-adic's extensions.
 - Signal `zero-divisor-found` with the factor that it exposes, and split the computation
   there.
 
-## M18. The branch solver, and release 0.3.0
+## M19. The branch solver, and release 0.3.0
 
 *Done when* every result, substituted into the equation, gives zero to the order asked for,
 and ramification times conjugates adds up to the degree in y. *Risk:* coefficients that
 grow fast. The benchmark states their size beside the time.
 
-### F18.1 `puiseux-branches`
+### F19.1 `puiseux-branches`
 
 - The singular part by Duval's substitution, with the edge polynomial split by multiplicity
   only.
 - The regular part through `solve-power-series`, and by Newton iteration for a truncation.
 - Errors for floats, repeated solutions and too small a characteristic.
 
-### F18.2 Release 0.3.0
+### F19.2 Release 0.3.0
 
 - Tests: the pitch's seven equations, and random products of known branches, over ℚ and
   over prime fields.
@@ -1018,35 +1059,35 @@ grow fast. The benchmark states their size beside the time.
 
 # Release 0.4.0: rational functions
 
-## M19. Rational functions (0.3.1)
+## M20. Rational functions (0.3.1)
 
 *Done when* a fraction, its expansion and its recursion agree exactly over ℚ.
 Over floats the recursion is what a caller gets by default: in cl-time-series' trial the
 expansion took about 1500 times as long on 10,000 points.
 
-### F19.1 `rational-function`
+### F20.1 `rational-function`
 
 - Two polynomials over a commutative field, reduced to lowest terms, with arithmetic.
 - Expansion as a power series.
 - `apply-rational-function`: a vector filtered by recursion, with given values for the
   past, in one typed loop.
 
-### F19.2 The coefficient of zᴺ alone
+### F20.2 The coefficient of zᴺ alone
 
 - By Bostan and Mori's method, without the coefficients before it.
 
-## M20. Padé approximants, and release 0.4.0
+## M21. Padé approximants, and release 0.4.0
 
 *Done when* every rational function within the bound comes back from its truncated
 expansion, and one just outside it is refused.
 
-### F20.1 Approximants and recurrences
+### F21.1 Approximants and recurrences
 
 - Padé approximants by the extended Euclidean algorithm, for exact coefficients.
 - Recognizing a linear recurrence from enough terms, with the number of terms that a proof
   needs in the documentation. Floats are refused, since noise needs statistics.
 
-### F20.2 Release 0.4.0
+### F21.2 Release 0.4.0
 
 - Reference figures from FLINT and PARI/GP.
 - Everything under [At every release](#at-every-release). Freeze layer 4.
@@ -1054,45 +1095,45 @@ expansion, and one just outside it is refused.
 
 # Release 0.5.0: D-finite series
 
-## M21. Exact linear algebra, and the type (0.4.1)
+## M22. Exact linear algebra, and the type (0.4.1)
 
 *Done when* null spaces are right for random matrices of known rank over ℚ, prime fields and
 rational functions.
 
-### F21.1 A small exact solver
+### F22.1 A small exact solver
 
 - Null space and solutions over a field, without fractions where the ring allows it.
   Internal, so that its later move to the EigenLisp standard libraries breaks nobody.
 
-### F21.2 `differentially-finite-series`
+### F22.2 `differentially-finite-series`
 
 - A series held as its recurrence and first values, or as its differential equation, and
   conversion between the two.
 - Refuse a recurrence whose leading coefficient vanishes at a later index, unless the value
   there is given.
 
-## M22. Closure, and release 0.5.0
+## M23. Closure, and release 0.5.0
 
 *Done when* results agree term by term with the relaxed ones to several times the order of
 the recurrence. *Risk:* recurrences grow fast under products. *Stop* if a product of two of
 order 3 takes minutes: then only sums and products with a rational function stay.
 
-### F22.1 Operations that stay D-finite
+### F23.1 Operations that stay D-finite
 
 - Sum, Cauchy product, Hadamard product, derivative, integral, and composition with an
   algebraic series.
 - Equality that is decided, not guessed, with the bound on the terms to compare.
 - Coefficient N by splitting the product in halves.
 
-### F22.2 Release 0.5.0
+### F23.2 Release 0.5.0
 
 - Reference figures from an open-source system that has the same operations. Which one is
-  settled when M22 is planned.
+  settled when M23 is planned.
 - Everything under [At every release](#at-every-release).
 
 # Release 0.6.0: generalized exponents
 
-## M23. Left-finite supports (0.6.0)
+## M24. Left-finite supports (0.6.0)
 
 Exponents from any ordered commutative monoid, with finitely many below any bound.
 *Done when* power, Laurent and Puiseux series are special cases that give the same results,
@@ -1101,103 +1142,103 @@ out to assume whole numbers. *Stop* if that costs ordinary power series more tha
 their speed: the new type then stands beside them, with no shared parent but
 `relaxed-expansion`.
 
-### F23.1 The type
+### F24.1 The type
 
 - Exponents as objects with a sum and an order, and terms listed in that order.
 - Sum, product, reciprocal, and the operations that need no derivative.
 - Refuse a support that isn't left-finite where it can be seen, and document where it can't.
 
-### F23.2 Dirichlet series
+### F24.2 Dirichlet series
 
 - Positive integers under multiplication as exponents, with the Möbius and divisor functions
   as tests.
 
-### F23.3 Release 0.6.0
+### F24.3 Release 0.6.0
 
 - Everything under [At every release](#at-every-release).
 
 # Release 0.7.0: several variables
 
-## M24. Series in several variables (0.6.1)
+## M25. Series in several variables (0.6.1)
 
 *Done when* they agree with iterated power series, over a ring of power series, to the same
 total degree.
 
-### F24.1 The type
+### F25.1 The type
 
 - Truncated and relaxed series by total degree, dense in each degree.
 - Arithmetic, partial derivatives, substitution, and the implicit function theorem through
   `solve-expansion`.
 
-## M25. Faster composition, and release 0.7.0
+## M26. Faster composition, and release 0.7.0
 
 *Done when* the choice of method rests on measured crossovers on each Lisp. *Stop* if a
 method isn't faster below 10⁵ terms on any Lisp in CI: it is then left out, and the
 measurement is documented.
 
-### F25.1 Composition
+### F26.1 Composition
 
 - Compare the recursive definition, Brent and Kung's method, and Kinoshita and Li's of
   2024.
 
-### F25.2 Transforms for prime fields
+### F26.2 Transforms for prime fields
 
 - Number-theoretic transforms for suitable primes, inside relaxed blocks too, and other
   primes through several of them.
 
-### F25.3 Release 0.7.0
+### F26.3 Release 0.7.0
 
 - Reference figures from FLINT.
 - Everything under [At every release](#at-every-release).
 
 # Release 0.8.0: evaluation
 
-## M26. Values with a proven bound (0.8.0)
+## M27. Values with a proven bound (0.8.0)
 
 Portable Common Lisp can't set how floats are rounded. So a bound is computed in exact rationals,
 rounded outwards to a stated size. *Done when* the true value lies in every returned interval,
 on functions with known values, and random majorants never fail. *Stop* if the intervals are too slow or
 too wide to use: the bound is then returned as a number beside an exact partial sum.
 
-### F26.1 Bounds on the tail
+### F27.1 Bounds on the tail
 
 - A type for a bound: a majorant series, with its proof stated in the documentation.
 - Bounds for the exponential, geometric and D-finite series, and through sums and
   products.
 
-### F26.2 Evaluation
+### F27.2 Evaluation
 
 - An interval of rationals that holds the value, or an error when no bound is known.
 - No float is ever returned as if it were the value.
 
-### F26.3 Release 0.8.0
+### F27.3 Release 0.8.0
 
 - Reference values from Arb, now part of FLINT.
 - Everything under [At every release](#at-every-release).
 
 # Release 1.0.0: the frozen interface
 
-## M27. The full code review (0.9.0)
+## M28. The full code review (0.9.0)
 
 *Done when* every finding is fixed or written down with its reason.
 
-### F27.1 Review
+### F28.1 Review
 
 - Read the whole library against this plan and the pitch: code, docstrings, tests and manual.
 - Look at every provisional name again. This is the last release that may change one.
 - Run the tests of all the libraries built on this one.
 
-## M28. Release 1.0.0
+## M29. Release 1.0.0
 
 *Done when* the exported names are the list that Colin has seen, and nothing else differs from
 0.9.0 but fixes.
 
-### F28.1 The interface
+### F29.1 The interface
 
 - Put the list of exported names to Colin, and freeze it.
 - Ask for the last LispWorks run, and make the fixes that it needs.
 
-### F28.2 Release 1.0.0
+### F29.2 Release 1.0.0
 
 - Everything under [At every release](#at-every-release).
 
@@ -1205,7 +1246,7 @@ too wide to use: the bound is then returned as a number beside an exact partial 
 
 These aren't milestones yet:
 
-- The exact solver of M21 moves to the EigenLisp standard libraries once they offer linear
+- The exact solver of M22 moves to the EigenLisp standard libraries once they offer linear
   algebra. It is internal, so the move is no breaking change, and no release waits for it.
 - Sharing a partly computed series between threads.
 - Symbolic general terms.
@@ -1218,7 +1259,7 @@ says so in ECL 21.2.1, CLISP 2.49.93+, CCL 1.13 and ABCL 1.9.2.
 
 | Question | Lisps | Result |
 |---|---|---|
-| Does the original pass its own suite outside SBCL? | SBCL, ECL, CLISP | Yes, all 567 tests. M1 has since found the same on CCL and CMUCL. On ABCL and Clasp the tests don't load, and F4.3 has the reasons |
+| Does the original pass its own suite outside SBCL? | SBCL, ECL, CLISP | Yes, all 567 tests. M1 has since found the same on CCL and CMUCL. On ABCL and Clasp the tests don't load, and F5.3 has the reasons |
 | Does the split into 12 modules change anything? | SBCL, CCL, ECL, CLISP | No. In a throwaway copy, made by a script and with the dead code still in, all 569 tests pass on all four. In SBCL the values, reports and loops of all 554 forms are the original's, and each file compiles alone, with only what it depends on loaded, without a warning about anything undefined |
 | Can cl-falsify hold the original tests? | SBCL | Yes. A script wrapped all 567, with their forms and values unchanged, and all passed on the original in 14 seconds |
 | What do the original tests leave out? | SBCL | 12 of 84 exported names, 3 of 51 numbered messages, and 336 of 2040 branch outcomes, as in the pitch |
@@ -1244,12 +1285,12 @@ says so in ECL 21.2.1, CLISP 2.49.93+, CCL 1.13 and ABCL 1.9.2.
 - **Published versions.** arXiv lists no journal reference for Johansson's paper, for Kinoshita and Li's
   beyond FOCS 2024, or for Kedlaya's of 1998. Whether the texts differ from published ones isn't
   determined. Poteaux and Weimann's appeared in 2021, and I didn't compare it with the arXiv version.
-- **From memory:** what Singular, PARI/GP, FriCAS and FLINT offer for M18 to M26, the bound below which
+- **From memory:** what Singular, PARI/GP, FriCAS and FLINT offer for M19 to M27, the bound below which
   a fixed set of bases proves a number prime, and that D-finite series are closed under composition with
   algebraic ones. Each is checked when its milestone is planned.
 - **The limits in the stop conditions** (twice the time, 10⁵ terms, 10%, minutes) are my judgement,
   not measurements.
-- **The size of M15 to M28** is a guess, and grows less certain with the number.
+- **The size of M16 to M29** is a guess, and grows less certain with the number.
 - **Quicklisp's build code** was read in its public copy, last changed in 2021.
 
 # Sources

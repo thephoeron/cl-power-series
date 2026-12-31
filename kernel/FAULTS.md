@@ -108,7 +108,7 @@ collector has its result.
 `(funcall #'collect-sum #Z(1 2))` works optimized. Unoptimized it's an error, since
 `collect-sum` is a macro.
 
-*A fix* makes the collectors functions with an optimizer, which the plan has for M6 anyway.
+*A fix* makes the collectors functions with an optimizer, which the plan has for M7 anyway.
 
 ### LAMBDA forms with more than required parameters
 
