@@ -1,6 +1,6 @@
 # Pitch: CL-POWER-SERIES (working name) — formal power series that compute their own coefficients, on a modernized SERIES, in portable Common Lisp
 
-Date: 2026-12-31, revised five times the same day · Status: **approved by Colin on 2026-12-31, with every pick below and with the replacement for SERIES moved to a library of its own; pitch only, no code yet; novelty survey done: partly novel (prior art note: FriCAS has lazy power series with a fixed-point operator and p-adic numbers, but inside its own system and language; Weyl and math-utils, Common Lisp libraries in neither Quicklisp nor Ultralisp, have truncated Puiseux-capable series and memoized Laurent series respectively; one Rosetta Code solution already keeps a power series in a SERIES object); no modernized SERIES was found either; its own library, not a fold-in**
+Date: 2026-12-31, revised six times the same day · Status: **approved by Colin on 2026-12-31, with every pick below and with the replacement for SERIES moved to a library of its own; pitch only, no code yet; novelty survey done: partly novel (prior art note: FriCAS has lazy power series with a fixed-point operator and p-adic numbers, but inside its own system and language; Weyl and math-utils, Common Lisp libraries in neither Quicklisp nor Ultralisp, have truncated Puiseux-capable series and memoized Laurent series respectively; one Rosetta Code solution already keeps a power series in a SERIES object); no modernized SERIES was found either; its own library, not a fold-in**
 Author: Claude (generated on request) · Orchestrator: "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
 
 ## In short
@@ -291,10 +291,11 @@ A separate library for time series is pitched on its own. This is only what the 
 **The kernel is tested against the original,** loaded from its Quicklisp release in a separate image:
 
 - **What is compared:** values, the numbered warnings and errors, the generated loops with gensyms renumbered, printed forms, and memory allocated.
-- **SERIES's own suite** has 567 tests. They cover 88.8% of its expressions and 83.5% of its branches in SBCL, so new tests come first for the 336 branch outcomes that nothing exercises.
-- **Real users of SERIES** are tested in the repository of CL-MODERN-SERIES.
+- **SERIES's own suite** has 567 tests. All of them are ported to cl-falsify here, and the port runs on the original as well.
+- **Added tests** make the suite comprehensive. The original tests cover 88.8% of the expressions and 83.5% of the branches in SBCL, and the first gap to close is the 336 branch outcomes that nothing exercises.
+- **The original suite itself,** with more tests in the same style, and the real users of SERIES are in the repository of CL-MODERN-SERIES.
 
-**The algebra** is tested in cl-falsify, whose seeded trials suit algebraic laws well:
+**The algebra** is tested in cl-falsify too, whose seeded trials suit algebraic laws well:
 
 - **Ring laws** modulo zⁿ, for each coefficient ring, with floats compared within stated bounds.
 - **Calculus:** (fg)′ = f′g + fg′, exp(f + g) = exp(f) exp(g), log(exp(f)) = f, and f composed with its reversion gives z.

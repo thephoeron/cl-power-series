@@ -1,0 +1,8 @@
+# Compiled files
+*.fasl
+*.fas
+*.lib
+*.dx64fsl
+*.lx64fsl
+*.abcl
+*.o
