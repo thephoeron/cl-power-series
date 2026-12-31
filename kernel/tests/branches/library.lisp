@@ -184,9 +184,8 @@
                                        (funcall #'collect-last #Z(1 3))
                                        (funcall #'(lambda (x) (funcall #'collect-length x)) #Z(a b)))
                "FUNCALL of a collector by name")
-  ;; Another macro still can't be called.  CLISP takes the optimized form for a call of AND.
-  (expect-equal 'refused
-                (handler-case (unoptimized '(funcall #'and 1 2)) (error () 'refused))))
+  ;; Another macro stays with Common Lisp's FUNCALL.  To run that is undefined: ECL crashes.
+  (expect-equal '(cl:funcall #'and 1 2) (unoptimized '(macroexpand '(funcall #'and 1 2)))))
 
 ;;; library/mapping
 
