@@ -48,10 +48,16 @@
       (declare (dynamic-extent #'upgrade-type))
       (if (eq cartyp 'series)
           (cadr type)
-        (if (or (eq cartyp 'or) 
-                (eq cartyp 'and))
-            (cons cartyp (mapcar #'upgrade-type (cdr type)))
-          type)))))
+        (case cartyp
+          (or (cons cartyp (mapcar #'upgrade-type (cdr type))))
+          ;; The other parts are about the series, not its elements.
+          (and (cl:let ((types (mapcar #'cadr
+				       (remove-if-not #'(lambda (part) (eq-car part 'series))
+						      (cdr type)))))
+		 (if (cdr types)
+		     (cons cartyp types)
+		   (car types))))
+          (t type))))))
 
 ;; TYPING
 (cl:defun truefy-type (type)

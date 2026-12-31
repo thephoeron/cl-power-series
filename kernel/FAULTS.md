@@ -87,7 +87,7 @@ whatever type of numbers they have.
 `(declare (type (and series (series integer)) x))` stops for the same reason. The type is
 read as `(and series integer)`, and 0 isn't of that type. ECL is the exception.
 
-*A fix* takes the element type from the parts that have one, as it's done for `or`.
+*Fixed*: it takes the element type from the parts of `and` that have one.
 
 ### readers of files and streams with a declared type
 

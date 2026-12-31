@@ -88,7 +88,12 @@
   :added
   (("code-generation/types" "zero-of-type"))
   :results
-  (("combined-series-types" 7 :loop)
-   ("number-types-without-zero" 1 :value :loop)
+  (("number-types-without-zero" 1 :value :loop)
    ("number-types-without-zero" 2 :value :loop)
-   ("number-types-without-zero" 3 :value :loop))))
+   ("number-types-without-zero" 3 :value :loop)))
+
+ ("AND in the declared type of a series"
+  :changed
+  (("graph/types" "deserialize-type"))
+  :results
+  (("combined-series-types" 7 :value :loop))))
