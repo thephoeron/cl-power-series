@@ -180,10 +180,10 @@
 ;;; underlying type.  It returns three values: the sequence type
 ;;; (string, vector, simple-array, sequence), the length of the
 ;;; sequence (or NIL if not known) and the element type of the
-;;; sequence (or T if not known).
+;;; sequence (or T if not known).  Only a quoted type is known.  Any
+;;; other form computes one when the expression runs.
 (cl:defun decode-seq-type (type)
-  (when (eq-car type 'quote)
-    (setq type (cadr type)))
+  (setq type (when (eq-car type 'quote) (cadr type)))
   (if type
       (cond ((and (symbolp type)
 		  (string= (string type) #.(string 'bag)))

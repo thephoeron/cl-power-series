@@ -42,4 +42,13 @@
   :changed
   (("utilities/forms" "lister-p"))
   :results
-  (("forms-that-give-lists" 1 :value :loop))))
+  (("forms-that-give-lists" 1 :value :loop)))
+
+ ("a sequence type that a call of LIST computes"
+  :changed
+  (("utilities/forms" "decode-seq-type"))
+  :results
+  (("collect-types-with-faults" 6 :loop)
+   ("collect-types-with-faults" 7 :value :loop)
+   ("collect-types-with-faults" 8 :value :loop)
+   ("collect-types-with-faults" 9 :value :loop))))

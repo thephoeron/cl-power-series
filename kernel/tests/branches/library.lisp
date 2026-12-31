@@ -59,10 +59,13 @@
   #-cmu
   (expect-equal 'refused
                 (handler-case (optimized '(collect (vector t 3) #Z(1 0 1))) (error () 'refused)))
-  (known-fault nil '(1 2) '(let ((v (collect (list 'vector t) #Z(1 2))))
+  (fixed-fault nil '(1 2) '(let ((v (collect (list 'vector t) #Z(1 2))))
                             (and (vectorp v) (coerce v 'list)))
                "a sequence type that a call of LIST computes")
-  (known-fault nil '(1 2) '(collect (scan (list 'vector t) (vector 1 2)))
+  (fixed-fault nil '(1 2) '(collect (scan (list 'vector t) (vector 1 2)))
+               "a sequence type that a call of LIST computes")
+  (fixed-fault nil '(1 2) '(let* ((list 'vector) (v (collect list #Z(1 2))))
+                            (and (vectorp v) (coerce v 'list)))
                "a sequence type that a call of LIST computes"))
 
 ;;; library/special-forms

@@ -44,7 +44,8 @@ shortcut, and the others copy.
 `(collect (scan (list 'vector t) (vector 1 2)))` stops with an error optimized. The call
 of `list` is itself read as the type `(list 'vector)`.
 
-*A fix* takes only a quoted type for one that is known when the expression is compiled.
+*Fixed*: only a quoted type counts as one that is known when the expression is compiled. A
+variable called `list` isn't taken for the type any more either.
 
 ### SCAN of a vector with a fill pointer
 
