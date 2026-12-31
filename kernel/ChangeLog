@@ -1,5 +1,15 @@
 _____________________________________________________________________________
 
+The kernel of cl-power-series 0.0.3, 2026:
+
+   - The code is unchanged.
+   - 161 tests are added for the exported names, situations, messages and
+     branches that the original tests leave out. tests/MEASURES.md lists them,
+     and tests/unreached.sexp has the 16 branch outcomes that nothing reaches.
+   - FAULTS.md describes the 19 faults that the added tests show. SERIES 2.2.11
+     has them too.
+_____________________________________________________________________________
+
 The kernel of cl-power-series 0.0.2, 2026:
 
    - s-code.lisp is split into 45 files in 12 modules, and s-package.lisp is

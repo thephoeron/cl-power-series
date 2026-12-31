@@ -10,7 +10,7 @@ one pull request and one version. It starts as a draft only after Colin approves
 it, and no second pull request is open in this repository meanwhile. The novelty
 survey is done; see [SURVEY.md](SURVEY.md).
 
-**Status: M1 and M2 are released as 0.0.1 and 0.0.2, M3 is under way, and the rest is a plan.** M1 to M14
+**Status: M1 and M2 are released as 0.0.1 and 0.0.2, M3 is built, and the rest is a plan.** M1 to M14
 revise the plan approved with the pitch. M15 to M28 are new, and replace its list of later
 releases. The changes to what was approved are under [Choices](#choices). Colin settled
 them all on 2026-12-31 and approved M1, then had the split into modules moved forward from
@@ -460,15 +460,22 @@ wrong, the difference is written down and put to Colin. Only new features, such 
 ### What makes the tests comprehensive
 
 Five measures, each with a list in the repository that a test or CI checks. M3 meets the
-first four. The fifth is met at each release.
+first four, and [MEASURES.md](kernel/tests/MEASURES.md) is the list. The fifth is met at
+each release.
 
-| Measure | The original tests | What it has to be |
-|---|---|---|
-| Exported names that a test uses | 72 of 84 | All 84, the readers `#Z` and `#M`, and `(series integer)` |
-| Situations for each name: optimized and not, no element, one, inputs of different lengths, an input that ends early, a declared type, off-line use | Not counted | Every one that applies to the name |
-| Numbered messages that the code can give in SBCL | 48 of 51 | All, or a stated reason that no program can cause it |
-| Branch outcomes in SBCL, by sb-cover | 1704 of 2040, or 83.5% | All, or a stated reason for each that is left |
-| Deliberate breaks that the tests catch | Not tried | All, with at least one break in each file |
+| Measure | The original tests | What it has to be | In 0.0.3 |
+|---|---|---|---|
+| Exported names that a test uses | 72 of 84 | All 84, the readers `#Z` and `#M`, and `(series integer)` | All |
+| Situations for each name: optimized and not, no element, one, inputs of different lengths, an input that ends early, a declared type, off-line use | Not counted | Every one that applies to the name | All |
+| Numbered messages that the code can give in SBCL | 48 of 51 | All, or a stated reason that no program can cause it | All 51 |
+| Branch outcomes in SBCL, by sb-cover | 1704 of 2040, or 83.5% | All, or a stated reason for each that is left | 2024 of 2040, and 16 reasons |
+| Deliberate breaks that the tests catch | Not tried | All, with at least one break in each file | 97 tried |
+
+The breaks of 0.0.3 each turn one test of a function round: 60 anywhere, and one in each
+of the 37 files that have such a function. The tests catch all but three, and one more after
+a test was made stricter. Of the three, two change no value, and the comparison of the loops
+sees one of those. The last matters only to a macro that changes the form it's given, which
+Common Lisp doesn't allow.
 
 The 12 names that no test uses are `collect-ignore`, `collect-product`,
 `collect-stream`, `scan-stream`, `gather-next`, `gather-result`, `gatherlet`,
@@ -657,6 +664,8 @@ it is divided by module, one version for each part.
 - Cause each numbered message, or show that no program can.
 - Test the branch outcomes that nothing exercises, 336 in SBCL before the dead code goes.
 - Run each added test on the classic first.
+- Where the original is at fault, leave the code as it is and describe the fault in
+  [FAULTS.md](kernel/FAULTS.md). When each is fixed is Colin's to settle.
 
 ## M4. Style and docstrings (0.0.4)
 

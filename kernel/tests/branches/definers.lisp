@@ -56,9 +56,16 @@
     (:suite definers-branches
      :claim "*FRAGL-1 fills in *TYPE* and *LIMIT* where the fragment has them"
      :tags (*fragl-1))
-  (let ((*optimize-series-expressions* t))
-    (dolist (stuff '((((a)) *type* *limit*) (((a)) *limit*) (((a)) *type*) (((a)) 2)))
-      (expect-equal 'apply-literal-frag (first (*fragl-1 (copy-tree stuff))))))
+  (let ((*optimize-series-expressions* t) (*type* 'integer) (*limit* 5))
+    (loop for (stuff filled) in '(((((a)) *type* *limit*) (((a)) integer 5))
+                                  ((((a)) *limit*) (((a)) 5))
+                                  ((((a)) *type*) (((a)) integer))
+                                  ((((a)) 2) (((a)) 2)))
+          do (destructuring-bind (operator (list fragment input)) (*fragl-1 (copy-tree stuff))
+               (expect-equal '(apply-literal-frag list a) (list operator list input))
+               (expect-equal filled (eval fragment))
+               ;; What needs nothing filled in is quoted as it is.
+               (expect-equal (equal stuff filled) (eq 'quote (first fragment))))))
   (let ((*optimize-series-expressions* nil))
     (expect-equal t (consp (*fragl-1 (copy-tree '(((a)) ((b)) ((b (series-element-type a)))
                                                   () () () () nil)))))))
