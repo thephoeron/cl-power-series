@@ -12,7 +12,8 @@ survey is done; see [SURVEY.md](SURVEY.md).
 
 **Status: a plan, with no code yet.** M1 to M14 revise the plan approved with the
 pitch. M15 to M28 are new, and replace its list of later releases. The changes to
-what was approved are under [Choices](#choices), and wait for Colin.
+what was approved are under [Choices](#choices). Colin settled them all on 2026-12-31
+and approved M1, which starts once this repository's first pull request is merged.
 
 - [The releases](#the-releases)
 - [What was wrong or missing](#what-was-wrong-or-missing)
@@ -119,8 +120,8 @@ a [trial](#trials-for-this-plan).
    cl-modern-series follows 0.1.0, links to the first and needs the second. Both
    move to M9 (choice 3).
 9. **`foundation-series` wasn't named** among the internal names to keep. folio2
-   uses it. SERIES's own suite uses more, `make-frag` among them, so M5 can't
-   change those freely.
+   uses it. SERIES's own suite calls seven internal functions, `make-frag` among them.
+   cl-modern-series runs that suite, so M5 can't change those freely.
 10. **Scanning was planned with one output.** A time series scans into times and
     values, and collects from both. M6 allows several.
 11. **Two of the pitch's sources have moved on.** Poteaux and Weimann's paper was
@@ -138,6 +139,8 @@ a [trial](#trials-for-this-plan).
 | The kernel should use the MOP as well | Colin | Verified as possible: an operator as a funcallable instance that carries its fragment works in SBCL, ECL, CLISP, CCL and ABCL. Useful for operators only, as approved |
 | The original has 174 commits and 567 tests, and exports a fixed set of names | Claude, in the pitch | Verified: 174 commits from 1997 to 2020, 567 tests, and 84 exported names. All 567 tests pass on SBCL, ECL and CLISP |
 | The macros that replace `let`, `let*`, `multiple-value-bind`, `funcall` and `defun` are among the exports | Claude, implied by the pitch | Disputed: they are shadowed and not exported, and `series::install` brings them in. So they belong to the compatibility package |
+| All the original tests can be ported to cl-falsify | Colin, implied | Verified in SBCL: it held all 567, with their forms and expected values unchanged, and all passed on the original |
+| The original tests alone would not be comprehensive | Colin, implied | Verified: they leave out 12 of the 84 exported names, 3 of the 51 numbered messages and 336 of the 2040 branch outcomes in SBCL |
 | A library built on this one can pin its minor version | Claude, in the pitch | Disputed: [ASDF can't, and Quicklisp doesn't](#what-was-wrong-or-missing) |
 | `solve-expansion` needs one definition at a time | Claude, in the pitch | Disputed: pairs are ordinary, and in a trial one mechanism covered both |
 | Series objects may stay structures if generalized-reference needs that | Claude, in cl-modern-series | Disputed: a standard class can't inherit from a structure class in any of the five Lisps tried, so `relaxed-power-series` couldn't be both a power series and a SERIES object, as approved |
@@ -162,7 +165,7 @@ pull request.
 | | New names listed apart, so that it can leave them out | `series-kernel:*new-names*`, a list | 0.1.0, M8 | There, with no name |
 | | Internal names, for code that says `series::` | `series-kernel/compatibility`: the 23 names that its trial needed, `foundation-series` among them, and the `install` and shadowing macros of the pitch | 0.1.0, M8 | `foundation-series` missing |
 | M2, the switch | No system and no package named `series` here | | 0.1.0, M1 | There |
-| | SERIES's suite, and the comparison of loops | The system `cl-power-series/kernel/tests`, which takes the package to test as an argument | 0.1.0, M1 | Missing: it would have needed a second copy |
+| | The internal functions that SERIES's suite calls. The suite itself is in that library, not here | Seven of those 23 names | 0.1.0, M8 | There |
 | M3, libraries that use SERIES | Series objects settled as classes or structures | [Choice 4](#choices) | Before M6 | Open |
 | | Fixes for differences that it finds | A patch release between two milestones | After 0.1.0 | Missing |
 | M4, documentation | The manual, and a kernel benchmark to link to | `docs/` | 0.1.0, M8 and M9 | The benchmark was late, with 0.2.0 |
@@ -225,7 +228,7 @@ goes the same slow way.
 
 | Layer | Names | Arrives | Frozen | Tried first by |
 |---|---|---|---|---|
-| **1. SERIES** | The 84 names, the readers `#Z` and `#M`, `(series integer)`, and `series-kernel/compatibility` | 0.1.0 | **0.1.0** | SERIES's suite |
+| **1. SERIES** | The 84 names, the readers `#Z` and `#M`, `(series integer)`, and `series-kernel/compatibility` | 0.1.0 | **0.1.0** | The original tests, ported, and those added to them |
 | **2. The kernel's new names** | `feedback`, the classes of series and operators, the protocol for elements, scanning and collecting | 0.1.0 | **0.2.0** | Power series |
 | **3. The base** | Rings, polynomials, expansions, `valuation`, `relaxed-product`, the checks | 0.2.0 | **0.3.0** | cl-p-adic 0.1, M1 to M4, or a stand-in in the tests if it hasn't got there |
 | **4. Polygons and quotient rings** | The rest of the valuation protocol, polygons, `quotient-ring` | 0.3.0 | **0.4.0** | The branch solver. cl-p-adic 0.2, if it exists by then |
@@ -244,38 +247,38 @@ every release.
 
 ## Choices
 
-Each is Colin's. **None is settled yet.** The first four change or add to what was
-approved, or settle what it left open.
+**All six are settled.** Colin took each as proposed here, on 2026-12-31. The first four
+change or add to what was approved with the pitch, or settle what it left open.
 
-1. **When the interface freezes.** *My pick:* in the five layers above. The approved
+1. **When the interface freezes.** *Settled:* in the five layers above. The approved
    plan freezes everything at 1.0.0. With no way to pin a version, every breaking
    change until then could break cl-modern-series, cl-p-adic and cl-time-series in
    a Quicklisp dist. The price is less freedom to correct layers 1 to 4.
-2. **A wider 0.2.** *My pick:* it gets points 2 to 7 of
+2. **A wider 0.2.** *Settled:* it gets points 2 to 7 of
    [what was wrong or missing](#what-was-wrong-or-missing), of which polynomials are the
    largest. My guess is that they make 0.2.0 larger by about half a milestone. Without
-   them, cl-p-adic and cl-time-series write their own and change later. A smaller step
-   is to leave polynomials out and pass bare coefficient vectors.
-3. **Quicklisp at 0.1.0.** *My pick:* yes, since cl-modern-series can't enter before
-   the kernel does. The library would then be in Quicklisp under its name with no
-   power series in it, and its description would have to say so. I'd also ask for the
+   them, cl-p-adic and cl-time-series would write their own and change later. The
+   smaller step was to leave polynomials out and pass bare coefficient vectors.
+3. **Quicklisp at 0.1.0.** *Settled:* yes, since cl-modern-series can't enter before
+   the kernel does. The library is then in Quicklisp under its name with no
+   power series in it, and its description has to say so. The request asks for the
    source type `latest-github-release`, so that a dist takes the newest release and never a
    milestone in between. That needs a GitHub release for each minor version, and none
-   for the tags between them. The alternatives are to submit at 0.2.0, or to use the
+   for the tags between them. The alternatives were to submit at 0.2.0, or to use the
    type `git`, as for the maintainer's other libraries, which takes whatever is on the
    main branch.
 4. **How generalized-reference recognizes a series.** Due before M6.
-   - *My pick:* change generalized-reference to specialize on the class
+   - *Settled:* change generalized-reference to specialize on the class
      `foundation-series` in place of `structure-object`. In the original that class is a structure
      class, so one change serves both libraries. It costs the kernel nothing.
-   - *Or* keep series objects as structures. The kernel loses multiple inheritance,
-     and a relaxed power series could no longer be a SERIES object itself. It would
-     have to be scanned into one each time. The approved design of
+   - *The alternative* was to keep series objects as structures. The kernel would lose
+     multiple inheritance, and a relaxed power series could no longer be a SERIES object
+     itself. It would have to be scanned into one each time. The approved design of
      `relaxed-expansion` would change, for cl-p-adic too.
-5. **LispWorks.** *My pick:* a run at 0.1.0, 0.2.0 and 1.0.0. The first two were
+5. **LispWorks.** *Settled:* a run at 0.1.0, 0.2.0 and 1.0.0. The first two were
    approved. 0.1.0 matters most, because the kernel has code for LispWorks alone. The
    releases between them say that they are untested there.
-6. **How much comes before 1.0.0.** *My pick:* all of it, in the approved order. No
+6. **How much comes before 1.0.0.** *Settled:* all of it, in the approved order. No
    library waits for 0.5.0 to 0.8.0, so 1.0.0 could come right after 0.4.0 and the
    rest as 1.1 to 1.4. But generalized exponents and several variables are the
    hardest test of the interface, since they change what an exponent is. A fault that
@@ -284,21 +287,86 @@ approved, or settle what it left open.
 ## How the tests are organized
 
 Tests are written in [cl-falsify](https://github.com/thephoeron/cl-falsify), as approved,
-with seeded trials for the algebraic laws. SERIES's own 567 tests are the exception: they
-stay as they are, on the small harness in their file, with M.I.T.'s notice.
+with seeded trials for the algebraic laws. On 2026-12-31 Colin settled how SERIES's own
+tests are split between two libraries:
 
-| System | What it holds | Depends on |
+- **This library** ports all 567 of them to cl-falsify, and adds tests until the whole
+  kernel is covered.
+- **cl-modern-series** includes the original tests themselves, and more in the same
+  style, to show that it conforms to the original interface.
+
+| System here | What it holds | Depends on |
 |---|---|---|
-| `cl-power-series/kernel/tests` | The 567 tests, the comparison with the original, and the kernel's new tests in cl-falsify, from M1 on | The kernel and cl-falsify |
-| `cl-power-series/tests` | The tests of the algebra in cl-falsify, from M10 on | The library, its checks and cl-falsify |
+| `cl-power-series/kernel/tests` | The ported tests from M1 on, the added ones from M2 on, and the comparison with the original | The kernel and cl-falsify |
+| `cl-power-series/tests` | The tests of the algebra, from M10 on | The library, its checks and cl-falsify |
 | `cl-power-series/checks` | The causality test, as functions that return what they found | The library, and no test library |
 
-- **cl-modern-series loads the first** and names its own package as the one to test. In
-  Quicklisp's dist of 2026-12-26, cl-falsify depends on alexandria, closer-mop, ASDF and
-  UIOP, and not on SERIES. So loading it doesn't bring in the classic, before the switch
-  or after it.
-- **Other libraries load the third** in whatever they test with. Our own tests call the
-  same functions from cl-falsify.
+Other libraries load the third in whatever they test with. Our own tests call the same
+functions from cl-falsify.
+
+### The port
+
+- **One for one.** Each original test becomes a test of its own in cl-falsify, written
+  out in full, with the same form and the same expected values. Its name and claim say
+  what it tests, where the original has only a number. The suites follow the subjects of
+  the original file.
+- **The ways of running a form come along.** 445 of the tests run their form both
+  optimized and not, and the two results must agree. 25 define a series function first
+  and then do the same. 81 expect a numbered error, warning or restriction violation, and
+  the other 16 use rarer ways.
+- **A record** lists each original test with its port, as Lisp data. A test reads the
+  original file from SERIES's release in Quicklisp, and fails unless every original has
+  exactly one port with an equal form and equal values, or a written reason for the
+  difference.
+- **The port runs on the classic SERIES as well,** in an image of its own, on every Lisp
+  where the classic loads. A port that fails there is a mistake in the port.
+- **The original file** comes in with the merged history. M1 removes it from the tree
+  once the port has passed both checks. It stays in the history, in SERIES's release and
+  in cl-modern-series.
+
+### The reference
+
+From M1 to M9 the reference is SERIES 2.2.11, loaded from its release in Quicklisp in an
+image of its own. A test that is added for a feature of the original runs there first,
+so it states what the original does and not what we assume. Where the original looks
+wrong, the difference is written down and put to Colin. Only new features, such as
+`feedback`, are tested on the kernel alone.
+
+### What makes the tests comprehensive
+
+Five measures, each with a list in the repository that a test or CI checks. M2 meets the
+first four. The fifth is met at each release.
+
+| Measure | The original tests | What it has to be |
+|---|---|---|
+| Exported names that a test uses | 72 of 84 | All 84, the readers `#Z` and `#M`, and `(series integer)` |
+| Situations for each name: optimized and not, no element, one, inputs of different lengths, an input that ends early, a declared type, off-line use | Not counted | Every one that applies to the name |
+| Numbered messages that the code can give in SBCL | 48 of 51 | All, or a stated reason that no program can cause it |
+| Branch outcomes in SBCL, by sb-cover | 1704 of 2040, or 83.5% | All, or a stated reason for each that is left |
+| Deliberate breaks that the tests catch | Not tried | All, with at least one break in each file |
+
+The 12 names that no test uses are `collect-ignore`, `collect-product`,
+`collect-stream`, `scan-stream`, `gather-next`, `gather-result`, `gatherlet`,
+`fgather-result`, `fgatherlet`, `*series-expression-cache*`, `*last-series-loop*` and
+`*last-series-error*`. The original's test harness reads the last two. The messages that
+no test expects are the errors 50, 99 and 100.
+
+### Tests of internals
+
+17 of the original tests (389 to 405) call seven internal functions, and four more (385
+to 388) look into the generated loop. A comment in the original says that its tests of
+internals would probably have to change with them. All 21 are ported with the rest, into a
+suite of their own. They stay as they are for as long as M5 can keep those functions. If
+it can't keep one, that goes to Colin first, because cl-modern-series runs the originals.
+
+The comparison of all generated loops with the original's stays here and isn't
+repeated in cl-modern-series.
+
+### The notice
+
+A ported test is a changed copy, and M.I.T.'s notice asks to appear in all copies. So
+every file with ported tests keeps it. Added tests are in files of their own, under the
+MIT licence. That reading of the notice is mine, not a lawyer's.
 
 ## At every release
 
@@ -377,9 +445,10 @@ Later releases have stop conditions of their own, in their sections.
 
 ## M1. The original as the reference (0.0.1)
 
-*Done when* all 567 tests of the original run on every Lisp in CI, with a cause
-recorded for each failure, and the comparison finds no difference between the
-original and its copy.
+*Done when* every one of the 567 original tests has its port, the record shows no
+difference that lacks a reason, and the ports pass in SBCL on the original and on its
+copy here. They run on every Lisp in CI, with a cause recorded for each failure. The
+comparison finds no difference between the original and its copy.
 
 ### F1.1 Repository and systems
 
@@ -396,15 +465,16 @@ original and its copy.
 - Compare values, numbered warnings and errors, printed forms, and the
   generated loops with gensyms renumbered.
 - Measure allocation, run time, macro expansion and compile time.
-- Make the suite and the comparison a system, `cl-power-series/kernel/tests`, that takes
-  the package to test, so that cl-modern-series can run it without a copy.
 
-### F1.3 Tests for what the original's suite misses
+### F1.3 The port of the original tests
 
-- Run its 567 tests on every Lisp in CI and record the results, with the cause
-  of each failure on ABCL and Clasp.
-- Write tests in cl-falsify for the branches that nothing exercises, 336 outcomes in
-  SBCL at the time of the pitch.
+- Start `cl-power-series/kernel/tests` on cl-falsify, so that the same tests run on the
+  kernel or on the classic, whichever the image holds.
+- Port all 567 tests, with M.I.T.'s notice in each of their files.
+- Write the record of originals and ports, and the test that checks it.
+- Run the ports on the kernel and on the classic, on every Lisp in CI, and record the
+  results, with the cause of each failure on CCL, ABCL and Clasp.
+- Remove the original test file from the tree.
 
 ### F1.4 Continuous integration
 
@@ -413,10 +483,14 @@ original and its copy.
   when Lisp source or the workflow itself changes.
 - List each implementation, version and result in the README.
 
-## M2. Dead code out (0.0.2)
+## M2. Dead code out, missing tests in (0.0.2)
 
-*Done when* the comparison still finds no difference, and every reader conditional
-that is left names a Lisp that stays.
+*Done when* the comparison still finds no difference, every reader conditional
+that is left names a Lisp that stays, and the first four measures of
+[a comprehensive suite](#what-makes-the-tests-comprehensive) are met. Dead code goes
+first, so that no test is written for a branch that is about to disappear. *Risk:* the
+added tests make this a large pull request. If they do, they go to Colin as a version of
+their own before M3.
 
 ### F2.1 Lisps that go
 
@@ -430,6 +504,14 @@ that is left names a Lisp that stays.
 - Remove `series-plain`, `cltl2-series`, `old-scan-range`, `extensions` and the
   code marked to be ignored.
 - Show that the generated loops haven't changed.
+
+### F2.3 The tests that the original lacks
+
+- Test the 12 exported names that no original test uses, then the 8 that only one or two
+  use, then every other name in the situations that apply to it.
+- Cause each numbered message, or show that no program can.
+- Test the branch outcomes that nothing exercises, 336 in SBCL before the dead code goes.
+- Run each added test on the classic first.
 
 ## M3. Modules (0.0.3)
 
@@ -447,7 +529,7 @@ that is left names a Lisp that stays.
 
 ## M4. Style and docstrings (0.0.4)
 
-*Done when* the suite runs on Clasp, or the reason that it can't is known, and no
+*Done when* the tests run on Clasp, or the reason that they can't is known, and no
 definition lacks a docstring.
 
 ### F4.1 One consistent style
@@ -464,13 +546,14 @@ definition lacks a docstring.
 
 - Replace it with portable code, since the ANSI standard dropped it. The original's
   test 491 calls it, so the compatibility package keeps a macro of that name.
-- Run the suite on Clasp, where its absence stops the original.
+- Run the tests on Clasp, where its absence stops the original.
 
 ## M5. The graph in CLOS (0.0.5)
 
-*Done when* the loops are the same as before and the speed gate passes. *Risk:* the
-original's suite calls 16 internal names, `make-frag` and `make-general-setq` among
-them, so these keep working on the new classes.
+*Done when* the loops are the same as before and the speed gate passes. *Risk:* 17
+original tests call seven internal functions, `make-frag` and `make-general-setq` among
+them, so these keep working on the new classes, or go to
+[Colin](#tests-of-internals).
 
 ### F5.1 Fragments and ports
 
@@ -486,8 +569,9 @@ them, so these keep working on the new classes.
 
 ## M6. Series objects in CLOS (0.0.6)
 
-Waits for choice 4. *Done when* the speed gate passes, reading in order included, and a
-class of series and a collection defined outside the kernel work, fused and unfused.
+Needs the change to generalized-reference from choice 4. *Done when* the speed gate
+passes, reading in order included, and a class of series and a collection defined outside
+the kernel work, fused and unfused.
 
 ### F6.1 The vector-backed class
 
@@ -534,7 +618,7 @@ one signals the condition.
 ## M8. Interface and manual (0.0.8)
 
 *Done when* a stand-in for cl-modern-series, kept in the tests, passes the original's
-suite.
+own suite, read from SERIES's release in Quicklisp.
 
 ### F8.1 Exported names
 
@@ -983,6 +1067,8 @@ says so in ECL 21.2.1, CLISP 2.49.93+, CCL 1.13 and ABCL 1.9.2.
 | Question | Lisps | Result |
 |---|---|---|
 | Does the original pass its own suite outside SBCL? | SBCL, ECL, CLISP | Yes, all 567 tests. On CCL the run didn't finish in 110 seconds. On ABCL the test file stopped on a name clash while loading. I didn't look for either cause: that is M1's |
+| Can cl-falsify hold the original tests? | SBCL | Yes. A script wrapped all 567, with their forms and values unchanged, and all passed on the original in 14 seconds |
+| What do the original tests leave out? | SBCL | 12 of 84 exported names, 3 of 51 numbered messages, and 336 of 2040 branch outcomes, as in the pitch |
 | Can a class be both a power series and a series object that is a structure? | SBCL, ECL, CLISP, CCL, ABCL | No, an error on all five. Between two standard classes it works on all five |
 | Can an operator be called like a function and carry its fragment? | The same five | Yes |
 | Do definitions that refer to each other fuse? | SBCL | Yes: sine and cosine through one delay for both, written by hand on the original SERIES, gave one loop, no warning, and 60 right terms |
@@ -997,6 +1083,9 @@ says so in ECL 21.2.1, CLISP 2.49.93+, CCL 1.13 and ABCL 1.9.2.
   speed) are taken from the pitch. Mutual feedback was tried on the original SERIES, not through a
   `feedback` operator in the compiler.
 - **Clasp and CMUCL** weren't run for this plan, and LispWorks neither.
+- **The port in the trial** was made by a script that evaluates each original form. The port
+  itself is written out and compiled, which can bring up differences that the trial didn't.
+- **A name counts as tested** when a test's form contains it. That says nothing about how well.
 - **van der Hoeven's paper** was read as a tool's summary, of its first 100,000 characters of
   120,000. **Duval's** was read as a summary too, from a scan with damaged formulas.
 - **Published versions.** arXiv lists no journal reference for Johansson's paper, for Kinoshita and Li's
