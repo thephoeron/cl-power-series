@@ -123,6 +123,19 @@
                      #-sbcl form
                      "a choice from two series that others read too")))))
 
+(deftest unbounded-series-with-several-readers
+    (:suite merging-branches
+     :claim "a loop goes on when all the readers of an unbounded series have ended"
+     :tags (off-line-merge make-read-arg-completely))
+  #-sbcl (skip-trial "Standard Common Lisp has no time limit.")
+  #+sbcl (known-fault nil '(0 1)
+                      '(handler-case
+                        (sb-ext:with-timeout 1
+                          (let ((x (scan-range)))
+                            (list (collect-first x) (collect-first (choose-if #'plusp x)))))
+                        (sb-ext:timeout () 'endless))
+                      "an unbounded series whose readers all end"))
+
 (deftest off-line-output-into-an-exit
     (:suite merging-branches
      :claim "OFF-LINE-MERGE turns the producer around when the consumer's input has an exit of its own"

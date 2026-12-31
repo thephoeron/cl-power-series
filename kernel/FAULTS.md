@@ -203,16 +203,55 @@ other form or several, it works. Nothing in the kernel uses it with one.
 
 *Fixed*: it takes the form itself.
 
+## Still in the kernel
+
+The work on 0.0.4 found these four. Their tests call `known-fault`, and each fails once its
+fault is gone.
+
+### a SCAN-RANGE whose type leaves out the number before the first
+
+`(scan-range :from 0 :upto 9 :type '(unsigned-byte 8))` is a type error optimized. The loop
+starts from one step before the first number, here -1, and that isn't of the type.
+
+*A fix* starts from the first number and steps after each one, or gives that variable a wider
+type. Either changes the loops of all `scan-range`s.
+
+### a gatherer of a collector that goes on after its input
+
+A gatherer of `(lambda (x) (collect (catenate x #Z(5))))` that gets 1 and 2 gives `(1 2)`,
+optimized or not. It should be `(1 2 5)`. When `result-of` ends the input, only the code for
+after the loop runs, and not what the loop still has to do.
+
+*A fix* lets the gatherer run its loop once more at the end, with the input ended.
+
+### an unbounded series whose readers all end
+
+`(let ((x (scan-range))) (list (collect-first x) (collect-first (choose-if #'plusp x))))` never
+ends optimized. Unoptimized it's `(0 1)`. One of the readers is made to read all of `x`, so
+that the others get what they need. With a series that ends, the result is right, but the loop
+goes on to the end of `x` when nobody needs more.
+
+*A fix* stops the loop once all of its readers have ended (`off-line-merge`). It makes loops
+shorter that give right results.
+
+### a warning for each unoptimized COLLECT
+
+SBCL gives a full warning when it compiles an unoptimized `collect` without a type, so
+`compile-file` reports a failure. The code takes `(cadr 'list)` in a place that never runs.
+
+*A fix* leaves that place out of the unoptimized code.
+
 ## Without a test
 
 - **PRODUCING reads every input off-line.** The code that would let the first input of
   `producing` pass in step with the loop looks for `(terminate-producing)`, and the
   function has already replaced that. The results are right and the loops are longer than
-  they need to be. *A fix* changes the loops that `producing` makes.
+  they need to be. *A fix* changes the loops that `producing` makes, so it's left for the operators
+  of 0.0.6.
 - **`delete1a` doesn't stop** when it's asked to take an item out of a list of two or more
-  that doesn't have it. Nothing in the kernel does that.
+  that doesn't have it. Nothing in the kernel does that. It goes with the style in 0.0.5.
 - **`defs-1` puts a declaration in one list too many** when an operator's documentation
-  comes with one. No operator's does.
+  comes with one. No operator's does. It goes with the style in 0.0.5 too.
 
 ## In one Lisp
 

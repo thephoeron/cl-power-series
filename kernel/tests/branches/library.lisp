@@ -74,6 +74,25 @@
   (fixed-fault nil '(1 0 1) '(coerce (collect-append 'sequence #Z((1 0) (1))) 'list)
                "COLLECT with the type SEQUENCE" :error 80))
 
+(deftest range-of-a-narrow-type
+    (:suite library-branches
+     :claim "an optimized SCAN-RANGE starts from a number that its type can leave out"
+     :tags (scan-range))
+  (known-fault nil '(0 1 2) '(collect (scan-range :from 0 :upto 2 :type '(unsigned-byte 8)))
+               "a SCAN-RANGE whose type leaves out the number before the first" :lisps '(:sbcl)))
+
+(deftest compiling-an-unoptimized-collect
+    (:suite library-branches
+     :claim "SBCL warns when it compiles an unoptimized COLLECT"
+     :tags (collect))
+  (known-fault nil '(nil (1 2))
+               '(let ((*error-output* (make-broadcast-stream)))
+                 (multiple-value-bind (function warnings failure)
+                     (compile nil '(lambda () (collect #Z(1 2))))
+                   (declare (ignore warnings))
+                   (list failure (funcall function))))
+               "a warning for each unoptimized COLLECT" :lisps '(:sbcl)))
+
 ;;; library/special-forms
 
 (deftest binding-shapes
@@ -280,6 +299,16 @@
                "SCAN of a vector with a fill pointer"))
 
 ;;; library/gatherers
+
+(deftest gatherer-that-goes-on-after-its-input
+    (:suite library-branches
+     :claim "a gatherer leaves out what its collector does after the last element"
+     :tags (gatherer gathererify))
+  (known-fault nil '(1 2 5)
+               '(let ((g (gatherer (lambda (x) (collect (catenate x #Z(5)))))))
+                 (next-out g 1) (next-out g 2)
+                 (result-of g))
+               "a gatherer of a collector that goes on after its input"))
 
 (deftest gatherers-that-end-early
     (:suite library-branches
