@@ -413,8 +413,6 @@
               (when (marked-p 1 (fr a))
                 (mark current-marks (fr a)))))))
       (setq all-terminated (make-test (mapcar #'cddr outputs)))
-      (when all-terminated
-        (push `(if ,all-terminated (go ,end)) (body (car *graph*))))
 
 ;;; add conditionalization to each frag
       (setq conditions
@@ -440,7 +438,10 @@
             (when (or (= i (1- (length *graph*)))
                       (not (equal condition (elt conditions (1+ i))))
                       (find frag problem-terminations :key #'cadr))
-              (setf (body frag) (nconc (body frag) `(,current-label)))))))  )))
+              (setf (body frag) (nconc (body frag) `(,current-label)))))))
+;;; this test comes first of all, before the one that can skip the first frag.
+      (when all-terminated
+        (push `(if ,all-terminated (go ,end)) (body (car *graph*)))))))
 
 (cl:defun on-line-merge (*graph*) ;merge everything, all dflow is on-line.
   (if (null (cdr *graph*))

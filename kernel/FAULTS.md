@@ -70,7 +70,9 @@ elements optimized and three unoptimized. With `(scan 'vector v)` it's two both 
 Optimized, this never ends. Unoptimized it's `((1 2 3) (4 5 6) (9))`. With only one of `a`
 and `b` read as well, it's right.
 
-*A fix* is in the same place as that for readers that end at different times.
+*Fixed*: the test that stops a loop once all its outputs are complete is in the same function,
+`check-termination`. It came after a test that skips the first part of the loop, and that one
+always skipped it here. Now it's the first.
 
 ## Valid code refused
 

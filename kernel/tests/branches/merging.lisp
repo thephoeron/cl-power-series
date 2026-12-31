@@ -106,18 +106,22 @@
 
 (deftest endless-choice-between-readers
     (:suite merging-branches
-     :claim "a loop never ends when a choice from two series is joined to another, and both are read as well"
-     :tags (off-line-merge))
+     :claim "a loop ends when a choice from two series is joined to another, and both are read as well"
+     :tags (check-termination))
   ;; The loop calls nothing of the user's, so only a time limit can stop it.
-  #-sbcl (skip-trial "Standard Common Lisp has no time limit.")
-  #+sbcl (known-fault nil '((1 2 3) (4 5 6) (9))
-                      '(handler-case
-                        (sb-ext:with-timeout 1
-                          (let* ((a #Z(1 2 3)) (b #Z(4 5 6))
-                                 (x (choose-if #'oddp (map-fn t #'* a b))))
-                            (list (collect a) (collect b) (collect (catenate x #Z(9))))))
-                        (sb-ext:timeout () 'endless))
-                      "a choice from two series that others read too"))
+  #-sbcl (when (classic-p) (skip-trial "Standard Common Lisp has no time limit."))
+  (dolist (example '((((1 2 3) (4 5 6) (9)) (4 5 6) oddp)
+                     (((1 2 3) (4 5) (4 10 9)) (4 5) evenp)
+                     (((1 2 3) (4 5 6 7) (4 10 18 9)) (4 5 6 7) evenp)))
+    (destructuring-bind (value elements test) example
+      (let ((form `(let* ((a #Z(1 2 3)) (b (scan ',elements))
+                          (x (choose-if #',test (map-fn t #'* a b))))
+                     (list (collect a) (collect b) (collect (catenate x #Z(9)))))))
+        (fixed-fault nil value
+                     #+sbcl `(handler-case (sb-ext:with-timeout 1 ,form)
+                               (sb-ext:timeout () 'endless))
+                     #-sbcl form
+                     "a choice from two series that others read too")))))
 
 (deftest off-line-output-into-an-exit
     (:suite merging-branches

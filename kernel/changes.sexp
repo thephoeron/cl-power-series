@@ -188,4 +188,11 @@
    ("several-readers-of-a-series" 5 :value :loop)
    ("several-readers-of-a-series" 6 :value :loop)
    ("several-readers-of-a-series" 7 :value :loop)
-   ("several-readers-of-a-series" 8 :value :loop))))
+   ("several-readers-of-a-series" 8 :value :loop)))
+
+ ("a choice from two series that others read too"
+  :results
+  (("split-parts-with-whole" 1 :loop)
+   ("endless-choice-between-readers" 1 :value :loop)
+   ("endless-choice-between-readers" 2 :value :loop)
+   ("endless-choice-between-readers" 3 :value :loop))))
