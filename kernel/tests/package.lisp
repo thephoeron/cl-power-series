@@ -10,11 +10,13 @@
 (defpackage #:series-kernel/test-support
   (:documentation "How the kernel's tests run a form.")
   (:use #:common-lisp)
+  (:import-from #:cl-falsify #:expect-equal)
   (:export #:*tested-package* #:tested-symbol #:use-series-syntax
            #:test-file #:*observer*
            #:both-ways #:both-ways-after #:optimized #:unoptimized
            #:error-number #:error-number-when-optimized
-           #:with-warning-number #:with-violation-number #:with-implicit-mapping))
+           #:with-warning-number #:with-violation-number #:with-implicit-mapping
+           #:*situations* #:in-situation #:does-not-apply #:known-fault #:delete-test-file))
 
 (defpackage #:series-kernel/tests
   (:documentation "The tests of the kernel.")

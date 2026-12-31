@@ -38,6 +38,11 @@
                                (uiop:temporary-directory)))
   "The scratch file of the tests.  Without earmuffs, because the original's tests name it so.")
 
+(defun delete-test-file ()
+  "Delete the scratch file if it's there.  SERIES doesn't write over a file."
+  (when (probe-file test-file)
+    (delete-file test-file)))
+
 (defvar *observer* nil
   "NIL, or a function that is called after each optimized run with the form, the
 list of its values, and the loop that SERIES made.  The comparison with the
@@ -120,3 +125,37 @@ It runs on a copy, because SERIES may change a form in place."
   "The value of FORM when ordinary functions map over series."
   (let ((*suppress-series-warnings* nil))
     (values-of form :compiled t :implicit-map t)))
+
+;;; The situations that each exported name is tried in.  A test of a name says for each of
+;;; them what the name does there, or why the situation doesn't apply.
+
+(defparameter *situations*
+  '((:no-element "every series is empty, or the operator gives none")
+    (:one-element "there is one element")
+    (:lengths "several series have different lengths")
+    (:early-end "something ends the series before its last element")
+    (:declared-type "a type is declared for the elements")
+    (:off-line "an input or an output is off-line, so elements don't pass in step"))
+  "The situations, and what each means.")
+
+(defun in-situation (situation value form)
+  "Expect VALUE from FORM both optimized and unoptimized, and name SITUATION in the report."
+  (assert (assoc situation *situations*))
+  (expect-equal (list situation value) (list situation (both-ways form))))
+
+(defun known-fault (situation value form fault &key (lisps '(:common-lisp)))
+  "Expect that FORM fails to give VALUE, the right one, at least one way.
+FAULT is the name of the reason in kernel/FAULTS.md.  When the fault is gone this fails,
+and IN-SITUATION takes its place.  LISPS are the features of the Lisps that show it."
+  (assert (and (assoc situation *situations*) (stringp fault)))
+  (flet ((right-p (runner)
+           (handler-case (equal value (funcall runner form))
+             (error () nil))))
+    (when (intersection lisps *features*)
+      (expect-equal (list situation fault 'wrong)
+                    (list situation fault
+                          (if (and (right-p 'unoptimized) (right-p 'optimized)) 'right 'wrong))))))
+
+(defun does-not-apply (situation reason)
+  "Say that SITUATION isn't possible for the name under test, for REASON."
+  (assert (and (assoc situation *situations*) (stringp reason))))

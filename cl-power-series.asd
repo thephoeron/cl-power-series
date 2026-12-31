@@ -116,6 +116,16 @@
                (:file "bug-reports")
                (:file "implicit-mapping")
                (:file "port")
+               (:module "situations"
+                :serial t
+                :components ((:file "names")
+                             (:file "collectors")
+                             (:file "scanners")
+                             (:file "transducers")
+                             (:file "mapping")
+                             (:file "alteration")
+                             (:file "generators")
+                             (:file "literals")))
                (:static-file "original-tests.sexp"))
   :perform (asdf:test-op (operation system)
              (declare (ignore operation system))
