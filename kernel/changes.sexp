@@ -96,4 +96,31 @@
   :changed
   (("graph/types" "deserialize-type"))
   :results
-  (("combined-series-types" 7 :value :loop))))
+  (("combined-series-types" 7 :value :loop)))
+
+ ("readers of files and streams with a declared type"
+  :changed
+  (("library/scanners" "scan-file")
+   ("library/scanners" "scan-stream"))
+  :results
+  (("file-round-trip" 1 :loop)
+   ("file-round-trip-with-functions" 1 :loop)
+   ("gatherer-of-file" 1 :loop)
+   ("gathering-file" 1 :loop)
+   ("fgathering-file" 1 :loop)
+   ("collect-file-situations" 1 :loop)
+   ("collect-file-situations" 2 :loop)
+   ("collect-file-situations" 3 :loop)
+   ("collect-file-situations" 4 :loop)
+   ("collect-file-situations" 5 :loop)
+   ("scan-file-situations" 1 :loop)
+   ("scan-file-situations" 2 :loop)
+   ("scan-file-situations" 3 :loop)
+   ("scan-file-situations" 4 :value :loop)
+   ("scan-file-situations" 5 :loop)
+   ("scan-stream-situations" 1 :loop)
+   ("scan-stream-situations" 2 :loop)
+   ("scan-stream-situations" 3 :loop)
+   ("scan-stream-situations" 4 :value :loop)
+   ("scan-stream-situations" 5 :loop)
+   ("physical-fragments-with-wrappers" 2 :loop))))

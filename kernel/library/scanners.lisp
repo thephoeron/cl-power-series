@@ -636,11 +636,13 @@ correctly closed, even if an abort occurs. "
   (apply-literal-frag
     (cl:let ((file (new-var 'file)))
       `((((reader)) ((items t))
-	 ((items t) (done t (list nil)))
+	 ;; The mark for the end isn't of the type declared for the items.
+	 ((items t) (item t) (done t (list nil)))
 	 ()
          ()
-         ((if (eq (setq items (cl:funcall reader ,file nil done)) done)
-              (go end)))
+         ((setq item (cl:funcall reader ,file nil done))
+          (if (eq item done) (go end))
+          (setq items item))
 	 ()
          ((#'(lambda (code)
               (list 'with-open-file
@@ -678,11 +680,13 @@ SCAN-FILE, except we read from an existing stream."
  :optimizer
   (apply-literal-frag
    `((((reader)) ((items t))
-      ((items t) (done t (list nil)))
+      ;; The mark for the end isn't of the type declared for the items.
+      ((items t) (item t) (done t (list nil)))
       ()
       ()
-      ((if (eq (setq items (cl:funcall reader ,name nil done)) done)
-           (go end)))
+      ((setq item (cl:funcall reader ,name nil done))
+       (if (eq item done) (go end))
+       (setq items item))
       ()
       ()
       :mutable ; stream can change - OK if scan-private stream

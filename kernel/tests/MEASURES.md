@@ -86,7 +86,7 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `result-of` | `result-of-situations` | yes | yes | n/a | fault | yes | yes |
 | `scan` | `scan-situations` | yes | yes | n/a | yes | yes | yes |
 | `scan-alist` | `scan-alist-situations` | yes | yes | n/a | yes | yes | yes |
-| `scan-file` | `scan-file-situations` | yes | yes | n/a | yes | fault | yes |
+| `scan-file` | `scan-file-situations` | yes | yes | n/a | yes | yes | yes |
 | `scan-fn` | `scan-fn-situations` | yes | yes | n/a | yes | yes | yes |
 | `scan-fn-inclusive` | `scan-fn-inclusive-situations` | n/a | yes | n/a | yes | yes | yes |
 | `scan-hash` | `scan-hash-situations` | yes | yes | n/a | yes | yes | yes |
@@ -95,7 +95,7 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `scan-multiple` | `scan-multiple-situations` | yes | yes | yes | yes | yes | yes |
 | `scan-plist` | `scan-plist-situations` | yes | yes | n/a | yes | yes | yes |
 | `scan-range` | `scan-range-situations` | yes | yes | n/a | yes | yes | yes |
-| `scan-stream` | `scan-stream-situations` | yes | yes | n/a | yes | fault | yes |
+| `scan-stream` | `scan-stream-situations` | yes | yes | n/a | yes | yes | yes |
 | `scan-sublists` | `scan-sublists-situations` | yes | yes | n/a | yes | yes | yes |
 | `scan-symbols` | `scan-symbols-situations` | yes | yes | n/a | yes | yes | yes |
 | `series` | `series-situations` | n/a | yes | yes | yes | yes | yes |

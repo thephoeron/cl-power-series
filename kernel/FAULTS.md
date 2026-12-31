@@ -92,9 +92,11 @@ read as `(and series integer)`, and 0 isn't of that type. ECL is the exception.
 ### readers of files and streams with a declared type
 
 A series from `scan-file` or `scan-stream` that is declared `(series integer)` is a type
-error in SBCL, CMUCL and ECL, since the variable for the element starts as `nil`.
+error in SBCL, CMUCL and ECL. The variable for the element also gets the mark for the end of
+the file, which isn't an integer.
 
-*A fix* declares the variable `(or null integer)`.
+*Fixed*: what is read goes to a variable without a type first. All loops that read files and
+streams have this one variable more.
 
 ### gatherers of collectors that end early
 
