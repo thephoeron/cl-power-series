@@ -126,6 +126,12 @@ It runs on a copy, because SERIES may change a form in place."
   (let ((*suppress-series-warnings* nil))
     (values-of form :compiled t :implicit-map t)))
 
+(defun error-number-with-implicit-mapping (form)
+  "The number of the error that SERIES signals for FORM when ordinary functions map over series."
+  (let ((*testing-errors* t))
+    (catch :testing-errors
+      (with-implicit-mapping form))))
+
 ;;; The situations that each exported name is tried in.  A test of a name says for each of
 ;;; them what the name does there, or why the situation doesn't apply.
 
@@ -145,16 +151,17 @@ It runs on a copy, because SERIES may change a form in place."
 
 (defun known-fault (situation value form fault &key (lisps '(:common-lisp)))
   "Expect that FORM fails to give VALUE, the right one, at least one way.
-FAULT is the name of the reason in kernel/FAULTS.md.  When the fault is gone this fails,
-and IN-SITUATION takes its place.  LISPS are the features of the Lisps that show it."
-  (assert (and (assoc situation *situations*) (stringp fault)))
-  (flet ((right-p (runner)
-           (handler-case (equal value (funcall runner form))
-             (error () nil))))
-    (when (intersection lisps *features*)
+SITUATION is as for IN-SITUATION, or NIL.  FAULT is the name of the reason in kernel/FAULTS.md.
+When the fault is gone this fails, and IN-SITUATION or EXPECT-EQUAL takes its place.
+LISPS are the features of the Lisps that show it."
+  (assert (and (or (null situation) (assoc situation *situations*)) (stringp fault)))
+  (when (intersection lisps *features*)
+    (let ((ways (mapcar #'(lambda (runner)
+                            (handler-case (equal value (funcall runner form))
+                              (error () nil)))
+                        '(unoptimized optimized))))
       (expect-equal (list situation fault 'wrong)
-                    (list situation fault
-                          (if (and (right-p 'unoptimized) (right-p 'optimized)) 'right 'wrong))))))
+                    (list situation fault (if (every #'identity ways) 'right 'wrong))))))
 
 (defun does-not-apply (situation reason)
   "Say that SITUATION isn't possible for the name under test, for REASON."

@@ -11,11 +11,12 @@
   (:documentation "How the kernel's tests run a form.")
   (:use #:common-lisp)
   (:import-from #:cl-falsify #:expect-equal)
-  (:export #:*tested-package* #:tested-symbol #:use-series-syntax
+  (:export #:*tested-package* #:tested-symbol #:*series-readtable* #:use-series-syntax
            #:test-file #:*observer*
            #:both-ways #:both-ways-after #:optimized #:unoptimized
            #:error-number #:error-number-when-optimized
            #:with-warning-number #:with-violation-number #:with-implicit-mapping
+           #:error-number-with-implicit-mapping
            #:*situations* #:in-situation #:does-not-apply #:known-fault #:delete-test-file))
 
 (defpackage #:series-kernel/tests
@@ -27,7 +28,7 @@
 (defpackage #:series-kernel/internal-tests
   (:documentation "The tests of the kernel's internal functions.")
   (:use #:common-lisp #:series-kernel/test-support)
-  (:import-from #:cl-falsify #:defsuite #:deftest #:expect-values)
+  (:import-from #:cl-falsify #:defsuite #:deftest #:expect-equal #:expect-values #:skip-trial)
   (:import-from #:series-kernel/tests #:kernel))
 
 (in-package #:series-kernel/test-support)
@@ -53,7 +54,24 @@
                   #:*last-series-loop* #:*last-series-error* #:*suppress-series-warnings*
                   #:iterative-copy-tree))
       (internals '(#:end #:make-frag #:nsubst-inline #:active-terminator-p #:vars-of
-                   #:make-general-setq #:clean-code1 #:make-test)))
+                   #:make-general-setq #:clean-code1 #:make-test
+                   ;; The names from here on are those that branches/ calls.
+                   #:*env* #:*fn* #:*graph* #:*in-series-expr* #:*not-straight-line-code*
+                   #:*renames* #:*user-names* #:*limit* #:*type*
+                   #:*optimize-series-expressions* #:*testing-errors*
+                   #:make-sym #:+arg #:+ret #:+dflow #:alterable #:args #:aux #:body #:code
+                   #:epilog #:free-out #:off-line-exit #:off-line-spot #:prolog #:makeprolog
+                   #:*fragl-1 #:2mapcan #:3mapcan #:annotate #:apply-literal-frag #:atom-or-car
+                   #:aux-ordering #:bind-if #:bind-if* #:clean-tagbody #:codify
+                   #:compiler-let-template #:compute-binds-and-decls #:decode-seq-type
+                   #:defs-1 #:delete1a #:deserialize-type #:detangle2 #:do-substitution
+                   #:find-alter-form #:find-alter-forms #:funcase #:name #:generator0 #:init-elem
+                   #:install #:lift-out-vars #:lister-p #:m-&-r2 #:make-nullable
+                   #:make-read-arg-completely #:merge-frags #:my-multi-setq #:nmerge #:noverlap
+                   #:bag #:ordered-set #:null-or #:nullable-p #:off-line-merge #:on-line-merge
+                   #:produces-optimizable-series #:rrs #:truefy-type
+                   #:undefine-optimizable-series-fn #:variable-p #:worsen-purity #:wrap-code
+                   #:wrs)))
   (take-names '#:series-kernel/test-support switches)
   (dolist (package '(#:series-kernel/tests #:series-kernel/internal-tests))
     (funcall (tested-symbol '#:install) :pkg package :macro nil)
