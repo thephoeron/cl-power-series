@@ -97,8 +97,6 @@
 
 (deft                 flet (f)    (e))
 
-(deft         compiler-let (q)    (e))
-
 (deft             macrolet (q)    (e))
 
 (deft               labels (f)    (e))

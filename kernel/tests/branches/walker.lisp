@@ -53,7 +53,7 @@
      :tags (compiler-let-template))
   #+clasp (skip-trial "Clasp has no COMPILER-LET.")
   (expect-equal '(1 2) (both-ways '(compiler-let ((*unused* 1)) (let ((x #Z(1 2))) (collect x)))))
-  (known-fault nil '(3 4)
+  (fixed-fault nil '(3 4)
                '(let ((x #Z(1 2))) (list (collect-sum x) (compiler-let ((*unused* 1)) 4)))
                "COMPILER-LET inside a series expression"))
 

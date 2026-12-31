@@ -8,7 +8,7 @@
 ;;;;
 ;;;;   :changed  the definitions of the original that differ, as lists of the file and the name;
 ;;;;   :added    the definitions that the original doesn't have, in the same way;
-;;;;   :removed  the definitions of the original that are gone, with the file they would be in;
+;;;;   :removed  the definitions of the original that are gone, in the same way;
 ;;;;   :results  the forms in the tests that give something else than in the original, as lists
 ;;;;             of the test, the number of the form among those that it runs with optimization,
 ;;;;             and what differs: :value, :loop or :report.
@@ -20,4 +20,10 @@
   :changed
   (("utilities/binding" "bind-if*"))
   :results
-  (("bind-if-forms" 1 :value))))
+  (("bind-if-forms" 1 :value)))
+
+ ("COMPILER-LET inside a series expression"
+  :removed
+  (("s-code.lisp" "compiler-let"))
+  :results
+  (("compiler-let-in-an-expression" 2 :value :loop))))

@@ -122,7 +122,7 @@ same form with only required parameters works.
 `compiler-let` inside a series expression stops with a type error. Around one, it works.
 The kernel has a function that walks it, and a later table entry takes its place.
 
-*A fix* takes that entry out.
+*Fixed*: that entry is gone.
 
 ### MULTIPLE-VALUE-BIND of a series to no variable
 
