@@ -10,10 +10,10 @@ one pull request and one version. It starts as a draft only after Colin approves
 it, and no second pull request is open in this repository meanwhile. The novelty
 survey is done; see [SURVEY.md](SURVEY.md).
 
-**Status: a plan, with no code yet.** M1 to M14 revise the plan approved with the
+**Status: M1 is built, and the rest is a plan.** M1 to M14 revise the plan approved with the
 pitch. M15 to M28 are new, and replace its list of later releases. The changes to
 what was approved are under [Choices](#choices). Colin settled them all on 2026-12-31
-and approved M1, which is under way.
+and approved M1. Every later milestone waits for Colin's approval.
 
 - [The releases](#the-releases)
 - [What was wrong or missing](#what-was-wrong-or-missing)
@@ -373,7 +373,9 @@ called ready:
 
 ## The speed gate
 
-Checked in SBCL at each step from M4 to M9, on medians of repeated runs:
+Checked in SBCL at each step from M4 to M9 with `tests/tools/compare.lisp`, on the least
+times of runs in turns. M1 found that medians can't be used: with the same code, whole
+images differed by up to 40% on a shared machine.
 
 - **Fused loops:** the same as the original's, apart from the names of gensyms.
   A loop may differ only for a stated reason, and then it may be at most 5%
@@ -511,7 +513,7 @@ their own before M3.
 
 ## M4. Style and docstrings (0.0.4)
 
-*Done when* the tests run on Clasp, or the reason that they can't is known, and no
+*Done when* the tests run on Clasp and ABCL, or the reason that they can't is known, and no
 definition lacks a docstring.
 
 ### F4.1 One consistent style
@@ -524,11 +526,15 @@ definition lacks a docstring.
 
 - Write one for every definition, and check the existing ones against the code.
 
-### F4.3 `compiler-let`
+### F4.3 Clasp and ABCL, where the tests don't load
 
-- Replace it with portable code, since the ANSI standard dropped it. The original's
-  test 491 calls it, so the compatibility package keeps a macro of that name.
-- Run the tests on Clasp, where its absence stops the original.
+- Replace `compiler-let` with portable code, since the ANSI standard dropped it. The
+  original's test 491 calls it, so the compatibility package keeps a macro of that name.
+  Clasp doesn't have it, which stops the original there.
+- Rewrite the calls in `destarrify-1` that ABCL's compiler gets wrong. After a call of
+  the function itself inside `multiple-value-call`, compiled code passes the values of
+  that call twice when another argument follows.
+- Run the tests on both.
 
 ## M5. The graph in CLOS (0.0.5)
 
@@ -1048,7 +1054,7 @@ says so in ECL 21.2.1, CLISP 2.49.93+, CCL 1.13 and ABCL 1.9.2.
 
 | Question | Lisps | Result |
 |---|---|---|
-| Does the original pass its own suite outside SBCL? | SBCL, ECL, CLISP | Yes, all 567 tests. On CCL the run didn't finish in 110 seconds. On ABCL the test file stopped on a name clash while loading. I didn't look for either cause: that is M1's |
+| Does the original pass its own suite outside SBCL? | SBCL, ECL, CLISP | Yes, all 567 tests. M1 has since found the same on CCL and CMUCL. On ABCL and Clasp the tests don't load, and F4.3 has the reasons |
 | Can cl-falsify hold the original tests? | SBCL | Yes. A script wrapped all 567, with their forms and values unchanged, and all passed on the original in 14 seconds |
 | What do the original tests leave out? | SBCL | 12 of 84 exported names, 3 of 51 numbered messages, and 336 of 2040 branch outcomes, as in the pitch |
 | Can a class be both a power series and a series object that is a structure? | SBCL, ECL, CLISP, CCL, ABCL | No, an error on all five. Between two standard classes it works on all five |
@@ -1064,7 +1070,7 @@ says so in ECL 21.2.1, CLISP 2.49.93+, CCL 1.13 and ABCL 1.9.2.
 - **The pitch's changed copy of SERIES** wasn't available here, so its results (the same loops, the
   speed) are taken from the pitch. Mutual feedback was tried on the original SERIES, not through a
   `feedback` operator in the compiler.
-- **Clasp and CMUCL** weren't run for this plan, and LispWorks neither.
+- **LispWorks** wasn't run for this plan or for M1.
 - **The port in the trial** was made by a script that evaluates each original form. The port
   itself is written out and compiled, which can bring up differences that the trial didn't.
 - **A name counts as tested** when a test's form contains it. That says nothing about how well.

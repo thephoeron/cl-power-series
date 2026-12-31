@@ -12,7 +12,9 @@
 ;;;;    the same, once generated names are numbered in order.  Printed forms are
 ;;;;    among the values.  The names of the package under test count as equal.
 ;;;; 2. Times and allocation are measured in both, in turns, and the ratios of
-;;;;    the medians are printed beside the limits of the speed gate.
+;;;;    the least times are printed beside the limits of the speed gate.  The
+;;;;    least, because a whole image can be 40% slower than the next one with
+;;;;    the same code, on a machine that has other work.
 ;;;;
 ;;;; It prints COMPARISON-PASSED and exits with 0 when the first part finds no
 ;;;; difference, and with 1 otherwise.  The second part never decides, because
@@ -128,23 +130,22 @@ test in a package that both sides have."
         (eval '(lambda () (collect-length (subseries (catenate (scan-range :below 50000) (scan-range)) 10 90000)))))"))
   "What is timed: its name, how often in a round, and the text of a function that does it.")
 
-(defun median (numbers)
-  "The median of NUMBERS."
-  (let ((sorted (sort (copy-list numbers) #'<)))
-    (nth (floor (length sorted) 2) sorted)))
+(defun least (numbers)
+  "The least of NUMBERS."
+  (reduce #'min numbers))
 
 (defun measured (function times)
-  "The median time in milliseconds of TIMES calls of FUNCTION, and the bytes that one allocates."
+  "The least time in milliseconds of TIMES calls of FUNCTION, and the bytes that one allocates."
   (sb-ext:gc :full t)
   (funcall function)
   (let ((bytes (sb-ext:get-bytes-consed)))
     (funcall function)
     (setf bytes (- (sb-ext:get-bytes-consed) bytes))
-    (list (median (loop repeat times
-                        collect (let ((start (get-internal-real-time)))
-                                  (funcall function)
-                                  (/ (- (get-internal-real-time) start)
-                                     (/ internal-time-units-per-second 1000)))))
+    (list (least (loop repeat times
+                       collect (let ((start (get-internal-real-time)))
+                                 (funcall function)
+                                 (/ (- (get-internal-real-time) start)
+                                    (/ internal-time-units-per-second 1000)))))
           bytes)))
 
 (defun read-in-tests (text)
@@ -250,23 +251,25 @@ macro expansion and the compilation of the forms in the tests of the function li
         (and (= (length classic) (length kernel)) (null differences) (zerop failures) (plusp runs))))))
 
 (defun compare-measures (rounds)
-  "Measure both sides ROUNDS times in turns, and print the medians."
+  "Measure both sides ROUNDS times in turns, and print the least times."
   (let ((results (list '() '()))
         (sides '("classic" "kernel")))
-    (loop repeat rounds
-          do (loop for side in sides for place on results
-                   for file = (result-file side "measure")
-                   do (finish (side-program side "measure" file) side)
-                      (push (with-standard-io-syntax (uiop:read-file-form file)) (car place))
-                      (delete-file file)))
-    (format t "~&~%Medians of ~d rounds in turns; ratios are kernel to classic. The gate: time 1.05 for
+    (loop for round below rounds
+          ;; Each side goes first in every other round.
+          do (dolist (position (if (evenp round) '(0 1) '(1 0)))
+               (let* ((side (nth position sides))
+                      (file (result-file side "measure")))
+                 (finish (side-program side "measure" file) side)
+                 (push (with-standard-io-syntax (uiop:read-file-form file)) (nth position results))
+                 (delete-file file))))
+    (format t "~&~%Least times of ~d rounds in turns; ratios are kernel to classic. The gate: time 1.05 for
 fused loops, 1.25 unfused, 3 for expansion and 1.10 for compilation.~2%~36a~{~14@a~}~%"
             rounds "" '("classic, ms" "kernel, ms" "time" "allocation"))
     (loop for entry in (first (first results)) for position from 0
           do (destructuring-bind (classic kernel)
                  (loop for side in results
-                       collect (list (median (mapcar (lambda (round) (second (nth position round))) side))
-                                     (median (mapcar (lambda (round) (third (nth position round))) side))))
+                       collect (list (least (mapcar (lambda (round) (second (nth position round))) side))
+                                     (least (mapcar (lambda (round) (third (nth position round))) side))))
                (format t "~36a~14,2f~14,2f~14,2f~14@a~%" (first entry) (first classic) (first kernel)
                        (/ (first kernel) (max 1d-3 (first classic)))
                        (cond ((plusp (second classic))
@@ -285,7 +288,7 @@ fused loops, 1.25 unfused, 3 for expansion and 1.10 for compilation.~2%~36a~{~14
                  (write-measures file))))
           (t
            (let ((same (compare-traces))
-                 (rounds (parse-integer (or (uiop:getenvp "ROUNDS") "3"))))
+                 (rounds (parse-integer (or (uiop:getenvp "ROUNDS") "6"))))
              (when (plusp rounds)
                (compare-measures rounds))
              (format t "~&COMPARISON-~:[FAILED~;PASSED~]~%" same)
