@@ -127,6 +127,7 @@
                              (:file "generators")
                              (:file "literals")))
                (:file "messages")
+               (:file "boundaries")
                (:module "branches"
                 :serial t
                 :components ((:file "utilities")

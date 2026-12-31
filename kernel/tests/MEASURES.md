@@ -3,12 +3,12 @@
 `tests/tools/measures.lisp` writes this file, and CI checks that it's up to date. The
 measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-comprehensive).
 
-- 730 tests
+- 746 tests
 - 84 exported names, `#Z` and `#M`, each with a test
 - 6 situations, in which each operator has a test or a reason
 - 51 numbered messages, each caused by a test
 - 2024 of 2040 branch outcomes reached in SBCL, and a reason for each of the other 16
-- 19 faults of the original that tests show, in [FAULTS.md](../FAULTS.md)
+- 20 faults of the original that tests show, in [FAULTS.md](../FAULTS.md)
 
 ## Names and situations
 

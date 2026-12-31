@@ -124,6 +124,13 @@ The kernel has a function that walks it, and a later table entry takes its place
 
 *A fix* takes that entry out.
 
+### MULTIPLE-VALUE-BIND of a series to no variable
+
+`(multiple-value-bind () #Z(3 4) (collect #Z(1 2)))` stops with the error for a malformed
+binding when it's optimized. Unoptimized, it works, and so does any value but a series.
+
+*A fix* lets `normalize-pair` take an empty list of variables.
+
 ### optimizable functions whose last form is a variable
 
 `defun` with `optimizable-series-function` fails when the last form is only the name of an

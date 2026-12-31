@@ -67,8 +67,8 @@
                    #:defs-1 #:delete1a #:deserialize-type #:detangle2 #:do-substitution
                    #:find-alter-form #:find-alter-forms #:funcase #:name #:generator0 #:init-elem
                    #:install #:lift-out-vars #:lister-p #:m-&-r2 #:make-nullable
-                   #:make-read-arg-completely #:merge-frags #:my-multi-setq #:nmerge #:noverlap
-                   #:bag #:ordered-set #:null-or #:nullable-p #:off-line-merge #:on-line-merge
+                   #:make-read-arg-completely #:merge-frags #:my-lambda-macro #:my-multi-setq #:nmerge
+                   #:noverlap #:bag #:ordered-set #:null-or #:nullable-p #:off-line-merge #:on-line-merge
                    #:produces-optimizable-series #:rrs #:truefy-type
                    #:undefine-optimizable-series-fn #:variable-p #:worsen-purity #:wrap-code
                    #:wrs)))
