@@ -128,7 +128,8 @@
           ((simple-array * (3)) simple-array 3 t) ((simple-array t (2 3)) simple-array 6 t)
           (array array nil t) ((array) array nil nil) ((array t) array nil t)
           ((array integer (3)) array 3 integer) ((array t *) array nil t) ((array * (*)) array nil t)
-          ((array * (2 *)) array nil t))))
+          ((array * (2 *)) array nil t)))
+  (expect-equal (if (classic-p) 0 nil) (nth-value 1 (decode-seq-type ''(array t 2)))))
 
 (deftest forms-that-give-lists
     (:suite utilities-branches

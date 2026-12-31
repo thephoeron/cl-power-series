@@ -53,7 +53,7 @@
   (dolist (type '(simple-vector (simple-vector) (simple-vector *)))
     (fixed-fault nil '(1 0 1) `(coerce (collect ',type #Z(1 0 1)) 'list)
                  "COLLECT with the type SIMPLE-VECTOR" :lisps '(:sbcl :cmu :ccl :ecl)))
-  (known-fault nil '(1 0 1) '(coerce (collect '(array t 1) #Z(1 0 1)) 'list)
+  (fixed-fault nil '(1 0 1) '(coerce (collect '(array t 1) #Z(1 0 1)) 'list)
                "COLLECT with an array type of rank 1")
   ;; The expression (VECTOR T 3) reads like a type, and it's a vector.  CMUCL goes by the first.
   #-cmu
@@ -66,7 +66,11 @@
                "a sequence type that a call of LIST computes")
   (fixed-fault nil '(1 2) '(let* ((list 'vector) (v (collect list #Z(1 2))))
                             (and (vectorp v) (coerce v 'list)))
-               "a sequence type that a call of LIST computes"))
+               "a sequence type that a call of LIST computes")
+  (fixed-fault nil '(1 0 1) '(coerce (collect '(simple-array t 1) #Z(1 0 1)) 'list)
+               "COLLECT with an array type of rank 1")
+  (fixed-fault nil '(1 0 1) '(collect (scan '(array t 1) (vector 1 0 1)))
+               "COLLECT with an array type of rank 1"))
 
 ;;; library/special-forms
 

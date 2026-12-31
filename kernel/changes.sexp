@@ -59,4 +59,12 @@
   :results
   (("collect-types-with-faults" 2 :value :loop)
    ("collect-types-with-faults" 3 :value :loop)
-   ("collect-types-with-faults" 4 :value :loop))))
+   ("collect-types-with-faults" 4 :value :loop)))
+
+ ("COLLECT with an array type of rank 1"
+  :changed
+  (("utilities/forms" "compute-total-size"))
+  :results
+  (("collect-types-with-faults" 5 :value :loop)
+   ("collect-types-with-faults" 10 :value :loop)
+   ("collect-types-with-faults" 11 :value :loop))))

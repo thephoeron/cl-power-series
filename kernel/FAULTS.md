@@ -160,7 +160,9 @@ With a length, as in `(simple-vector 3)`, it works both ways.
 `(collect '(array t 1) ...)` takes the rank 1 for the length 0, and stops at the first
 element.
 
-*A fix* takes a number there for the rank.
+`(scan '(array t 1) ...)` gives no element for the same reason, optimized or not.
+
+*Fixed*: a number there is the rank, so the length isn't known.
 
 ### unoptimized ENCAPSULATED of a scanner without elements
 

@@ -171,8 +171,8 @@
 		 (return-from compute-total-size nil)
 	       (setq n (* n d))))
 	   n))
-	((eq dims '*) nil)
-	(t 0)))
+	;; A star, or the number of the dimensions.
+	(t nil)))
 
 ;;; DECODE-SEQ-TYPE
 ;;;
