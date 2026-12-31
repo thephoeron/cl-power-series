@@ -17,7 +17,7 @@
            #:error-number #:error-number-when-optimized
            #:with-warning-number #:with-violation-number #:with-implicit-mapping
            #:error-number-with-implicit-mapping
-           #:*situations* #:in-situation #:does-not-apply #:known-fault #:fixed-fault
+           #:*situations* #:in-situation #:does-not-apply #:known-fault #:fixed-fault #:classic-p
            #:delete-test-file))
 
 (defpackage #:series-kernel/tests

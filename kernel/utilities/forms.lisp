@@ -322,8 +322,8 @@
 	adjoin union nunion set-exclusive-or nset-exclusive-or
 	get-properties ldiff) expr)
       (quote (when (listp (cadr expr)) expr))
-      (collect (when (or (not (cadddr expr))
-			 (case (decode-seq-type (caddr expr))
+      (collect (when (or (null (cddr expr))
+			 (case (decode-seq-type (cadr expr))
 			   ((list bag set ordered-set) t)
 			   (t nil)))
 		 expr))

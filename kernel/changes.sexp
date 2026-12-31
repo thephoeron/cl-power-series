@@ -36,4 +36,10 @@
    ("lambda-form-with-a-wrong-number-of-arguments" 2 :loop)
    ("call-of-a-lambda-expression" 2 :value :loop)
    ("call-of-a-lambda-expression" 3 :value :loop)
-   ("call-of-a-lambda-expression" 4 :loop))))
+   ("call-of-a-lambda-expression" 4 :loop)))
+
+ ("SCAN of what COLLECT gives"
+  :changed
+  (("utilities/forms" "lister-p"))
+  :results
+  (("forms-that-give-lists" 1 :value :loop))))

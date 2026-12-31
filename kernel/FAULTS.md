@@ -35,7 +35,7 @@ gives right results where they were wrong, and changes the loops of such express
 and hands it on unchanged. `(collect 'vector (scan (collect 'vector #Z(1 2))))` stops with a
 type error for the same reason.
 
-*A fix* reads the type from the right place. Expressions that collect a list keep the
+*Fixed*: it reads the type from the right place. Expressions that collect a list keep the
 shortcut, and the others copy.
 
 ### a sequence type that a call of LIST computes

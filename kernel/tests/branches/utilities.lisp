@@ -134,13 +134,13 @@
     (:suite utilities-branches
      :claim "LISTER-P finds the forms that surely give a list"
      :tags (lister-p))
-  (expect-equal '(t t nil t nil t nil t nil t nil nil nil nil)
+  (expect-equal '(t t nil t nil t nil t nil t t nil nil nil)
                 (mapcar #'(lambda (form) (not (null (lister-p form))))
                         '((list 1) '(1) '5 (list* 1 '()) (list* 1) (list* '(1 2))
                           (copy-seq x) (copy-seq (list 1)) (vector 1)
-                          (collect x) (collect a 'vector b) (unknown x) x 5)))
-  (expect-equal t (not (null (lister-p '(collect a 'list b)))))
-  (known-fault nil '(1 2) '(collect (scan (collect 'vector #Z(1 2)))) "SCAN of what COLLECT gives"))
+                          (collect x) (collect 'set x) (unknown x) x 5)))
+  (expect-equal (classic-p) (not (null (lister-p '(collect 'vector x)))))
+  (fixed-fault nil '(1 2) '(collect (scan (collect 'vector #Z(1 2)))) "SCAN of what COLLECT gives"))
 
 (deftest keyword-is-no-variable
     (:suite utilities-branches
