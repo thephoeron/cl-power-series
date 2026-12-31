@@ -10,7 +10,7 @@ one pull request and one version. It starts as a draft only after Colin approves
 it, and no second pull request is open in this repository meanwhile. The novelty
 survey is done; see [SURVEY.md](SURVEY.md).
 
-**Status: M1 is released as 0.0.1, M2 is built as 0.0.2, and the rest is a plan.** M1 to M14
+**Status: M1 and M2 are released as 0.0.1 and 0.0.2, M3 is under way, and the rest is a plan.** M1 to M14
 revise the plan approved with the pitch. M15 to M28 are new, and replace its list of later
 releases. The changes to what was approved are under [Choices](#choices). Colin settled
 them all on 2026-12-31 and approved M1, then had the split into modules moved forward from
