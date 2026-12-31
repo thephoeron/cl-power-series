@@ -533,7 +533,8 @@ definition lacks a docstring.
   Clasp doesn't have it, which stops the original there.
 - Rewrite the calls in `destarrify-1` that ABCL's compiler gets wrong. After a call of
   the function itself inside `multiple-value-call`, compiled code passes the values of
-  that call twice when another argument follows.
+  that call twice when another argument follows. With that function interpreted, all 569
+  tests pass in ABCL 1.9.2.
 - Run the tests on both.
 
 ## M5. The graph in CLOS (0.0.5)

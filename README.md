@@ -80,8 +80,9 @@ LispWorks and Allegro CL haven't been tried.
 - **On ABCL** its compiler is at fault. Compiled there,
   `(defun f (n) (if (= n 0) (values 1 2) (multiple-value-call #'list (f (- n 1)) nil)))`
   returns `(1 2 1 2)` for `(f 1)` and not `(1 2 nil)`, tried in ABCL 1.9.2. The function
-  `destarrify-1` of SERIES makes such calls. The library itself loads and simple series
-  work there. M4 of the build plan goes round the fault.
+  `destarrify-1` of SERIES makes such calls. The library itself loads, and with
+  that one function interpreted, all 569 tests pass in ABCL 1.9.2. M4 of the build plan
+  goes round the fault.
 - **On Clasp** there is no `compiler-let`, which SERIES uses and the ANSI standard
   dropped. M4 replaces it.
 
