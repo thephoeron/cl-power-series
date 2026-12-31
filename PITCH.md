@@ -1,12 +1,12 @@
 # Pitch: CL-POWER-SERIES (working name) — formal power series that compute their own coefficients, on a modernized SERIES, in portable Common Lisp
 
-Date: 2026-12-31, revised four times the same day · Status: **approved by Colin on 2026-12-31, with every pick below and with the replacement for SERIES moved to a library of its own; pitch only, no code yet; novelty survey done: partly novel (prior art note: FriCAS has lazy power series with a fixed-point operator and p-adic numbers, but inside its own system and language; Weyl and math-utils, Common Lisp libraries in neither Quicklisp nor Ultralisp, have truncated Puiseux-capable series and memoized Laurent series respectively; one Rosetta Code solution already keeps a power series in a SERIES object); no modernized SERIES was found either; its own library, not a fold-in**
+Date: 2026-12-31, revised five times the same day · Status: **approved by Colin on 2026-12-31, with every pick below and with the replacement for SERIES moved to a library of its own; pitch only, no code yet; novelty survey done: partly novel (prior art note: FriCAS has lazy power series with a fixed-point operator and p-adic numbers, but inside its own system and language; Weyl and math-utils, Common Lisp libraries in neither Quicklisp nor Ultralisp, have truncated Puiseux-capable series and memoized Laurent series respectively; one Rosetta Code solution already keeps a power series in a SERIES object); no modernized SERIES was found either; its own library, not a fold-in**
 Author: Claude (generated on request) · Orchestrator: "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
 
 ## In short
 
 - **What:** power series that compute and remember their own coefficients, over any coefficient ring, on a SERIES rewritten in CLOS.
-- **Order:** the new SERIES in 0.1, power series in 0.2, Newton's polygon solver in 0.3. p-adic numbers, time series and the drop-in replacement for SERIES are libraries of their own.
+- **Order:** the new SERIES in 0.1, power series in 0.2, Newton's polygon solver in 0.3. p-adic numbers, time series and CL-MODERN-SERIES, a replacement for SERIES, are libraries of their own.
 - **Why it should work:** in a trial, SERIES with CLOS graph nodes passed its whole test suite and generated the same loops, and recursive definitions fused.
 - **The cost:** 0.1 is the largest version, and there are no power series before 0.2.
 
@@ -20,7 +20,7 @@ After the second version, Colin proposed another way to build it: clean SERIES u
 
 After the third version, Colin asked for time series and p-adic numbers as libraries of their own, built on this one as algebraic data types. Each gets a pitch of its own. So this one now says what it offers them, in part 6, and leaves the rest to them.
 
-On approving it, Colin asked for one more library: the package that takes the place of SERIES. This library can then go into Quicklisp beside the original, and only the replacement has to wait for the original to go. The kernel stays here, in a package of its own.
+On approving it, Colin asked for one more library: the package that can take the place of SERIES. It is CL-MODERN-SERIES, with a pitch of its own. Both that library and this one can go into Quicklisp beside the original. The kernel stays here, in a package of its own.
 
 Earlier documents: the run searched the full text of every earlier pitch and survey and the seven existing libraries' documents for this idea's terms (power series, generating function, formal series, Laurent, Puiseux, Taylor, Padé, automatic differentiation, polynomial, SERIES library, Weyl, Maxima, FriCAS, recurrence). It didn't read them line by line. None pitched, dropped or planned this idea. The nearest pool entries are Chebyshev approximation and rigorous interval arithmetic, both about approximating functions rather than about series as algebraic objects.
 
@@ -107,7 +107,7 @@ Nothing in Quicklisp or Ultralisp offers power series at all, as far as a metada
 - **What stays the same:** the names it exports, the macros that shadow `let`, `let*`, `multiple-value-bind`, `funcall` and `defun`, the readers `#Z` and `#M`, printed forms, and the numbered warnings and errors. `(series integer)` stays a type specifier, so the class has another name.
 - **SERIES's own definers stay** where compatibility needs them. New code adds none.
 
-**What it exports for a replacement to build on.** Existing code that asks for `series` gets the kernel through a separate library, pitched on its own. That library needs three promises, and they are part of this library's interface under SemVer:
+**What it exports for a replacement to build on.** Existing code that asks for `series` can get the kernel through a separate library, CL-MODERN-SERIES. That library needs three promises, and they are part of this library's interface under SemVer:
 
 - `series-kernel` exports every name that SERIES 2.2.11 exports, with the same meaning.
 - New names, such as `feedback`, are listed apart, so that a replacement can leave them out. Otherwise they could collide with names in old code that uses the whole package.
@@ -278,7 +278,7 @@ A separate library for time series is pitched on its own. This is only what the 
 - **The kernel** needs portable CL, ASDF and `closer-mop`. The algebra adds `alexandria` at most. No C sources, no CFFI and no CL-GNRM.
 - **Lisps that go:** Symbolics Genera and the older Lisp machine forms, GCL, MCL, Scieneer CL, CMUCL 18, Allegro 5 and 6.1, and Lisps from before the ANSI standard. The switches that nothing turns on go too (`series-plain`, `cltl2-series`, `old-scan-range`, `extensions` and code marked to be ignored). I didn't check whether Scieneer CL is still maintained.
 - **Lisps that stay:** LispWorks, current Allegro, and the seven in CI: SBCL, CCL, ECL, ABCL, Clasp, CLISP and CMUCL. Only SBCL has to pass.
-- **Clasp:** SERIES imports `compiler-let` from each Lisp it names, and it doesn't name Clasp. Taking that import away in SBCL gives the same kind of failure as the one on Clasp: a call whose head is a list. So this is very likely the cause, and the rewrite replaces `compiler-let`, which the ANSI standard dropped, with something portable. None of this has been run on Clasp.
+- **Clasp:** SERIES imports `compiler-let` from each Lisp it names, and it doesn't name Clasp. Taking that import away in SBCL gives the same kind of failure as the one on Clasp: a call whose head is a list. Run on Clasp 3.0.1-432 since, SERIES stops with exactly that error. So the rewrite replaces `compiler-let`, which the ANSI standard dropped, with something portable. The changed copy hasn't been run there.
 - **ABCL:** generalized-reference leaves out some SERIES declarations there. The first milestone finds out why.
 - **The code walker** is SERIES's own, driven by a table of the special operators. Only `macrolet` relies on a Lisp's own walker, on LispWorks, CMUCL and CLISP. On the others it isn't handled.
 - Padé approximants can use the extended Euclidean algorithm and need no matrices. The null spaces for D-finite closure do, so a small exact solver goes in the repository, with a roadmap line to move it to the EigenLisp standard libraries.
@@ -292,7 +292,7 @@ A separate library for time series is pitched on its own. This is only what the 
 
 - **What is compared:** values, the numbered warnings and errors, the generated loops with gensyms renumbered, printed forms, and memory allocated.
 - **SERIES's own suite** has 567 tests. They cover 88.8% of its expressions and 83.5% of its branches in SBCL, so new tests come first for the 336 branch outcomes that nothing exercises.
-- **Real users of SERIES** are tested in the replacement's own repository.
+- **Real users of SERIES** are tested in the repository of CL-MODERN-SERIES.
 
 **The algebra** is tested in cl-falsify, whose seeded trials suit algebraic laws well:
 
@@ -343,7 +343,7 @@ Beside our figures stand those of SageMath's lazy series, FLINT, PARI/GP and Fri
 | It should use the MOP | Colin | Partly: useful for operators as funcallable objects, not needed elsewhere |
 | It can replace SERIES in place | Colin | Verified in the trial, and moved to its own library |
 | Quicklisp can't hold a second system named `series` beside the original | Colin | Verified in the public copy of Quicklisp's build code: two system files of the same name stop the build with an error. In the dist of 2026-12-26 no system file's name appears in two projects |
-| Moving the replacement out frees this library to enter Quicklisp | Colin | Agreed. The build checks names of system files only, so the earlier design, a system called `cl-power-series/series`, wouldn't have been stopped. But it needed a load order that people had to remember, and a real system named `series` doesn't |
+| Moving the replacement out frees this library to enter Quicklisp | Colin | Agreed. The build checks names of system files only, so the earlier design, a system called `cl-power-series/series`, wouldn't have been stopped. It had no home for its own tests and its own pace, though, and CL-MODERN-SERIES gives it one |
 | A newer fork might be a better start | Claude, earlier in the chat | Corrected: the two forks found have the same code as the Quicklisp release |
 | The code walker relies on each Lisp's own | Claude, earlier in the chat | Corrected: only for `macrolet` |
 | Recursive definitions never fuse | Claude, earlier in the chat | Corrected: with a strict delay they do |
@@ -361,13 +361,13 @@ The implementation plan is in [BUILD-PLAN.md](BUILD-PLAN.md), as milestones, the
 - **0.7, several variables** truncated by total degree; faster composition; transforms for prime fields.
 - **0.8, evaluation** with rigorous tail bounds.
 - **Later:** move the exact solver to the EigenLisp standard libraries.
-- **Beside it:** CL-P-ADIC can start after 0.2, and its polygons need 0.3. The time series library's needs are in its own pitch. The replacement for SERIES can start after 0.1.
+- **Beside it:** CL-P-ADIC can start after 0.2, and its polygons need 0.3. The time series library's needs are in its own pitch. CL-MODERN-SERIES can start after 0.1.
 - **Before 1.0.0:** a full code review of the whole library, then the exported interface is frozen.
 
 ## Questions, all settled with my picks on 2026-12-31
 
 1. **Order.** The kernel as 0.1, power series as 0.2 and the solver as 0.3 (my pick, following your plan), or power series first on a small part of the kernel. The kernel is the largest version here, and no power series can be used before it's done.
-2. **Repository.** One repository, with the kernel as its own system (my pick), or a repository of its own for the kernel. A separate one would suit people who want only SERIES, and could be split off later. Colin added that the replacement for SERIES gets its own.
+2. **Repository.** One repository, with the kernel as its own system (my pick), or a repository of its own for the kernel. A separate one would suit people who want only SERIES, and could be split off later. Colin added that the replacement for SERIES gets its own, now CL-MODERN-SERIES.
 3. **History.** Merge the original's 174 commits into the repository (my pick), or start from the release and credit its authors in a list.
 4. **The MOP.** Only for operators as funcallable objects (my pick), or more widely.
 5. **Scope of 0.2.** One variable, ordinary power series, rational, prime-field and float coefficients (my pick), or Laurent and Puiseux series from the start.
@@ -406,7 +406,7 @@ Full list in [SURVEY.md](SURVEY.md). The closest:
 
 ## Fold-in verdict
 
-Its own library, with SERIES taken in as its kernel. None of the seven existing libraries does algebra. The nearest is cl-falsify, which this library would use for its tests and which has no use for power series in return. CL-CHANGEPOINT shares an example with it and no code. CL-P-ADIC, the time series library and the replacement for SERIES build on it, each in a repository of its own.
+Its own library, with SERIES taken in as its kernel. None of the seven existing libraries does algebra. The nearest is cl-falsify, which this library would use for its tests and which has no use for power series in return. CL-CHANGEPOINT shares an example with it and no code. CL-P-ADIC, the time series library and CL-MODERN-SERIES build on it, each in a repository of its own.
 
 ## Uncertainties
 

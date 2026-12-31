@@ -1,6 +1,6 @@
 # Novelty survey: CL-POWER-SERIES (working name)
 
-Date: 2026-12-31, revised four times the same day · Written with the on-demand pitch, [PITCH.md](PITCH.md)
+Date: 2026-12-31, revised five times the same day · Written with the on-demand pitch, [PITCH.md](PITCH.md)
 Author: Claude (generated on request) · Orchestrator: "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
 
 ## Summary
@@ -67,7 +67,7 @@ Each was downloaded from its dist, checked against the index's MD5, searched for
 
 **A modernized SERIES,** the subject of the second revision: none was found. The two copies on GitHub with a history, rtoy/cl-series (last commit March 2020) and tokenrove/series (last commit November 2013), were cloned and compared. Their `s-code.lisp`, `s-package.lisp` and `s-test.lisp` are identical to the Quicklisp release. rtoy/cl-series adds a licence file, a README and a system definition for current ASDF, and its last commit is the same as the head of the author's copy on gitlab.common-lisp.net. SERIES's CLiki page names no fork or successor, and mentions taps, a small library of extra functions for it.
 
-SERIES has 263 function definitions, 75 of its own operator definitions and about 100 reader conditionals after its change log. Its licence is M.I.T.'s own notice, not the text now called the MIT licence, though its system definition and CLiki say MIT. In Quicklisp, folio2, generalized-reference and periods depend on it. A replacement that takes its name is planned as a library of its own.
+SERIES has 263 function definitions, 75 of its own operator definitions and about 100 reader conditionals after its change log. Its licence is M.I.T.'s own notice, not the text now called the MIT licence, though its system definition and CLiki say MIT. In Quicklisp, folio2, generalized-reference and periods depend on it. A replacement, CL-MODERN-SERIES, is a library of its own, with a survey of its own in [cl-modern-series](https://github.com/thephoeron/cl-modern-series).
 
 REDUCE's truncated power series package appeared in search results but wasn't read. REDUCE runs on its own Lisp dialects.
 
