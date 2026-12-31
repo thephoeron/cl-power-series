@@ -152,4 +152,8 @@
   (("library/producing" "check-propagations"))
   :results
   (("producing-declarations" 5 :value :loop)
-   ("producing-declarations" 6 :value :loop))))
+   ("producing-declarations" 6 :value :loop)))
+
+ ("unoptimized ENCAPSULATED of a scanner without elements"
+  :changed
+  (("library/mapping" "encapsulated-macro"))))

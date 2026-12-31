@@ -55,7 +55,7 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `collect-sum` | `collect-sum-situations` | yes | yes | n/a | yes | yes | yes |
 | `collecting-fn` | `collecting-fn-situations` | yes | yes | yes | yes | yes | yes |
 | `cotruncate` | `cotruncate-situations` | yes | yes | yes | yes | yes | yes |
-| `encapsulated` | `encapsulated-situations` | fault | yes | yes | yes | yes | yes |
+| `encapsulated` | `encapsulated-situations` | yes | yes | yes | yes | yes | yes |
 | `expand` | `expand-situations` | yes | yes | yes | yes | yes | yes |
 | `fgather-next` | `fgather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |
 | `fgather-result` | `fgather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |

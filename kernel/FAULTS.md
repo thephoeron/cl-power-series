@@ -173,7 +173,8 @@ element.
 `encapsulated` of a `scan-fn` that gives no element is error 60 unoptimized, and an empty
 series optimized.
 
-*A fix* gives an empty series both ways.
+*Fixed*: the number of outputs comes from the type, not from the first element. It's an empty
+series both ways.
 
 ### PRODUCING that passes on the alterability of no input
 

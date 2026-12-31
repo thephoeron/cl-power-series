@@ -264,7 +264,9 @@ t))))))))
                                #',(car scanner-or-collector)
                                ,@(cdr scanner-or-collector)))))
            `(cl:let ((data ,(cl:funcall (eval encapsulating-fn) body)))
-              (values-lists (length (car data)) (scan data)))))
+              ;; The type has the number of outputs, also when there are no elements.
+              (values-lists (length (decode-type-arg ,(cadr scanner-or-collector)))
+			    (scan data)))))
         ((eq-car scanner-or-collector 'collect-fn)
          (cl:funcall (eval encapsulating-fn) scanner-or-collector))
         (t (ers 69 "~%Malformed second arg to ENCAPSULATING arg "

@@ -52,7 +52,7 @@
     (:suite mapped-functions-situations
      :claim "ENCAPSULATED puts a form around the loop, in each situation that applies"
      :tags (encapsulated))
-  (known-fault :no-element nil
+  (fixed-fault :no-element nil
                '(collect (encapsulated #'(lambda (body) `(common-lisp:let ((n 0)) ,body))
                                        (scan-fn t (lambda () (incf n)) #'1+ #'plusp)))
                "unoptimized ENCAPSULATED of a scanner without elements")
