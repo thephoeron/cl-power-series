@@ -90,7 +90,8 @@
   :results
   (("number-types-without-zero" 1 :value :loop)
    ("number-types-without-zero" 2 :value :loop)
-   ("number-types-without-zero" 3 :value :loop)))
+   ("number-types-without-zero" 3 :value :loop)
+   ("number-types-without-zero" 4 :value :loop)))
 
  ("AND in the declared type of a series"
   :changed

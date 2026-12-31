@@ -74,8 +74,11 @@
                  ((and (eq-car var-type 'complex)
                        (cdr var-type))
                   ;; Can find elem-type.
-                  (cl:let ((zero (zero-of-type (cadr var-type))))
-                    (when zero (complex zero))))
+                  ;; With rational parts, 0 isn't of the type either.
+                  (cl:let* ((part (zero-of-type (cadr var-type)))
+			    (zero (when part (complex part))))
+                    (when (typep zero var-type)
+		      zero)))
                  (t
                   ;; BUG: Can't find elem-type.
 		  nil)))

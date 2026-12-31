@@ -40,6 +40,10 @@
                       (collect (map-fn '(integer 1 10) #'1+ #Z()))
                       (collect-last (map-fn '(integer 1 10) #'1+ #Z()))
                       (collect (choose-if #'evenp (map-fn '(integer 1 10) #'1+ #Z(0 1)))))
+               "a declared number type without 0")
+  ;; A complex number with rational parts is never 0.
+  (fixed-fault nil '(#C(5 6))
+               '(let ((x #Z(#C(5 6)))) (declare (type (series (complex rational)) x)) (collect x))
                "a declared number type without 0"))
 
 (deftest order-of-variables
