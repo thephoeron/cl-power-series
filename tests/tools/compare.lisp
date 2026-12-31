@@ -243,24 +243,20 @@ macro expansion and the compilation of the forms in the tests of the function li
         (when (= (length fields) 4)
           (setf (rest (first tests)) (append (rest (first tests)) (list (rest fields)))))))))
 
-(defun test-name (printed)
-  "The name of a test, PRINTED with its package, without it and in lower case."
-  (string-downcase (subseq printed (1+ (position #\: printed :from-end t)))))
-
 (defun differences (classic kernel)
   "What differs between two lists that BY-TEST makes: lists of the test, the number of the
 form and the kinds of difference, each with what the two sides gave."
   (loop for (name . forms) in classic
         for others = (rest (assoc name kernel :test #'string=))
         if (/= (length forms) (length others))
-          collect (list (list (test-name name) :all :number) (length forms) (length others))
+          collect (list (list (string-downcase name) :all :number) (length forms) (length others))
         else
           append (loop for one in forms for other in others for number from 1
                        for kinds = (loop for kind in '(:value :loop :report)
                                          for part in one for its in other
                                          unless (string= part its) collect kind)
                        when kinds
-                         collect (list (list* (test-name name) number kinds) one other))))
+                         collect (list (list* (string-downcase name) number kinds) one other))))
 
 (defun listed-differences ()
   "The differences that kernel/changes.sexp lists."

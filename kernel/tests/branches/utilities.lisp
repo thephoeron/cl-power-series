@@ -82,7 +82,7 @@
   (expect-equal 1 (eval '(bind-if* (a 1) a)))
   (expect-equal nil (eval '(bind-if* (a nil) a)))
   (expect-equal 3 (eval '(bind-if* (a nil) a 2 3)))
-  (known-fault nil 2 '(eval '(bind-if* (a nil) a 2)) "BIND-IF* with one other form"))
+  (fixed-fault nil 2 '(eval '(bind-if* (a nil) a 2)) "BIND-IF* with one other form"))
 
 (deftest nullable-types
     (:suite utilities-branches

@@ -8,6 +8,7 @@
 ;;;;
 ;;;;   :changed  the definitions of the original that differ, as lists of the file and the name;
 ;;;;   :added    the definitions that the original doesn't have, in the same way;
+;;;;   :removed  the definitions of the original that are gone, with the file they would be in;
 ;;;;   :results  the forms in the tests that give something else than in the original, as lists
 ;;;;             of the test, the number of the form among those that it runs with optimization,
 ;;;;             and what differs: :value, :loop or :report.
@@ -15,4 +16,8 @@
 ;;;; tests/tools/forms.lisp checks the definitions, and tests/tools/compare.lisp the results.
 ;;;; Both fail for a difference that isn't here, and for an entry that no longer differs.
 
-()
+(("BIND-IF* with one other form"
+  :changed
+  (("utilities/binding" "bind-if*"))
+  :results
+  (("bind-if-forms" 1 :value))))

@@ -1,9 +1,9 @@
 # Faults of the original
 
-The tests of 0.0.3 found these. SERIES 2.2.11 has each one too: the same tests run on it
-in CI. The kernel's code still is the original's, so none is fixed here. Where a test
-expects a fault, it calls `known-fault` with the name below, and it fails once the fault
-is gone.
+The tests of 0.0.3 found these. SERIES 2.2.11 has each one: the same tests run on it in CI.
+Since 0.0.4 the kernel is mended, and each entry says how. A test calls `fixed-fault` with
+the name below. It expects the fault in SERIES, and the right result in the kernel.
+[changes.sexp](changes.sexp) lists the definitions and the results that each fix changes.
 
 *Optimized* is the loop that SERIES makes of an expression. *Unoptimized* is what the
 expression does when it can't be made into a loop, or when
@@ -181,7 +181,7 @@ input is ignored optimized, and an error unoptimized.
 `(bind-if* (a nil) a 2)` puts its last form in a list, `(2)`, which isn't valid. With no
 other form or several, it works. Nothing in the kernel uses it with one.
 
-*A fix* takes the form itself.
+*Fixed*: it takes the form itself.
 
 ## Without a test
 
