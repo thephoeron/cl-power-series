@@ -169,4 +169,13 @@
   (("library/special-forms" "normalize-pair")
    ("library/special-forms" "multiple-value-bind"))
   :results
-  (("multiple-value-bind-of-no-variable" 2 :value :loop :report))))
+  (("multiple-value-bind-of-no-variable" 2 :value :loop :report)))
+
+ ("optimizable functions whose last form is a variable"
+  :changed
+  (("code-generation/loops" "codify")
+   ("definers/defun" "compute-optimizable-series-fn"))
+  :results
+  (("optimizable-function-of-a-variable" 3 :value :report)
+   ("optimizable-function-of-a-variable" 4 :value :loop)
+   ("optimizable-function-of-a-variable" 5 :value :loop))))

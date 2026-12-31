@@ -64,7 +64,8 @@
     (when wrps
       (setq code (car (wrap-code wrps (list code)))))
     (use-user-names aux code)
-    (when *lift-out-vars-p*
+    ;; The code is an atom when all of it is an input or a constant.
+    (when (and *lift-out-vars-p* (consp code))
       (setf code (lift-out-vars code)))
     (setq *last-series-loop* code)))
 

@@ -130,7 +130,11 @@
                    "~%OPTIMIZABLE-SERIES-FUNCTION neither uses nor returns a series."))
             `(,name ,(reverse rev-arglist)
                ,(if (not dcls) doc (cons doc `(declare . ,dcls)))
-               ,(frag->physical frag used-vars)
+	       ;; DEFS takes a symbol there for the name of a function.
+               ,(cl:let ((code (frag->physical frag used-vars)))
+		  (if (symbolp code)
+		      `(progn ,code)
+		    code))
                :optimizer
                (apply-frag (list->frag1 ',frag-list) (list ,@ used-vars))
                :trigger ,(not series-p)))))

@@ -7,7 +7,7 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 - 84 exported names, `#Z` and `#M`, each with a test
 - 6 situations, in which each operator has a test or a reason
 - 53 numbered messages, each caused by a test
-- 2042 of 2058 branch outcomes reached in SBCL, and a reason for each of the other 16
+- 2046 of 2062 branch outcomes reached in SBCL, and a reason for each of the other 16
 - 20 faults of the original that tests show, in [FAULTS.md](../FAULTS.md)
 
 ## Names and situations

@@ -142,9 +142,13 @@ still is error 66, both ways.
 ### optimizable functions whose last form is a variable
 
 `defun` with `optimizable-series-function` fails when the last form is only the name of an
-input, as in a function that gives its input back.
+input, as in a function that gives its input back. So does an expression that comes to a
+constant or a variable, as in `(let ((x #Z(1 2))) 7)`. The code that is left is an atom, and
+`lift-out-vars` took it for a list.
 
-*A fix* makes that output a copy of the input inside the function.
+The same function called itself by the name of that variable when it wasn't optimized.
+
+*Fixed*: an atom has no variables to lift out, and the body of such a function is a form.
 
 ### COLLECT with the type SEQUENCE
 

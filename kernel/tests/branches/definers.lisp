@@ -44,13 +44,17 @@
                                    (values x x))
                                  '(multiple-value-bind (a b) (two-of-the-same #Z(3 4))
                                    (list (collect a) (collect b)))))
-  (known-fault nil '(3 4)
+  (fixed-fault nil '(3 4)
                '(progn
                  (defun same-series (x)
                    (declare (optimizable-series-function))
                    x)
                  (eval '(collect (same-series #Z(3 4)))))
-               "optimizable functions whose last form is a variable"))
+               "optimizable functions whose last form is a variable")
+  ;; An expression that comes to a constant or a variable is one more case of it.
+  (dolist (form '((let ((a #Z(3 4))) 7) (let ((a #Z(3 4)) (b 7)) b)))
+    (fixed-fault nil 7 form
+                 "optimizable functions whose last form is a variable")))
 
 (deftest fragments-with-types-and-limits
     (:suite definers-branches
