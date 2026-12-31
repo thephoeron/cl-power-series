@@ -405,13 +405,27 @@
                                                (loop (tagbody
                                                         (setq x (next-in in (terminate-producing)))
                                                         (next-out out x)))))))))
-  (known-fault nil '(1 2 3)
+  (fixed-fault nil '(1 2 3)
                '(collect (producing (out) ((in #Z(1 2 3)) x)
                           (declare (propagate-alterability other out))
                           (loop (tagbody
                                    (setq x (next-in in (terminate-producing)))
                                    (next-out out x)))))
-               "PRODUCING that passes on the alterability of no input"))
+               "PRODUCING that passes on the alterability of no input" :error 81)
+  (fixed-fault nil '(1 2 3)
+               '(collect (producing (out) ((in #Z(1 2 3)) x)
+                          (declare (propagate-alterability x out))
+                          (loop (tagbody
+                                   (setq x (next-in in (terminate-producing)))
+                                   (next-out out x)))))
+               "PRODUCING that passes on the alterability of no input" :error 81)
+  ;; An output that isn't there is ignored.
+  (expect-equal '(1 2 3)
+                (both-ways '(collect (producing (out) ((in #Z(1 2 3)) x)
+                                       (declare (propagate-alterability in other))
+                                       (loop (tagbody
+                                                (setq x (next-in in (terminate-producing)))
+                                                (next-out out x))))))))
 
 (deftest producing-malformed
     (:suite library-branches

@@ -142,4 +142,14 @@
    ("gatherers-that-end-early" 2 :value)
    ("gatherers-that-end-early" 3 :value)
    ("gatherers-that-end-early" 4 :value)
-   ("gatherers-that-end-early" 5 :value))))
+   ("gatherers-that-end-early" 5 :value)))
+
+ ("PRODUCING that passes on the alterability of no input"
+  :changed
+  (("library/producing" "optimize-producing")
+   ("library/producing" "non-opt-producing"))
+  :added
+  (("library/producing" "check-propagations"))
+  :results
+  (("producing-declarations" 5 :value :loop)
+   ("producing-declarations" 6 :value :loop))))

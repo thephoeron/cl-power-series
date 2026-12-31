@@ -6,8 +6,8 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 - 747 tests
 - 84 exported names, `#Z` and `#M`, each with a test
 - 6 situations, in which each operator has a test or a reason
-- 52 numbered messages, each caused by a test
-- 2022 of 2038 branch outcomes reached in SBCL, and a reason for each of the other 16
+- 53 numbered messages, each caused by a test
+- 2028 of 2044 branch outcomes reached in SBCL, and a reason for each of the other 16
 - 20 faults of the original that tests show, in [FAULTS.md](../FAULTS.md)
 
 ## Names and situations
@@ -167,6 +167,7 @@ The first test that causes each message.
 | 78 | error | SCAN-MULTIPLE: type and number of sequences conflict | `scan-multiple-too-few-types` |
 | 79 | error | AFTER and :BEFORE both specified in a call on LATCH | `latch-after-and-before` |
 | 80 | error | The type SEQUENCE doesn't say what to make. Give a proper subtype of it, such as LIST, to | `collect-types-with-faults` |
+| 81 | error | PRODUCING can't pass on the alterability of what isn't a series input | `producing-declarations` |
 | 99 | error | Implicit mapping cannot be applied to the special form | `implicit-mapping-of-a-special-form` |
 | 100 | error | Infinite literal series not supported | `endless-literal-series` |
 

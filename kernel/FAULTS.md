@@ -180,7 +180,7 @@ series optimized.
 A `propagate-alterability` declaration in `producing` that names something else than an
 input is ignored optimized, and an error unoptimized.
 
-*A fix* reports it both ways, with a message of its own.
+*Fixed*: it's error 81 of SERIES's own both ways, also for an input that isn't a series.
 
 ## Inside the kernel
 
