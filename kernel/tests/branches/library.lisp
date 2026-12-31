@@ -46,7 +46,7 @@
 
 (deftest collect-types-with-faults
     (:suite library-branches
-     :claim "COLLECT fails for some types of sequence that it ought to take"
+     :claim "COLLECT and SCAN take a type of any length or rank, also a computed one, but not SEQUENCE"
      :tags (collect))
   (fixed-fault nil '(1 0 1) '(coerce (collect 'sequence #Z(1 0 1)) 'list)
                "COLLECT with the type SEQUENCE" :error 80)
@@ -170,7 +170,7 @@
 
 (deftest funcall-shapes
     (:suite library-branches
-     :claim "FUNCALL works with a LAMBDA expression, a named function and a variable"
+     :claim "FUNCALL works with a LAMBDA expression, a named function, a collector and a variable"
      :tags (funcall))
   (expect-equal 3 (both-ways '(funcall (lambda (x) (collect-sum x)) #Z(1 2))))
   (expect-equal 3 (both-ways '(funcall #'(lambda (x) (collect-sum x)) #Z(1 2))))
@@ -425,7 +425,7 @@
 
 (deftest producing-declarations
     (:suite library-branches
-     :claim "PRODUCING takes declarations of its outputs"
+     :claim "PRODUCING takes declarations of its outputs, and refuses alterability from no series input"
      :tags (producing non-opt-producing))
   (dolist (declaration '((type (series integer) out)
                          (type (or (series integer) (series symbol)) out)

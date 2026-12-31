@@ -49,7 +49,7 @@
 
 (deftest compiler-let-in-an-expression
     (:suite walker-branches
-     :claim "COMPILER-LET works around a series expression, and not inside one"
+     :claim "COMPILER-LET works around a series expression, and inside one"
      :tags (compiler-let-template))
   #+clasp (skip-trial "Clasp has no COMPILER-LET.")
   (expect-equal '(1 2) (both-ways '(compiler-let ((*unused* 1)) (let ((x #Z(1 2))) (collect x)))))

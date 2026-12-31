@@ -155,7 +155,7 @@ It runs on a copy, because SERIES may change a form in place."
 (defun known-fault (situation value form fault &key (lisps '(:common-lisp)))
   "Expect that FORM fails to give VALUE, the right one, at least one way.
 SITUATION is as for IN-SITUATION, or NIL.  FAULT is the name of the reason in kernel/FAULTS.md.
-When the fault is gone this fails, and IN-SITUATION or EXPECT-EQUAL takes its place.
+When the fault is gone this fails, and FIXED-FAULT takes its place.
 LISPS are the features of the Lisps that show it."
   (assert (and (or (null situation) (assoc situation *situations*)) (stringp fault)))
   (when (intersection lisps *features*)

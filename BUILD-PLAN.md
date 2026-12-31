@@ -458,7 +458,8 @@ functions from cl-falsify.
 From M1 to M10 the reference is SERIES 2.2.11, loaded from its release in Quicklisp in an
 image of its own. A test that is added for a feature of the original runs there first,
 so it states what the original does and not what we assume. Where the original looks
-wrong, the difference is written down and put to Colin. Only new features, such as
+wrong, the difference is written down and put to Colin. Once it's fixed, the tests state both
+sides, and `kernel/changes.sexp` lists what differs. Only new features, such as
 `feedback`, are tested on the kernel alone.
 
 ### What makes the tests comprehensive
@@ -474,6 +475,8 @@ each release.
 | Numbered messages that the code can give in SBCL | 48 of 51 | All, or a stated reason that no program can cause it | All 51 |
 | Branch outcomes in SBCL, by sb-cover | 1704 of 2040, or 83.5% | All, or a stated reason for each that is left | 2024 of 2040, and 16 reasons |
 | Deliberate breaks that the tests catch | Not tried | All, with at least one break in each file | 241 tried |
+
+A later milestone keeps them met for what it adds. MEASURES.md has the present numbers.
 
 0.0.3 was tried with two kinds of break in SBCL:
 
@@ -680,8 +683,8 @@ it is divided by module, one version for each part.
 
 ## M4. The faults of the original (0.0.4)
 
-*Done when* each fault of [FAULTS.md](kernel/FAULTS.md) gives the right result, optimized and
-not, the 567 original tests pass unchanged, and everything that no fault touches gives the
+*Done when* each of the 20 faults that M3 found gives the right result, optimized and not, the
+567 original tests pass unchanged, and everything that no fault touches gives the
 same values, reports and loops as before. *Risk:* some faults lie in how loops are merged. A
 fix there changes loops, and may touch some that were right.
 
@@ -697,7 +700,8 @@ fix there changes loops, and may touch some that were right.
 
 ### F4.2 The fixes
 
-- Fix one cause in each commit, and turn its tests from expected faults into ordinary ones.
+- Fix the 20 faults of 0.0.3, one cause in each commit, and turn its tests from expected
+  faults into ordinary ones.
 - Follow SERIES's documentation where it settles what is right. Where it doesn't, the choice
   goes to Colin.
 - Run each fix on all of the tests, and on expressions made up for it.
@@ -705,7 +709,8 @@ fix there changes loops, and may touch some that were right.
 
 ### F4.3 What stays
 
-FAULTS.md also lists three weaknesses without a test. They aren't part of this milestone.
+FAULTS.md also lists three weaknesses without a test, and four faults that the fixes brought to
+light. When the four are fixed is Colin's to settle. The three aren't part of this milestone.
 
 - `producing` reads every input off-line. A fix would change loops that give right results,
   so it goes with the operators in M6.
