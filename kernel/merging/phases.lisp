@@ -118,7 +118,6 @@
 ;;; guarantee that the restrictions will be satisfied after implicit
 ;;; mapping is applied.
 
-;; Main graph merging function
 (cl:defun mergify (*graph*)
   "The fragments of *GRAPH* in one fragment."
   (reset-marks)

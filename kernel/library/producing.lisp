@@ -26,16 +26,14 @@
 
 (in-package #:series-kernel)
 
-;This allows you to specify more or less arbitrary transducers.
-
 ;; HELPER
-
-;; This is only called from optimize-producing
 (cl:defun protect-from-setq (in type)
+  "Let the body of IN's fragment set the variable of the input IN, by giving it a copy of the value.
+TYPE is the type of the variable."
   (cl:let ((frag (fr in))
            (var (var in))
            (new (new-var 'in)))
-    (coerce-to-type type in) ; why am I doing this?
+    (coerce-to-type type in)
     (if (not (series-var-p in))
         (add-nonliteral-aux (fr in) var type new)
         (progn
@@ -47,6 +45,8 @@
 
 ;; CHECKER
 (cl:defun validate-producing (output-list input-list body)
+  "Report an error if these aren't the parts of a PRODUCING form. Two values: the inputs that are
+read by NEXT-IN and the outputs that are written by NEXT-OUT."
   (when (not (and (every #'(lambda (f) (eq-car f 'declare)) (butlast body))
                   (eq-car (car (last body)) 'loop)
                   (eq-car (cadr (car (last body))) 'tagbody)))
@@ -89,7 +89,10 @@ PROPAGATIONS are the pairs of input and output that the declarations name."
 
 ;; TRANSLATOR
 (cl:defun basic-prod-form->frag-body (forms input-alist series-output-alist)
-  (setq forms ; this is dangerous, should be done more safely.
+  "FORMS, the statements of the TAGBODY in a PRODUCING form, as the body of a fragment. The alists
+have the ports for the variables. This says for each port that it carries a series, and where it's
+off-line."
+  (setq forms ; this replaces the form in quoted lists too
         (subst `(go ,end) `(terminate-producing) forms :test #'equal))
   (cl:let ((revbody nil)
            (state :prolog)
@@ -123,16 +126,14 @@ PROPAGATIONS are the pairs of input and output that the declarations name."
                               (setq state :middle)
                               from)))))
         (declare (dynamic-extent #'xform-assignment))
-        (cond ((and (consp f) (case (car f) ((setq) t))) ; setf removed for now
+        (cond ((and (consp f) (case (car f) ((setq) t)))
                (cl:multiple-value-bind (vars lastbind binds) (detangle2 (cdr f))
                  (unless (cdr lastbind)
                    (ers 50 "~%missing value in assignment: " f))
-                 ;; setf still not supported - need to make caller setf-aware
-                 (cl:let ((expr (cons 'setq ; should be setf
+                 ;; SETF isn't supported here.
+                 (cl:let ((expr (cons 'setq
                                       (mapcan #'xform-assignment vars binds))))
-                   ;; (format t "~s" expr)
                    (push expr revbody))))
-              ;; need to first make caller psetf-aware probably
               ((eq-car f 'next-out)
                (setq state (if (or (eq state :epilog) (eq f epilog-start))
                                :epilog
@@ -150,11 +151,11 @@ PROPAGATIONS are the pairs of input and output that the declarations name."
 
 ;; OPTIMIZER
 (cl:defun optimize-producing (output-list input-list body)
+  "The fragment of a PRODUCING form."
   (cl:let ((series-ins (validate-producing output-list input-list body)))
     (cl:multiple-value-bind (bod type-alist propagations)
         (decode-dcls body '(types props))
       (check-propagations propagations series-ins output-list)
-      ;; #+:cmu
       (cl:let* ((forms (cdadar bod))
                 (frag (make-frag :impure t))
                 (input-alist nil)
@@ -173,7 +174,7 @@ PROPAGATIONS are the pairs of input and output that the declarations name."
             (setf (free-out value) (caar p))
             (push (cons (caar p) (var arg)) new-renames)
             (push (cons (caar p) arg) input-alist)))
-        (setq *renames* new-renames) ; note let-like binding semantics
+        (setq *renames* new-renames) ; only now, as in a LET
         (dolist (p output-list)
           (if (consp p)
               (+ret (make-sym :var (var (cdr (assoc (car p) input-alist)))) frag)
@@ -201,12 +202,10 @@ PROPAGATIONS are the pairs of input and output that the declarations name."
                        (push new new-forms)))))
           (when label-alist
             (setq forms (sublis label-alist (nreverse new-forms) :test #'equal))))
-
         (cl:let ((*in-series-expr* nil)
                  (*not-straight-line-code* nil)
                  (body (basic-prod-form->frag-body
                         forms input-alist series-output-alist)))
-          ;; (format t "~S" body)
           (cl:multiple-value-bind (bod free-ins free-outs setqed)
               (handle-non-series-stuff `(progn ,@body) nil
                                        (mapcar #'(lambda (s) (var (cdr s)))
@@ -232,7 +231,6 @@ PROPAGATIONS are the pairs of input and output that the declarations name."
                (or (cdr (assoc (car (rassoc v *renames*))
                                type-alist))
                    t))))
-          ;; bit of a cludge the way the following bashes things into the old style of stuff.
           (dolist (pair propagations)
             (cl:let ((input (cdr (assoc (car pair) input-alist)))
                      (output (cdr (assoc (cadr pair) series-output-alist))))
@@ -242,39 +240,36 @@ PROPAGATIONS are the pairs of input and output that the declarations name."
 
 ;; API
 (defS producing (output-list input-list &rest body)
-  "(producing output-list input-list {declaration}* {form}*
+  "(producing output-list input-list {declaration}* (loop (tagbody {statement}*)))
 
-PRODUCING computes and returns a group of series and non-series outputs
-given a group of series and non-series inputs.
+PRODUCING computes and returns a group of series and non-series outputs given a group of series
+and non-series inputs. The body has to be a LOOP of one TAGBODY.
 
-The OUTPUT-LIST has the same syntax as the binding list of a LET.  The
-names of the variables must be distinct from each other and from the names
-of the variables in the INPUT-LIST.  If there are N variables in the
-OUTPUT-LIST, PRODUCING computes N outputs.  There must be at least one
-output variable.  The variables act as the names for the outputs and can be
-used in either of two ways.  First, if an output variable has a value
-associated with it in the OUTPUT-LIST, then the variable is treated as
-holding a non-series value.  The variable is initialized to the indicated
-value and can be used in any way desired in the body. The eventual output
-value is whatever value is in the variable when the execution of the body
-terminates.  Second, if an output variable does not have a value associated
-with it in the OUTPUT-LIST, the variable is given as its value a gatherer
-that collects elements.  The only valid way to use the variable in the body
-is in a call on NEXT-OUT.  The output returned is a series containing these
+The OUTPUT-LIST has the same syntax as the binding list of a LET.  The names of the variables must
+be distinct from each other and from the names of the variables in the INPUT-LIST.  If there are N
+variables in the OUTPUT-LIST, PRODUCING computes N outputs.  There must be at least one output
+variable.  The variables act as the names for the outputs and can be used in either of two ways.
+First, if an output variable has a value associated with it in the OUTPUT-LIST, then the variable
+is treated as holding a non-series value.  The variable is initialized to the indicated value and
+can be used in any way desired in the body.  The eventual output value is whatever value is in the
+variable when the execution of the body terminates.  Second, if an output variable does not have a
+value associated with it in the OUTPUT-LIST, the variable is given as its value a gatherer that
+collects elements.  The only valid way to use the variable in the body is in a call on NEXT-OUT,
+and there can be only one such call for it.  The output returned is a series containing these
 elements.  If the body never terminates, this series is unbounded.
 
-The INPUT-LIST also has the same syntax as the binding list of a LET.
-The names of the variables must be distinct from each other and the names
-of the variables in the OUTPUT-LIST.  The values can be series or
-non-series.  If the value is not explicitly specified, it defaults to NIL.
-The variables act logically both as inputs and state variables and can be
-used in one of two ways.  First, if an input variable is associated with a
-non-series value, then it is given this value before the evaluation of the
-body begins and can be used in any way desired in the body.   Second, if an
-input variable is associated with a series, then the variable is given a
-generator corresponding to this series as its initial value.  The only
-valid way to use the variable in the body is in a call on NEXT-IN.
-"
+The INPUT-LIST also has the same syntax as the binding list of a LET.  The names of the variables
+must be distinct from each other and the names of the variables in the OUTPUT-LIST.  The values
+can be series or non-series.  If the value is not explicitly specified, it defaults to NIL.  The
+variables act logically both as inputs and state variables and can be used in one of two ways.
+First, if an input variable is associated with a non-series value, then it is given this value
+before the evaluation of the body begins and can be used in any way desired in the body.  Second,
+if an input variable is associated with a series, then the variable is given a generator
+corresponding to this series as its initial value.  The only valid way to use the variable in the
+body is in a call on NEXT-IN, of the form (SETQ var (NEXT-IN input {action}*)), and there can be
+only one such call for it.
+
+The body ends when it evaluates (TERMINATE-PRODUCING)."
   non-opt-producing
   :optimizer
   (optimize-producing output-list input-list body)
@@ -288,7 +283,7 @@ valid way to use the variable in the body is in a call on NEXT-IN.
       (return t))))
 
 (defmacro terminate-producing ()
-  "Causes the containing call on producing to terminate."
+  "Ends the PRODUCING form around it."
   `(go ,end))
 
 ;; This turns a producing form into a frag that fits the requirements
@@ -297,6 +292,8 @@ valid way to use the variable in the body is in a call on NEXT-IN.
 ;; we know exactly where they can be used.
 
 (defmacro non-opt-producing (output-list input-list &body body)
+  "PRODUCING where it isn't optimized. The inputs and outputs that are series are all that the
+fragment for FRAG->PHYSICAL has as ports, since it's known where they are used."
   (cl:let ((series-inputs (validate-producing output-list input-list body)))
     (cl:multiple-value-bind (bod props) (decode-dcls body '(props no-complaints))
       (check-propagations props series-inputs output-list)

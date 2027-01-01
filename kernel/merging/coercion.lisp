@@ -26,14 +26,12 @@
 
 (in-package #:series-kernel)
 
-;; This is only called from do-coercion
 (cl:defun series-coerce (a)
   "Let the input A take a value that isn't a series, the same one in every cycle."
   (when (off-line-spot a)
     (nsubst nil (off-line-spot a) (fr a)))
   (setf (series-var-p a) nil))
 
-;; This is only called from do-coercion
 (cl:defun add-dummy-source-frag (frag)
   "Put a fragment that changes nothing between the output of FRAG, which has one, and all that it
 goes to, at the start of the graph."
@@ -48,7 +46,6 @@ goes to, at the start of the graph."
     (setq *graph*
           (cons (fr new-ret) (delete (fr new-ret) *graph*)))))
 
-;; This is only called from mergify
 (cl:defun do-coercion ()
   "Make each link of the graph carry a series to a port that expects one, and no series to one that
 doesn't. Where a value that isn't a series goes to a series input, it's repeated if functions are

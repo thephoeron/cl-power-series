@@ -62,9 +62,7 @@
    * + - / /= 1+ 1- < <= = > >=
    abs acos acosh alpha-char-p alphanumericp arrayp ash asin asinh atan atanh atom
    assert
-
    block both-case-p byte
-
    caaaar caaadr caaar caadar caaddr caadr caar cadaar cadadr cadar caddar cadddr caddr
    cadr car cdaaar cdaadr cdaar cdadar cdaddr cdadr cdar cddaar cddadr
    cddar cdddar cddddr cdddr cddr cdr ceiling char-code char-downcase char-equal
@@ -72,40 +70,25 @@
    char-not-lessp char-upcase char/= char< char<= char= char> char>= character
    characterp cis code-char coerce complex complexp concatenate conjugate
    consp constantp cos cosh
-
    denominator digit-char digit-char-p double-float
-
    eighth endp eq eql equal equalp evenp exp expt
-
    fceiling ffloor fifth first float float-digits float-precision float-radix float-sign
    floatp floor fourth fround ftruncate
-
    gcd graphic-char-p
-
    identity imagpart integer-decode-float integer-length integerp isqrt
-
    keywordp
-
    lcm ldb ldb-test length listp list-length locally log logand logandc1 logandc2
    logbitp logcount logeqv logior lognand lognor lognot logorc1 logorc2 logtest
    logxor lower-case-p
-
    max min minusp mod
-
    name-char ninth not null numberp numerator
-
    oddp
-
    phase plusp progn
-
    rationalp realp realpart rem rest round
-
    seventh sin single-float sinh sixth sqrt standard-char-p string-equal string-greaterp
    string-lessp string-not-equal string-not-greaterp string-not-lessp string/= string<
    string<= string= string> string>= stringp symbolp
-
    tailp tan tanh tenth third truncate typep
-
    zerop)
 
   ;; a few macros that aren't worth the bother
@@ -132,7 +115,6 @@
                   (operands (cdr expression)))
            (cond ((symbolp operator)
                   (case operator
-
                     ;; AND can be folded if first arg is foldable
                     (and (or (null operands)
                              (and (foldable-constant-expression-p (first operands) env)
@@ -141,7 +123,6 @@
                                         (null (cdr operands))
                                         (foldable-constant-expression-p `(and ,@(rest operands))
                                                                         env))))))
-
                     ;; COND can be folded if first clause is foldable
                     (cond (or (null operands)
                               (and (foldable-constant-expression-p (car (first operands)) env)
@@ -152,14 +133,12 @@
                                          (foldable-constant-expression-p `(cond ,@(rest operands))
                                                                          env))))))
                     (declare t)
-
                     ;; IF can be folded if condition is foldable
                     (if (and (foldable-constant-expression-p (first operands) env)
                              (cl:let ((condition (eval (first operands))))
                                (if condition
                                    (foldable-constant-expression-p (second operands) env)
                                    (foldable-constant-expression-p (third operands) env)))))
-
                     ;; CL:LET can be folded if all the bindings are foldable,
                     ;; and the body is foldable.
                     ((cl:let cl:let*) (and (every (lambda (binding)
@@ -168,7 +147,6 @@
                                                          (second binding) env)))
                                                   (car operands))
                                            (foldable-constant-expression-p* (rest operands) env)))
-
                     ;; OR can be folded if the first arg is foldable
                     (or (or (null operands)
                             (and (foldable-constant-expression-p (first operands) env)
@@ -177,28 +155,23 @@
                                        (null (cdr operands))
                                        (foldable-constant-expression-p `(or ,@(rest operands))
                                                                        env))))))
-
                     ;; THE can be folded if the value clause is foldable
                     (the (foldable-constant-expression-p (second operands) env))
-
                     ;; UNLESS can be folded if the condition is foldable
                     (unless (and (foldable-constant-expression-p (first operands) env)
                                  (cl:let ((condition (eval (first operands))))
                                    (or condition
                                        (foldable-constant-expression-p* (cdr operands) env)))))
-
                     ;; WHEN can be folded if the condition is foldable
                     (when (and (foldable-constant-expression-p (first operands) env)
                                (cl:let ((condition (eval (first operands))))
                                  (or (null condition)
                                      (foldable-constant-expression-p* (cdr operands) env)))))
-
                     ;; Otherwise, look it up in the table.
                     (t
                      (unless (gethash operator /unfoldable-operator-table/)
                        (and (gethash operator /foldable-operator-table/)
                             (foldable-constant-expression-p* operands env))))))
-
                  ;; A literal lambda can be folded if it is in operator
                  ;; position, all its arguments are foldable, and its body
                  ;; is foldable

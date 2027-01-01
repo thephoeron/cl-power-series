@@ -170,7 +170,6 @@ take away: the outputs, the inputs, and the links, as conses of both, if they st
           (push ret killable))))
     (values killable deadargs deadflows)))
 
-;; This is only called from non-series-merge
 (cl:defun implicit-epilog (frag)
   "FRAG, which has no series, with all of its code in the epilog."
   (setf (epilog frag) (flatten-prolog (merge-prologs (aux->prolog (aux frag))
@@ -179,7 +178,6 @@ take away: the outputs, the inputs, and the links, as conses of both, if they st
   (setf (aux frag) (simplify-aux (aux frag)))
   frag)
 
-;; This is only called from non-series-merge
 (cl:defun eval-on-first-cycle (frag arg-frag)
   "Let FRAG, a fragment with series, run to its end in the first cycle of ARG-FRAG, the one that it
 will be merged with. This makes all series ports of FRAG off-line, and the series inputs of
@@ -205,12 +203,10 @@ ARG-FRAG."
     (setf (aux arg-frag) (simplify-aux (aux arg-frag)))
     (setf (aux frag) (simplify-aux (aux frag)))
     (add-aux frag flag 'boolean nil)
-
     (setf (prolog frag) nil)
     (setf (prolog arg-frag) nil)
     (setf (epilog frag) nil)))
 
-;; This is only called from non-series-merge-list
 (cl:defun non-series-merge (ret-frag arg-frag)
   "RET-FRAG and ARG-FRAG in one fragment. ARG-FRAG comes second, and no series goes from one to the
 other."
@@ -320,7 +316,6 @@ later ones."
 ;;; 4 marks the places where the sweep from the termination points starts.
 ;;; The other bits mark the single output points and termination points.
 
-;; This is only called from check-termination
 (cl:defun make-set-flag-rather-than-terminate (frag)
   "Let FRAG set a flag where it would end the loop, and return the flag."
   (cl:let* ((B (new-var 'bb))
@@ -447,7 +442,6 @@ later ones."
                        (not (equal (cadr l) jump)))
               (push (copy-tree jump) (cdr l)))))))))
 
-;; This is only called from on-line-merge
 (cl:defun check-termination (*graph*)
   "Let the fragments of *GRAPH* go on until each has given all that it has to, where one of them
 ends before the others. Return the entries of the output points, (COUNTER FRAG . FLAGS), or NIL if
@@ -477,7 +471,6 @@ no flags are needed. ON-LINE-MERGE has to merge the fragments in the order of th
           (mark (+ 4 counter) f)
           (setq all-term-counters (+ all-term-counters counter))
           (setq counter (* 2 counter))))
-
       ;; first sweep to test connection of terms to outputs.
       ;; An output point can have dflow to other frags here, which don't
       ;; feed into it.  So its own mark must not go along with the dflow.
@@ -495,14 +488,12 @@ no flags are needed. ON-LINE-MERGE has to merge the fragments in the order of th
               (pushnew tentry problem-terminations)))))
       (when (null problem-terminations)
         (return nil))
-
       ;; make the flags and get them initialized
       (dolist (tentry problem-terminations)
         (cl:let ((flag (make-set-flag-rather-than-terminate (cadr tentry))))
           (dolist (oentry outputs)
             (when (marked-p (car tentry) (cadr oentry))
               (push flag (cddr oentry))))))
-
       ;; second sweep to test connection of everything to outputs.
       (cl:let ((*graph* (reverse *graph*)))
         (dofrags (f 3) ; 3 = 1+2
@@ -511,7 +502,6 @@ no flags are needed. ON-LINE-MERGE has to merge the fragments in the order of th
               (when (marked-p 1 (fr a))
                 (mark current-marks (fr a)))))))
       (setq all-terminated (make-test (mapcar #'cddr outputs)))
-
       ;; add conditionalization to each frag
       (setq conditions
             (mapcar #'(lambda (f)

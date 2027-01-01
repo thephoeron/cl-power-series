@@ -55,4 +55,5 @@ ELSE."
   ;; DEBUG
   (defmacro definline (&rest args)
     "Define a function as CL:DEFUN does. The name only says that it's small enough to be made
-inline." `(cl:defun ,@args)))
+inline."
+    `(cl:defun ,@args)))

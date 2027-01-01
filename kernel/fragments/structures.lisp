@@ -71,7 +71,6 @@ below say what each part holds, and FAULTS.md what was learned about them."
     "The wrappers of the fragment F."
     `(wrappers ,f))
 
-  ;; what whould be nil if loop wrapper only
   (declaim (inline add-wrapper))
 
   (cl:defun add-wrapper (frag wrap-fn &optional (what t))

@@ -28,8 +28,6 @@
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
-  ;; Set this to non-NIL to activate LIFT-OUT-VARS when generating the
-  ;; series expansion.
   (defvar *lift-out-vars-p* t
     "True if the values that a loop sets its variables to at its start go into the bindings.")
 

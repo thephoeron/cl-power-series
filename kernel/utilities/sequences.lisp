@@ -225,8 +225,6 @@ LIST. With SAVE-SPOT, OLD stays, and they come after it."
             (t (setq list (nbutlast list)))))
     list)
 
-  ;; Each call on this uses a different atom, so that you can tell
-  ;; where a given variable came from when debugging.
   (cl:defun new-var (atom)
     "A new uninterned symbol whose name starts with ATOM and a hyphen. Each call in the kernel has
 an ATOM of its own, so that one can tell where a variable comes from."
@@ -249,7 +247,6 @@ an ATOM of its own, so that one can tell where a variable comes from."
       (when (contains-any items (car tt))
         (return t))))
 
-  ;; some Common Lisps implement copy-tree tail recursively.
   (cl:defun iterative-copy-tree (tree)
     "Copy TREE as COPY-TREE does, but with a loop along each list, since some Lisps recur there."
     (if (not (consp tree))
@@ -285,8 +282,6 @@ its value as a list, and the values."
             (push (first var-list) vars)
             (push (first bind-list) binds)))))
 
-  ;; FDMM: SETQ can make parallel assignments.
-  ;; But SERIES does not take that into account yet.
   (cl:defun setq-p (thing)
     "The variable of THING when that is a SETQ of a single one, and else NIL. A SETQ with several
 variables isn't taken into account yet."

@@ -34,7 +34,6 @@
             (*in-series-expr* ,call))
      ,body))
 
-;; assumes opt result cannot be NIL
 (defmacro top-starting-series-expr (call opt non-opt)
   "Evaluate OPT as the processing of the series expression CALL, and return its value and true. If a
 restriction is violated, return the value of NON-OPT and NIL. The value of OPT can't be NIL."
@@ -72,7 +71,6 @@ the off-line outputs."
         (when (member i off-line-ports)
           (wrs 43 t "~%The " i "th output unexpectedly on-line.")))))
 
-;; Important that this allows extra args and doesn't check.
 (cl:defun apply-frag (frag values)
   "FRAG, put into the graph with its inputs linked to VALUES. Values left over don't count."
   (mapc #'(lambda (v a) (+dflow (retify v) a)) values (args frag))
@@ -82,7 +80,6 @@ the off-line outputs."
   "As APPLY-FRAG, with the values as arguments."
   (apply-frag frag values))
 
-;; Macroexpansion may result in unexpected arcana we should let through.
 (defconst-once /allowed-generic-opts/
   '(optimize
     #+:lispworks (clos::variable-rebinding)

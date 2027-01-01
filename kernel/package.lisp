@@ -35,22 +35,18 @@
 (defpackage #:series-kernel
   (:use #:cl)
   (:export
-   ;; (2) readmacros (#M and #Z)
-
-   ;; (5) declarations and types (note dual meaning of series)
-   #:optimizable-series-function #:off-line-port ; series
+   ;; declarations and types (SERIES is one too)
+   #:optimizable-series-function #:off-line-port
    #:series-element-type #:propagate-alterability
    #:indefinite-extent
-
-   ;; (10) special functions
+   ;; special functions
    #:alter #:to-alter #:encapsulated #:terminate-producing
    #:next-in #:next-out
    #:generator
    #:gatherer #:result-of
    #:gather-next #:gather-result #:gatherlet #:gathering
    #:fgather-next #:fgather-result #:fgatherlet #:fgathering
-
-   ;; (55) main line functions
+   ;; main line functions
    #:make-series #:series #:scan #:scan-multiple #:scan-range
    #:scan-sublists #:scan-fn #:scan-fn-inclusive #:scan-lists-of-lists
    #:scan-lists-of-lists-fringe #:scan-file #:scan-stream #:scan-hash #:scan-alist
@@ -64,8 +60,7 @@
    #:collecting-fn #:cotruncate #:latch #:until #:until-if #:positions
    #:choose #:choose-if #:spread #:expand #:mask #:subseries #:mingle
    #:catenate #:split #:split-if #:producing #:chunk
-
-   ;; (5) variables
+   ;; variables
    #:*series-expression-cache*
    #:*last-series-loop*
    #:*last-series-error*

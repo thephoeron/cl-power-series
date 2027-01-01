@@ -84,7 +84,6 @@ OPT-EXPR as its discriminator and its optimizer only while it's expanded."
                               local-p disc-expr opt-expr
                               `(list* 'cl:funcall ',body-fn stuff)))
 
-  ;; It's a macro and body can refer to it
   (cl:defun compute-series-macform (name arglist doc dcl body-code body-fn trigger
                                     local-p disc-expr opt-expr)
     "As COMPUTE-SERIES-MACFORM-2, where the unoptimized form is a call of a local function BODY-FN
@@ -162,7 +161,6 @@ default a macro doesn't, and a function does."
          (setf (get ',name 'series-optimizer) (cl:function ,optimizer-expr))
          ',name)))
 
-  ;; PROTOTYPE VERSION ONLY - DO NOT USE YET
   (defmacro slet1 (def &body forms)
     "Evaluate FORMS with the operator of SERIES that DEF describes, which has the arguments of DEFS.
 This is an unfinished part of the original, and nothing uses it."
@@ -180,7 +178,6 @@ This is an unfinished part of the original, and nothing uses it."
                    forms)))
         `(progn ,@forms)))
 
-  ;; DO NOT USE YET
   (defmacro slet* (defs &body forms)
     "Evaluate FORMS with the operators of SERIES that DEFS describes, each of which can use those
 before it. This is an unfinished part of the original, and nothing uses it."

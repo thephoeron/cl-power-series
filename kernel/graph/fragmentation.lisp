@@ -119,11 +119,8 @@ error says so if there are none, unless ALLOW-ZERO is true."
 
 ;; FRAGMENTATION
 ;;
-;; note this can assume that the vars are gensyms that they only
-;; appear where they are really used.  HERE with the way if works,
-;; because it will not catch nested lets!
-
-;; This is only called from isolate-non-series
+;; This can assume that the vars are gensyms that only appear where they
+;; are really used.
 (cl:defun map-exp (exp vars)
   "EXP with its parts that have none of VARS taken out, for a loop that maps EXP over VARS. Three
 values: the forms that compute these parts before the loop, the rest of EXP, and the variables
@@ -162,7 +159,6 @@ between the two. VARS must be used in EXP for nothing else, and a LET inside EXP
 ;; kinds of problems with binding scopes and scopes for gos and the
 ;; like.
 
-;; This is called only from fragify
 (cl:defun isolate-non-series (n code)
   "A new fragment of the graph that computes CODE, which isn't of SERIES, for N values. Where CODE
 uses a series and implicit mapping is on, no more than needs it is mapped. Special forms other
@@ -230,9 +226,6 @@ than IF aren't mapped, since their bindings and jumps could go wrong."
                                                   1)
                                               expansion)))))))
 
-;; Have to be careful not to macroexpand things twice. If you did, you
-;; could get two copies of some frags on *graph*. Note that a type of
-;; '* means any number of arguments.
 (cl:defun retify (code &optional (type t))
   "The output that has the value of CODE, which is of TYPE. A form isn't expanded twice, since that
 could put its fragments into the graph twice."
@@ -245,11 +238,6 @@ could put its fragments into the graph twice."
             ret
             (car (rets (fragify expansion type)))))))
 
-;;; What the following is doing with the free variables may not be
-;;; quite right.  All in all, it is pretty scary if you refer to local
-;;; lexical vars in a fn in a series expression.  HERE Note that for
-;;; the moment, Series does not realize that you have used a variable
-;;; if this is the only way you use it.
 (cl:defun process-fn (code)
   "CODE, a function inside a series expression, with its macros expanded and its variables renamed.
 A variable of the expression that is used nowhere else isn't seen to be used."

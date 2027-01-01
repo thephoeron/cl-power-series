@@ -26,13 +26,6 @@
 
 (in-package #:series-kernel)
 
-;; This takes a list of forms that may have documentation and/or
-;; declarations in the initial forms.  It parses the declarations and
-;; returns the remaining forms followed by the parsed declarations.
-;; The list allowed-dcls specifies what kinds of declarations are
-;; allowed. Error messages are given if any other kind of declaration
-;; is found. Each allowed-dcl must be one of the symbols declared
-;; special below.
 (cl:defun decode-dcls (forms allowed-dcls)
   "FORMS without the docstring and the declarations at their start, and what these say for each
 symbol of ALLOWED-DCLS, as more values. The symbols are DOC, IGNORES, TYPES, PROPS, OPTS,

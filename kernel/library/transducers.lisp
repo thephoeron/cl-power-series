@@ -111,7 +111,7 @@ is assumed."
                          nil))))) ; series dataflow constraint takes care
 
 (defS until1 (bools items)
-  "Returns ITEMS up to, but not including, the first non-null element of BOOLS."
+  "ITEMS up to, but not including, the element where BOOLS has its first non-null one."
   (fragl ((bools t) (items t)) ((items t)) () ()
          ()
          ((if bools (go end)))
@@ -121,9 +121,10 @@ is assumed."
 
 ;; API
 (defS until (bools items-1 &rest items-i)
-  "(until bools items-1 &rest series-inputs)
+  "(until bools items-1 &rest items-i)
 
-Returns ITEMS-I up to, but not including, the first non-null element of BOOLS."
+Returns ITEMS-1 and each of the series ITEMS-I, as values, up to, but not including, the element
+where BOOLS has its first non-null one."
   (if (null items-i)
       (until1 bools items-1)
       (apply #'cotruncate
@@ -140,16 +141,17 @@ Returns ITEMS-I up to, but not including, the first non-null element of BOOLS."
             bools items-1 items-i))))
 
 (defS until-if1 (pred items other-items)
-  "Returns ITEMS up to, but not including, the first element which satisfies PRED."
+  "OTHER-ITEMS up to, but not including, the element where ITEMS has the first one that satisfies
+PRED."
   (fragl ((pred) (items t) (other-items t)) ((other-items t)) () ()
          () ((if (cl:funcall pred items) (go end))) () () nil))
 
 ;; API
 (defS until-if (pred items-1 &rest items-i)
-  "(until-if pred items-1 &rest series-inputs)
+  "(until-if pred items-1 &rest items-i)
 
-Returns ITEMS-i up to, but not including, the first element which
-satisfies PRED."
+Returns ITEMS-1 and each of the series ITEMS-I, as values, up to, but not including, the element
+where ITEMS-1 has the first one that satisfies PRED."
   (if (null items-i)
       (until-if1 pred items-1 items-1)
       (apply #'cotruncate
@@ -174,8 +176,7 @@ satisfies PRED."
 (defS positions (bools)
   "(positions bools)
 
-Returns a series of the positions of non-null elements in bools.
-Positions are counted from 0."
+Returns a series of the positions of non-null elements in BOOLS.  Positions are counted from 0."
   (fragl ((bools t -X-)) ((index t)) ((index fixnum -1))
          ()
          ()
@@ -185,9 +186,9 @@ Positions are counted from 0."
 (defS mask (monotonic-indices)
   "(mask monotonic-indices)
 
-Creates a series containing T in the indicated positions and NIL
-elsewhere.  The positions must be a strictly increasing series of
-non-negative integers."
+Creates a series containing T in the indicated positions and NIL elsewhere.  The positions must be
+a strictly increasing series of non-negative integers.  The output is unbounded: after the last
+position it goes on with NIL."
   (fragl ((monotonic-indices t -x- d)) ((bools t))
          ((bools boolean t) (index fixnum 0))
          ()
@@ -203,9 +204,8 @@ non-negative integers."
 (defS choose (bools &optional (items nil items-p))
   "(choose bools &optional (items bools))
 
-Chooses the elements of ITEMS corresponding to non-null elements of
-BOOLS.  If ITEMS is not given, then the non-null elements of BOOLS is
-returned"
+Chooses the elements of ITEMS corresponding to non-null elements of BOOLS.  If ITEMS is not given,
+then the non-null elements of BOOLS are returned."
   (cond (items-p
          (fragl ((bools t) (items t)) ((items t -X-)) () ()
                 () ((if (not bools) (go F)) -X- F) () () nil))
@@ -237,13 +237,11 @@ Chooses the elements of ITEMS for which PRED is non-null."
 (defS expand (bools items &optional (default nil))
   "(expand bools items &optional (default nil))
 
-The output contains the elements of the input series ITEMS spread out
-into the positions specified by the non-null elements in BOOLS---that
-is, ITEMS[j] is in the position occupied by the jth non-null element
-in BOOLS.  The other positions in the output are occupied by DEFAULT.
-The output stops as soon as BOOLS runs out of elements or a non-null
-element in BOOLS is encountered for which there is no corresponding
-element in ITEMS."
+The output contains the elements of the input series ITEMS spread out into the positions specified
+by the non-null elements in BOOLS---that is, ITEMS[j] is in the position occupied by the jth
+non-null element in BOOLS.  The other positions in the output are occupied by DEFAULT.  The output
+stops as soon as BOOLS runs out of elements or a non-null element in BOOLS is encountered for
+which there is no corresponding element in ITEMS."
   (fragl ((bools t) (items t -X-) (default)) ((expanded t))
          ((expanded (series-element-type items default)))
          ()
@@ -255,12 +253,11 @@ element in ITEMS."
 
 ;; API
 (defS spread (gaps items &optional (default nil))
-  "(spread gaps items &optional (default nil)
+  "(spread gaps items &optional (default nil))
 
-SPREAD is quite similar to EXPAND, except instead of giving booleans
-on where to put the items, GAPS are specified which indicate how far
-apart the items should be.  A gap of 0 means the items will be
-adjacent."
+SPREAD is quite similar to EXPAND, except instead of giving booleans on where to put the items,
+GAPS are specified which indicate how far apart the items should be.  Each gap says how many
+copies of DEFAULT come before its item.  A gap of 0 means the items will be adjacent."
   (fragl ((gaps t) (items t) (default)) ((expanded t -X-))
          ((expanded (series-element-type items default)) (count fixnum))
          ()
@@ -336,9 +333,8 @@ output element comes from ITEMS1. "
                    (t (setq items items2) (setq need2 1))))
          () () nil))
 
-;;; Concatenation
-
-(defS catenate2 (items1 items2) ""
+(defS catenate2 (items1 items2)
+  "The elements of ITEMS1, and then those of ITEMS2."
   (fragl ((items1 t -X- F) (items2 t -Y-)) ((items t))
          ((items t) (flag boolean nil))
          ()
@@ -362,29 +358,9 @@ Concatenates two or more series end to end."
       `(catenate2 ,items1 (catenate ,items2 ,@more-items))
       `(catenate2 ,items1 ,items2)))
 
-#|
-(defS collect-union (&rest items)
-  "Collect the union of 0 or more series sets"
-  (cond ((cddr items)
-	 (collect 'set (apply #'catenate items)))
-	(items
-	 (collect 'list items))
-	(t
-	 nil))
-  :optimizer
-    (cond ((cddr items)
-	   `(collect 'set (catenate ,@items)))
-	  (items
-	   (basic-collect-list items))
-	  (t
-	   nil))
-  :trigger t)
-|#
-
-;;; Splitting
-
 ;; HELPER
 (cl:defun image-of-with-datum (g datum)
+  "The rest of the next element of the generator G, a series of conses, whose first part is DATUM."
   (cl:let (item)
     (loop (setq item (basic-do-next-in g))
           (when (or (null (gen-state g))
@@ -393,6 +369,8 @@ Concatenates two or more series end to end."
 
 ;; OPTIMIZER
 (cl:defun do-split (items stuff bools-p)
+  "The fragment of a SPLIT, if BOOLS-P is true, or of a SPLIT-IF. STUFF has the series of tests, or
+the predicates."
   (cl:let ((frag (make-frag :impure nil))
            (ivar (new-var 'splititems))
            (D (new-var 'dne)))
@@ -448,39 +426,15 @@ elements."
 (defS split-if (items pred &rest more-pred)
   "(split-if items pred &rest more-pred)
 
-Partition the input series ITEMS between several outputs.  If there
-are N test inputs following ITEMS, then there are N+1 outputs.  Each
-input element is placed in exactly one output series, depending on the
-outcome of a sequence of tests.  If the element ITEMS[j] fails the
-first K-1 predicate tests and passes the kth test, it is put in the
-kth output.  If ITEMS[j] fails every test, it is placed in the last
-output.  In addition, all output stops as soon as any series input
-runs out of elements."
+Partition the input series ITEMS between several outputs.  If there are N predicates following
+ITEMS, then there are N+1 outputs.  Each input element is placed in exactly one output series,
+depending on the outcome of a sequence of tests.  If the element ITEMS[j] fails the first K-1
+predicate tests and passes the kth test, it is put in the kth output.  If ITEMS[j] fails every
+test, it is placed in the last output."
   (cl:let* ((preds (list* pred (copy-list more-pred))))
-    ;; FIXME
-    ;;
-    ;; This is a really gross hack because I don't know how
-    ;; this works.  According to bug 516952, the following
-    ;; doesn't work
-    ;;
-    ;; (split-if (scan '(1 2 1 2 3)) (lambda (item) (evenp item)))
-    ;;
-    ;; What happens is something like '(1 (1 2 1 2 3) ..)
-    ;; gets passed to pos-if, which is not expecting a list.
-    ;;
-    ;; However the obvious fix of just taking the car then fails for
-    ;;
-    ;; (split-if #z(1 2 1 2 3) (lambda (item) (evenp item)))
-    ;;
-    ;; because pos-if would have been passed the individual items.
-    ;;
-    ;; So the hack is to see if there is to have promote-series return
-    ;; a second value that tells whether we're returning the series as
-    ;; is (NIL) or we copied the series (T).  Then, if T, we take the
-    ;; car of the item, otherwise just the item.
-    ;;
-    ;; If I (rtoy) were smarter I'd fix this better, but I'm
-    ;; too stupid.
+    ;; PROMOTE-SERIES gives a series whose elements are in lists if ITEMS can be
+    ;; altered, as in (split-if (scan '(1 2 1 2 3)) #'evenp).  The predicates get the
+    ;; elements without the lists.
     (multiple-value-bind (ps altered)
         (promote-series items)
       (let ((pos-lists
@@ -503,7 +457,8 @@ runs out of elements."
 
 ;; API
 (defS every-nth (m n items)
-  "Returns a series of every Nth element of ITEMS, after skipping M elements."
+  "Returns a series of every Nth element of ITEMS, beginning with the Mth. M counts from 1, so M-1
+elements are skipped first."
   (fragl ((m) (n) (items t -X-)) ((items t))
          ((count fixnum (1- m)))
          ()
@@ -513,17 +468,15 @@ runs out of elements."
 
 ;; API
 (defS chunk (m n &optional (items nil items-p))
-  "(chunk m n items)
+  "(chunk m [n] items)
 
-Break up the input series ITEMS into (possibly overlapping) chunks of
-length M.  The starting positions of successive chunks differ by N.
-The inputs M and N must both be positive integers.
+Break up the input series ITEMS into (possibly overlapping) chunks of length M.  The starting
+positions of successive chunks differ by N, which is 1 if it's omitted.  The inputs M and N must
+both be positive integers.
 
-CHUNK produces M output series.  The ith chunk consists of the ith
-elements of the M outputs.  Suppose that the length of ITEMS is L.
-The length of each output is the floor of 1+(L-M)/N.  The ith element
-of the kth output is the (i*n+k)th element of ITEMS (i and k counting
-from zero)."
+CHUNK produces M output series.  The ith chunk consists of the ith elements of the M outputs.
+Suppose that the length of ITEMS is L.  The length of each output is the floor of 1+(L-M)/N.  The
+ith element of the kth output is the (i*n+k)th element of ITEMS (i and k counting from zero)."
   (progn
     (when (not items-p) ; it is actually n that is optional
       (setq items n)

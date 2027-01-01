@@ -202,14 +202,6 @@ also be a star, or the number of the dimensions, as in a type specifier."
           ;; A star, or the number of the dimensions.
           (t nil)))
 
-  ;; DECODE-SEQ-TYPE
-  ;;
-  ;; DECODE-SEQ-TYPE tries to canonicalize the given type into the
-  ;; underlying type.  It returns three values: the sequence type
-  ;; (string, vector, simple-array, sequence), the length of the
-  ;; sequence (or NIL if not known) and the element type of the
-  ;; sequence (or T if not known).  Only a quoted type is known.  Any
-  ;; other form computes one when the expression runs.
   (cl:defun decode-seq-type (type)
     "Take the sequence type in TYPE, a quoted one, apart. Returns three values: what kind it is, one
 of LIST, BAG, SET, ORDERED-SET, VECTOR, SIMPLE-VECTOR, SIMPLE-ARRAY, ARRAY and SEQUENCE; its

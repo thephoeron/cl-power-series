@@ -121,7 +121,7 @@ real one. DEFAULT is the code for a value that has to be of the type too."
   ;; GEN-BASE is the series the generator is generating the elements
   ;; of.
   ;;
-  ;; GEN-BASE is one of two things depending on what kind of series the
+  ;; GEN-STATE is one of two things depending on what kind of series the
   ;; GEN-BASE is.
   ;;
   ;;   For basic-series, it starts out as the data-so-far and is cdr'ed
@@ -133,7 +133,7 @@ real one. DEFAULT is the code for a value that has to be of the type too."
   ;;
   ;;   For image-series, it is a generator for the IMAGE-BASE.
   ;;
-  ;;   In either of the cases above, the GEN-BASE becomes NIL when the
+  ;;   In either of the cases above, the GEN-STATE becomes NIL when the
   ;;   generator is exhausted.
   ;;
   ;; CURRENT-ALTER-INFO is the list of information that is needed to
@@ -180,8 +180,6 @@ violation 24."
            ((basic-series-p s) (data-so-far s))
            (t (ers 60 "~%GENERATOR applied to something that is not a series.")))))
 
-  ;; This returns the next full entry in a generator, or sets the
-  ;; gen-state to NIL indicating the generator is exhausted.
   (cl:defun basic-do-next-in (g)
     "Return the next full entry of the generator G, or set its GEN-STATE to NIL when there's none. A
 full entry is an element, or for a series that can be altered a list of it and what the alteration
@@ -221,9 +219,6 @@ mustn't be used again."
     "Return the next element of GENERATOR, or execute ACTIONS when there's none."
     `(do-next-in ,generator #'(lambda () ,@actions)))
 
-  ;; The following is an example of an image function.  It selects the
-  ;; datum-th part of the full item of the base series as the item of
-  ;; the image series.
   (cl:defun image-of-datum-th (g datum)
     "The element at position DATUM of the next full entry of the generator G. This is the IMAGE-FN
 of a series that is one of several outputs."

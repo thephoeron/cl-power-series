@@ -121,13 +121,11 @@ can go by /EXPR-TEMPLATE/.")
                     (and (symbolp head) (not-expr-like-special-form-p head) (null template))
                     (and *in-series-expr* (eq head 'multiple-value-call)))
             (rrs 6 "~%The form " head " not allowed in SERIES expressions."))
-
           (m-&-r2 code
                   (if (symbolp head)
                       (or template /expr-template/)
                       /eval-all-template/))))))
 
-;; This handles binding lists for LET.
 (cl:defun bind-list (args sequential &aux (pending nil))
   "ARGS, the bindings of a LET, with their values walked, and the variables kept from renaming after
 them. With SEQUENTIAL, each variable is kept from it in the next values too, as in LET*."

@@ -73,8 +73,6 @@
     (and (notany #'series-var-p (rets frag))
          (notany #'series-var-p (args frag))))
 
-  ;; this assumes that every instance of one of series's funny labels is
-  ;; really an instance of that label made by the macros below.
   (cl:defun branches-to (label tree)
     "True if TREE has a GO to LABEL that leaves TREE. A LABEL of SERIES's own is assumed to be used
 for nothing else."
@@ -94,7 +92,6 @@ for nothing else."
     (or (prolog-branches-to end frag)
         (branches-to end (body frag))))
 
-  ;; This gets rid of duplicate labs in a row.
   (cl:defun clean-labs (frag stmtns)
     "FRAG with one label in the place of several in a row in STMTNS. This alters both."
     (cl:let ((alist nil))
@@ -159,13 +156,11 @@ This alters EXPR."
     (when expr
       (cl:let ((cleaned t))
         (clean-tagbody-deadcode expr)
-
-        ;; This should be done better, with the list reversed
+        ;; With the list reversed, once would be enough.
         (tagbody
          L
          (cl:multiple-value-setq (expr cleaned) (clean-tagbody-redundancy expr))
          (if cleaned (go L)))
-
         (if (every #'symbolp expr)
             nil
             (if (every #'(lambda (x) (or (symbolp x) (eq-car x 'go))) expr)
@@ -189,8 +184,6 @@ it, or NIL. This alters EXPR."
           (cons 'tagbody body)
           (car body))))
 
-  ;; This takes a series frag all of whose inputs and outputs are
-  ;; non-series things and makes it into a non-series frag.
   (cl:defun maybe-de-series (frag &optional (prologize t))
     "FRAG, as a fragment without a loop of its own if no port carries a series. Its loop and epilog
 become code of its prolog, or of its body if PROLOGIZE is NIL."

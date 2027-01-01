@@ -26,16 +26,10 @@
 
 (in-package #:series-kernel)
 
-;;;;                  ---- SERIES FUNCTION LIBRARY ----
-
-;; The next few things are optimizers that hang on standard symbols.
-;;
-;; Note the cludging we have to do when the first var is a let-series
-;; var. This is necessary in case this value is going to have to be a
-;; return value as well. We really should have done something better
-;; about specifing free variable outputs so that this mess would not
-;; be necessary.
 (cl:defun my-multi-setq (vars value form)
+  "The fragment of FORM, a form that sets the variables VARS to the values of VALUE. If the first
+variable is one of a LET of SERIES, its output is there twice, since it can be a value of the form
+as well."
   (cl:let* ((type (if (null (cdr vars))
                       t
                       `(values ,@(make-list (length vars) :initial-element t))))
@@ -76,20 +70,23 @@
     frag))
 
 (cl:defun setq-opt (var exp)
+  "The fragment of a SETQ of the variable VAR to EXP."
   (my-multi-setq (list var) exp `(setq ,var ,exp)))
 
 (setf (get 'setq 'series-optimizer) #'setq-opt)
 
-(setf (get 'setq 'returns-series) #'no) ; here should be better than this
+(setf (get 'setq 'returns-series) #'no)
 
 (cl:defun multiple-value-setq-opt (vars exp)
+  "The fragment of a MULTIPLE-VALUE-SETQ of the variables VARS to EXP."
   (my-multi-setq vars exp `(multiple-value-setq ,vars ,exp)))
 
 (setf (get 'multiple-value-setq 'series-optimizer) #'multiple-value-setq-opt)
 
-(setf (get 'multiple-value-setq 'returns-series) #'no) ; here should be better than this
+(setf (get 'multiple-value-setq 'returns-series) #'no)
 
 (cl:defun produces-optimizable-series (original-code)
+  "True if ORIGINAL-CODE returns a series that can be part of a loop."
   (cl:let ((flag t) pred (code original-code))
     (loop
       (cond ((not (and flag (consp code) (symbolp (car code))))
@@ -120,7 +117,10 @@
       `(cl:funcall ,function ,@expr-list)))
 
 ;; EXTENSION
-(defS funcall (function &rest expr-list) "" funcall-by-name
+(defS funcall (function &rest expr-list)
+  "Call FUNCTION on the values of EXPR-LIST. In a series expression, the body of a LAMBDA expression
+becomes part of it, and so does an operator of SERIES, a collector too."
+  funcall-by-name
   :optimizer
   (cond ((and (eq-car function 'function) (symbolp (cadr function))
               (get (cadr function) 'series-optimizer))
@@ -147,11 +147,10 @@
              (produces-optimizable-series
               (car (last (simple-quoted-lambda-body function))))))))
 
-; Binding forms processing
-
 ;; HELPER
-;; ALLOW-MULTIPLE-VARS is true for a list of variables, and :OR-NONE if it may be empty.
 (cl:defun normalize-pair (p allow-multiple-vars)
+  "P, a binding of a LET, as a list of a list of variables and a form. ALLOW-MULTIPLE-VARS is true
+for a list of variables, and :OR-NONE if it may be empty."
   (cond ((variable-p p) (list (list p) nil))
         ((and (consp p) (variable-p (car p)) (= (length p) 2))
          (list (list (car p)) (cadr p)))
@@ -165,6 +164,8 @@
         (t (ers 66 "~%Malformed binding pair " p "."))))
 
 (cl:defun process-let-series-pair (p type-alist allow-multiple-vars)
+  "An alist from the variables that P binds to the outputs that have their values. P is a binding as
+NORMALIZE-PAIR takes it, and TYPE-ALIST has the types of the variables."
   (setq p (normalize-pair p allow-multiple-vars))
   (cl:let* ((vars (car p))
             (types (mapcar #'(lambda (v) (or (cdr (assoc v type-alist)) t))
@@ -180,19 +181,21 @@
             vars rets)))
 
 (cl:defun process-let-forms (forms)
+  "The fragment of the last of FORMS, or of NIL if there are none, with the others put into the
+graph before it."
   (mapc #'(lambda (f) (fragify f '(values))) (butlast forms))
-  (fragify (car (last forms)) '*)) ; forces NIL if no forms.
+  (fragify (car (last forms)) '*))
 
 (cl:defun process-let-series-body (ignore-vars forms alist)
+  "The fragment of the last of FORMS, the body of a LET whose variables are those of ALIST, which is
+now in *RENAMES*. Warn about those of IGNORE-VARS that are used."
   (cl:let* ((initial-alist (mapcar #'(lambda (e) (cons (car e) (cdr e))) alist))
             (frag (process-let-forms forms)))
     (mapc #'(lambda (old new)
-              (cond ((and (eq (cdr old) (cdr new)) ; not setqed.
-                          (null (nxts (cdr new)))) ; current value not used.
+              (cond ((and (eq (cdr old) (cdr new)) ; not set
+                          (null (nxts (cdr new)))) ; and not used, as far as this can tell
                      (if (not (member (car old) ignore-vars))
-                         nil #| ;HERE can get false positives.
-                         (wrs 52 t "~%The variable "
-                              (car old) " is unused in:~%" *call*)|#))
+                         nil))
                     ((member (car old) ignore-vars)
                      (wrs 53 t "~%The variable " (car old)
                           " is declared IGNORE and yet used in:~%" *call*))))
@@ -200,7 +203,10 @@
     frag))
 
 ;; EXTENSION
-(defS multiple-value-bind (vars values &rest body) "" cl:multiple-value-bind
+(defS multiple-value-bind (vars values &rest body)
+  "Evaluate BODY with VARS bound to the values of VALUES, as Common Lisp does. In a series
+expression a value can be a series."
+  cl:multiple-value-bind
   :optimizer
   (cl:multiple-value-bind (forms type-alist ignore-vars opt-decls)
       (decode-dcls body '(types ignores generic-opts))
@@ -219,7 +225,10 @@
       (get 'multiple-value-bind 'returns-series))
 
 ;; EXTENSION
-(defS let (pairs &rest body) "" cl:let
+(defS let (pairs &rest body)
+  "Evaluate BODY with the bindings PAIRS, as Common Lisp does. In a series expression the value of a
+variable can be a series."
+  cl:let
   :optimizer
   (cl:multiple-value-bind (forms type-alist ignore-vars opt-decls)
       (decode-dcls body '(types ignores generic-opts))
@@ -240,7 +249,10 @@
 (setf (get 'cl:let 'returns-series) (get 'let 'returns-series))
 
 ;; EXTENSION
-(defS let* (pairs &rest body) "" cl:let*
+(defS let* (pairs &rest body)
+  "Evaluate BODY with the bindings PAIRS, one after another, as Common Lisp does. In a series
+expression the value of a variable can be a series."
+  cl:let*
   :optimizer
   (cl:multiple-value-bind (forms type-alist ignore-vars opt-decls)
       (decode-dcls body '(types ignores generic-opts))

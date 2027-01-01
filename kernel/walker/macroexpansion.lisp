@@ -58,15 +58,12 @@
 (cl:defun expand-macrolet (code)
   "CODE, with the macros that it defines locally expanded in it, if it's a MACROLET or
 SYMBOL-MACROLET form and the Lisp has a walker that does this. Else, CODE itself."
-  ;; LispWorks' WALKER can handle MACROLET. Remove the expanded
-  ;; MACROLET still sticking around - Seems correct (see
-  ;; above). Optimization hint: Walking once and just removing
-  ;; MACROLETs later?
+  ;; The walker of LispWorks can handle MACROLET, but the MACROLET form is
+  ;; still around its expansion (see above), and is taken away here.
   ;;
   ;; CMUCL's PCL walker behaves like LispWorks.
   ;;
-  ;; Clisp's walker doesn't leave the macrolet forms around so it's a
-  ;; little easier.
+  ;; CLISP's walker doesn't leave the MACROLET form around.
   #+:lispworks
   (loop
     (unless (and (listp code)

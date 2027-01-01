@@ -51,7 +51,6 @@
   (cl:defun merge-frags (frag1 frag2)
     "FRAG2, with everything of FRAG1 put before its own. This alters both fragments."
     (when (must-run frag1) (setf (must-run frag2) t))
-
     (cl:let ((a1 (aux frag1))
              (a2 (aux frag2))
              (p1 (prolog frag1))
@@ -70,7 +69,6 @@
                            (if a2
                                (or p2 (make-list (length a2)))
                                p2))))
-
             (when (or a1 a2)
               (setf (aux frag2)
                     (nconc (if p1
@@ -94,7 +92,6 @@
                             (if p2
                                 (or a2 (make-list (length p2)))
                                 a2))))))
-
     (mapc #'(lambda (s) (setf (fr s) frag2)) (rets frag1))
     (mapc #'(lambda (s) (setf (fr s) frag2)) (args frag1))
     (setf (args frag2) (nconc (args frag1) (args frag2)))

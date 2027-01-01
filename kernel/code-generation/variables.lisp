@@ -78,7 +78,6 @@ alters PROLOGS and CODE."
           (setq prologs (nsublis goes prologs)))
         (when code
           (setq code (nsublis goes code))))
-
       (do ((unfinished t))
           ((not unfinished) (values aux prologs code))
         (cl:multiple-value-bind (bound unbound) (segregate-aux #'cddr aux)
@@ -104,8 +103,6 @@ alters PROLOGS and CODE."
               (setq unfinished goes)
               (setq aux (delete-aux-if #'(lambda (v) (member (car v) goes)) aux))))))))
 
-  ;; The type of a variable that gets elements of TYPE, and DEFAULT where there is
-  ;; none.  DEFAULT is the code for a value, and needn't be of that type.
   (cl:defun padded-type (type default aux)
     "The type of a variable that gets elements of TYPE, and DEFAULT where there is none. DEFAULT is
 the code for a value, and needn't be of that type."

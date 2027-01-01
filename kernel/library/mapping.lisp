@@ -26,24 +26,25 @@
 
 (in-package #:series-kernel)
 
-;; Next we have the definitions of the basic higher order functions.
-
 (declaim (special *state*))
 
-;; Helping functions
+(setf (documentation '*state* 'variable)
+      "The variables that the functions of a fragment use so far, as
+HANDLE-NON-SERIES-STUFF returns them.")
 
 (cl:defun list-of-next (at-end list-of-generators)
+  "The next element of each of LIST-OF-GENERATORS, in a list. AT-END is called if there is none."
   (mapcar #'(lambda (g) (do-next-in g at-end)) list-of-generators))
 
 (cl:defun values-of-next (at-end list-of-generators)
+  "The next element of each of LIST-OF-GENERATORS, as values. AT-END is called if there is none."
   (polyapply #'(lambda (g) (do-next-in g at-end)) list-of-generators))
 
 ;; HELPER
-;;
-;; If function is not a simple quoted function, then a non-series
-;; input is added to frag, and a parameter is added to params so that
-;; the function will get processed right.
 (cl:defun handle-fn-arg (frag function params)
+  "FUNCTION and PARAMS, as two values. If FUNCTION isn't a quoted function with required parameters
+alone, it's computed when the expression runs: FRAG gets an input for it, whose variable takes its
+place, and PARAMS has the form."
   (unless (or (and (eq-car function 'function)
                    (or (symbolp (cadr function))
                        (and (eq-car (cadr function) 'lambda)
@@ -63,16 +64,11 @@
   (values function params))
 
 ;; HELPER
-;;
-;; This makes code for `(multiple-value-setq ,out-vars (funcall ,fn ,@
-;; in-vars)). It always returns a list of a single statement.  Also,
-;; any free references to series::let vars are made non-series inputs
-;; of frag and hooked up to the right things.  (Note macro expansion
-;; has to be done in a nested context so that nested series
-;; expressions will be ok.) (Note also that this has to bypass what
-;; usually happens when macroexpanding function quoted things.  Things
-;; should be sructured differently so that this is not necessary.)
 (cl:defun handle-fn-call (frag out-vars fn in-vars &optional (last? nil))
+  "A list of one form that sets OUT-VARS to the values of FN for IN-VARS. Variables of SERIES's LET
+that FN uses become inputs of FRAG, and are linked where LAST? is true, which is for the last
+function of the fragment. Until then *STATE* has them. The macros in FN are expanded apart from
+the series expression, so that there can be others in it."
   (declare (type list out-vars)
            (type list in-vars))
   (cl:let ((*in-series-expr* nil) (*not-straight-line-code* nil)
@@ -109,15 +105,14 @@
 
 ;; API
 (defS map-fn (type function &rest args)
-  "(map-fn type function &rest series-inputs)
+  "(map-fn type function &rest args)
 
-The higher-order function map-fn supports the general concept of
-mapping. The TYPE argument is a type specifier indicating the type of
-values returned by FUNCTION. The values construct can be used to
-indicate multiple types; however, TYPE cannot indicate zero values. If
-TYPE indicates m types , then map-fn returns m series T1, ..., Tm,
-where Ti has the type (series ). The argument FUNCTION is a
-function. The remaining arguments (if any) are all series. "
+The higher-order function MAP-FN supports the general concept of mapping.  The TYPE argument is a
+type specifier indicating the type of values returned by FUNCTION.  The VALUES construct can be
+used to indicate multiple types; however, TYPE cannot indicate zero values.  If TYPE indicates m
+types t1, ..., tm, then MAP-FN returns m series T1, ..., Tm, where Ti has the type (SERIES ti).
+The argument FUNCTION is a function.  The remaining arguments are all series, and the output ends
+with the shortest of them.  Without any, it's unbounded."
   (cl:let ((n (length (decode-type-arg type))))
     (setq args (copy-list args))
     (cond ((= n 1)
@@ -159,6 +154,8 @@ function. The remaining arguments (if any) are all series. "
 ;; OPTIMIZER
 (cl:defun scan-fn-opt (wrap-fn inclusive-p type init step
                        &optional (test nil test-p))
+  "The fragment of a SCAN-FN, or of a SCAN-FN-INCLUSIVE if INCLUSIVE-P is true. WRAP-FN is the
+function of an ENCAPSULATED, or NIL."
   (cl:let* ((types (decode-type-arg (must-be-quoted type)))
             (params nil)
             (frag (make-frag :impure :fun))
@@ -203,6 +200,7 @@ function. The remaining arguments (if any) are all series. "
 
 ;; OPTIMIZER
 (cl:defun collect-fn-opt (wrap-fn type inits function &rest args)
+  "The fragment of a COLLECT-FN. WRAP-FN is the function of an ENCAPSULATED, or NIL."
   (declare (type list args))
   (cl:let* ((types (decode-type-arg (must-be-quoted type)))
             (params nil)
@@ -227,8 +225,8 @@ function. The remaining arguments (if any) are all series. "
           (handle-fn-call frag out-vars function (append out-vars in-vars) t))
     (apply-frag frag params)))
 
-;; needed because collect is a macro
 (cl:defun basic-collect-list (items)
+  "The elements of the series ITEMS in a list. COLLECT is a macro, and can't be used here."
   (compiler-let ((*optimize-series-expressions* nil))
     (fragl ((items t)) ((lst))
            ((lastcons cons (list nil))
@@ -241,6 +239,8 @@ function. The remaining arguments (if any) are all series. "
            nil)))
 
 (cl:defun scan-multi-out->scan-list-out (fn type init step test)
+  "The series that FN, which is SCAN-FN or SCAN-FN-INCLUSIVE, makes of INIT, STEP and TEST for the
+values of TYPE, as one series of lists."
   (compiler-let ((*optimize-series-expressions* nil))
     (cl:let ((n (length (decode-type-arg type))))
       (cl:flet ((new-init () (forceL n (multiple-value-list (cl:funcall init))))
@@ -250,6 +250,7 @@ function. The remaining arguments (if any) are all series. "
         (cl:funcall fn t #'new-init #'new-step #'new-test)))))
 
 (defmacro encapsulated-macro (encapsulating-fn scanner-or-collector)
+  "ENCAPSULATED where it isn't optimized. A scanner runs to its end at once there."
   (unless (or (eq-car encapsulating-fn 'function)
               (eq-car encapsulating-fn 'lambda))
     (ers 68 "~%First ENCAPSULATING arg " encapsulating-fn
@@ -272,7 +273,11 @@ function. The remaining arguments (if any) are all series. "
 
 ;; API
 (defS encapsulated (encapsulating-fn scanner-or-collector)
-  "Specifies an encapsulating form to be used with a scanner or collector."
+  "(encapsulated encapsulating-fn scanner-or-collector)
+
+Specifies an encapsulating form to be used with a scanner or collector.  ENCAPSULATING-FN is a
+quoted function that takes the code of the loop and returns it with the form around it.
+SCANNER-OR-COLLECTOR is a call of SCAN-FN with a test, SCAN-FN-INCLUSIVE or COLLECT-FN."
   encapsulated-macro
   :optimizer
   (progn
@@ -290,13 +295,12 @@ function. The remaining arguments (if any) are all series. "
            (apply #'collect-fn-opt encapsulating-fn (cdr scanner-or-collector)))
           (t (ers 69 "~%Malformed second arg to ENCAPSULATING arg "
                   scanner-or-collector "."))))
-
   :trigger t
   :discriminator (or (eq-car (caddr call) 'scan-fn)
                      (eq-car (caddr call) 'scan-fn-inclusive)))
 
-;;needed because collect-fn is macro
 (cl:defun basic-collect-fn (inits function &rest args)
+  "COLLECT-FN for one value. COLLECT-FN is a macro, and can't be used here."
   (declare (dynamic-extent args))
   (declare (type list args))
   (cl:flet ((gen-unopt ()
@@ -352,11 +356,11 @@ function. The remaining arguments (if any) are all series. "
 
 ;; API
 (defS collect-fn (type inits function &rest args)
-  "(collect-fn type init-function function &rest args)
+  "(collect-fn type inits function &rest args)
 
-Computes a cumulative value by applying FUNCTION to the elements of ITEMS.
-INIT-FUNCTION specifies the initial value(s).  Like COLLECTING-FN, but
-only the last element of each series is returned."
+Computes a cumulative value by applying FUNCTION to the value so far and the elements of the
+series ARGS.  INITS is a function that returns the initial value(s).  Like COLLECTING-FN, but only
+the last element of each series is returned, or the initial value(s) if there is none."
   (cl:let ((n (length (decode-type-arg type))))
     (setq args (copy-list args))
     (cond ((= n 1) (apply #'basic-collect-fn inits function args))
@@ -373,25 +377,23 @@ only the last element of each series is returned."
   (apply #'collect-fn-opt nil type inits function args)
   :trigger t)
 
-;;; Hint to users: to avoid inits, add an extra init that acts like a flag.
+;;; To do without INITS, have one more value that acts as a flag.
 
 ;; API
 (defS collecting-fn (type inits function &rest args)
-  "(collecting-fn type init function &rest series-inputs)
+  "(collecting-fn type inits function &rest args)
 
-Computes cumulative values by applying FUNCTION to the elements of
-ITEMS.  TYPE specifies the type of values returned by FUNCTION.  INIT
-is a function that returns the initial values for the series.  The
-output, t1,..., tm, are computed as follows:
+Computes cumulative values by applying FUNCTION to the elements of the series ARGS, s1, ..., sn.
+TYPE specifies the type of values returned by FUNCTION.  INITS is a function that returns the
+initial values for the series.  The output series, t1, ..., tm, are computed as follows:
 
- (values t1[0] ... tm[0] =
-	(multiple-value-call function (funcall init) s1[0] ... sn[0])
-	
- (values t1[j] ... tm[j] =
-	(funcall function t1[j-1] ... tm[j-1] s1[j] ... sn[j])
+ (values t1[0] ... tm[0]) =
+   (multiple-value-call function (funcall inits) s1[0] ... sn[0])
 
-where s1[j],...,sn[j] are the j'th elements of the n input series.	
-"
+ (values t1[j] ... tm[j]) =
+   (funcall function t1[j-1] ... tm[j-1] s1[j] ... sn[j])
+
+where s1[j], ..., sn[j] are the j'th elements of the n input series."
   (cl:let ((n (length (decode-type-arg type))))
     (setq args (copy-list args))
     (cond ((= n 1)
@@ -441,18 +443,17 @@ where s1[j],...,sn[j] are the j'th elements of the n input series.
 (defS scan-fn (type init step &optional (test nil test-p))
   "(scan-fn type init step &optional test)
 
-Enumerates a series.  TYPE specifies the type of the value(s) returned
-by INIT and STEP.  The elements are computed as follows:
+Enumerates a series.  TYPE specifies the type of the value(s) returned by INIT and STEP.  The
+elements are computed as follows:
 
  (values t1[0] ... tm[0]) = (funcall init)
  (values t1[j] ... tm[j]) = (funcall step t1[j-1] ... tm[j-1])
 
 where t1, ..., tm are the output series.
 
-If TEST is not specified, the output is unbounded.  If TEST is
-specified, the output is terminated when (funcall tests t1[j]
-... tm[j]) is non-NIL.  The elements that cause termination are 
-not part of the output."
+If TEST is not specified, the output is unbounded.  If TEST is specified, the output is terminated
+when (funcall test t1[j] ... tm[j]) is non-NIL.  The elements that cause termination are not part
+of the output."
   (cl:let ((n (length (decode-type-arg type))))
     (when (not test-p)
       (setq test #'never))
@@ -478,20 +479,18 @@ not part of the output."
 
 ;; API
 (defS scan-fn-inclusive (type init step test)
-  "(scan-fn-inclusive type init step &optional test)
+  "(scan-fn-inclusive type init step test)
 
-Enumerates a series.  TYPE specifies the type of the value(s) returned
-by INIT and STEP.  The elements are computed as follows:
+Enumerates a series.  TYPE specifies the type of the value(s) returned by INIT and STEP.  The
+elements are computed as follows:
 
  (values t1[0] ... tm[0]) = (funcall init)
  (values t1[j] ... tm[j]) = (funcall step t1[j-1] ... tm[j-1])
 
 where t1, ..., tm are the output series.
 
-If TEST is not specified, the output is unbounded.  If TEST is
-specified, the output is terminated when (funcall tests t1[j]
-... tm[j]) is non-NIL.  The elements that cause termination are 
-part of the output."
+The output is terminated when (funcall test t1[j] ... tm[j]) is non-NIL.  The elements that cause
+termination are part of the output."
   (cl:let ((n (length (decode-type-arg type))))
     (cond ((= n 1)
            (fragl ((init) (step) (test)) ((prior-state t))
@@ -512,10 +511,10 @@ part of the output."
   :optimizer
   (scan-fn-opt nil t type init step test))
 
-;;; various easy ways of doing mapping
-
 ;; CODEGEN
 (cl:defun mapit (type fn args)
+  "The MAP-FN form that maps FN, the name of a function or macro or a LAMBDA expression, over ARGS,
+for values of TYPE."
   (if (not (symbolp fn))
       `(map-fn ',type (function ,fn) ,@args)
       (cl:let ((vars (do ((a args (cdr a))
@@ -523,11 +522,11 @@ part of the output."
                          ((null a) (return l)))))
         `(map-fn ',type (function (lambda ,vars (,fn ,@vars))) ,@args))))
 
-;; put on #M
 (cl:defun abbreviated-map-fn-reader (stream subchar arg)
+  "Read #M, or #nM with the number of values ARG, as the symbol of the macro that does the mapping."
   (declare (ignore stream subchar))
   (case arg
-    ((nil) '\#M) ; the macros actually do the work.
+    ((nil) '\#M)
     (1 '\#1M)
     (2 '\#2M)
     (3 '\#3M)
@@ -536,25 +535,35 @@ part of the output."
     (otherwise
      (error "The numeric argument to #M must be between 1 and 5 inclusive"))))
 
-; (set-dispatch-macro-character #\# #\M (cl:function abbreviated-map-fn-reader))
+(defmacro \#M (fn &rest args)
+  "Map FN over the series ARGS, as MAP-FN does. The reader gives this for #M."
+  (mapit t fn args))
 
-(defmacro \#M (fn &rest args) (mapit t fn args))
+(defmacro \#1M (fn &rest args)
+  "Map FN over the series ARGS, as MAP-FN does. The reader gives this for #1M."
+  (mapit t fn args))
 
-(defmacro \#1M (fn &rest args) (mapit t fn args))
+(defmacro \#2M (fn &rest args)
+  "Map FN over the series ARGS, as MAP-FN does, for two values. The reader gives this for #2M."
+  (mapit '(values t t) fn args))
 
-(defmacro \#2M (fn &rest args) (mapit '(values t t) fn args))
+(defmacro \#3M (fn &rest args)
+  "Map FN over the series ARGS, as MAP-FN does, for three values. The reader gives this for #3M."
+  (mapit '(values t t t) fn args))
 
-(defmacro \#3M (fn &rest args) (mapit '(values t t t) fn args))
+(defmacro \#4M (fn &rest args)
+  "Map FN over the series ARGS, as MAP-FN does, for four values. The reader gives this for #4M."
+  (mapit '(values t t t t) fn args))
 
-(defmacro \#4M (fn &rest args) (mapit '(values t t t t) fn args))
-
-(defmacro \#5M (fn &rest args) (mapit '(values t t t t t) fn args))
+(defmacro \#5M (fn &rest args)
+  "Map FN over the series ARGS, as MAP-FN does, for five values. The reader gives this for #5M."
+  (mapit '(values t t t t t) fn args))
 
 ;; API
 (defS collect-ignore (items)
-  "(collect-ignore series)
+  "(collect-ignore items)
 
-Like COLLECT, but any output that would have been returned is
-discarded.  In particular, no results are consed at all."
+Like COLLECT, but any output that would have been returned is discarded.  In particular, no
+results are consed at all. The value NIL is returned."
   (fragl ((items t)) (nil) () () () () () () nil)
   :trigger t)

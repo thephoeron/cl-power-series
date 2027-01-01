@@ -76,7 +76,6 @@
       (t (star2t type)))))
 
 ;; TYPING
-;; this is also used by PROTECT-FROM-SETQ in an odd way.
 (cl:defun coerce-to-type (type ret)
   "Give the variable of the output RET the type TYPE, if that says more than the type it has, and
 warn where one is a series and the other isn't. The walk over the variables that are set calls
@@ -96,7 +95,7 @@ this too."
       (when (and aux (not (subtypep (cadr aux) type)))
         (setf (cadr aux) type)))))
 
-;; This is only used by fragify
+;; TYPING
 (cl:defun coerce-to-types (types frag)
   "FRAG, with as many outputs as TYPES has types, and of these types. Outputs that are missing are
 NIL. TYPES can be *, for any outputs."

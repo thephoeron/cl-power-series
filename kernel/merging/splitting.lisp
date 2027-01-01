@@ -33,14 +33,6 @@
 ;;; messages better and allows all the right code motion to happen
 ;;; easily.
 
-;; This splits the graph by dividing it into two parts (part1 and
-;; part2) so that to-follow is in part1, there is no data flow from
-;; part2 to part1 and all of the data flow from part1 to part2
-;; satisfies the predicate CROSSABLE.
-;;
-;; The splitting is done by marker propagation (using the marker
-;; 2). The algorithm used has the effect of minimizing part1, which
-;; among other things, guarantees that it is fully connected.
 (cl:defun split-after (frag crossable)
   "The graph in two parts, as two values: FRAG with the fragments that have to be with it, and the
 rest. Nothing goes from the second part to the first, and CROSSABLE is true for the output and the
@@ -99,7 +91,6 @@ be, so it's connected. This sets mark 2, and clears all marks at the end."
 ;;; would fail to detect some problems, and the overall theory would
 ;;; be overly strict.
 
-;; This is only called from non-series-dflow-split
 (cl:defun do-non-series-dflow-split (ret arg)
   "Split the graph at the link from RET to ARG, which carries no series, and split both parts
 further. The value is a list that starts with DFLOW."
@@ -268,7 +259,6 @@ the expression, as far as the links allow."
 ;; off-line input which is now still in part1.  This forces complex
 ;; merging cases to be handled.
 
-;; This is only called from off-line-split
 (cl:defun insert-off-line-dummy-frag (ret args)
   "Put a fragment that changes nothing between the output RET and its inputs ARGS, and return its
 input."
@@ -287,7 +277,6 @@ input."
     (mark 1 dummy-frag) ; it belongs to the part that is being split
     dummy-arg))
 
-;; This is only called from off-line-split
 (cl:defun do-off-line-split (ret arg)
   "Split the graph at the link from RET to ARG, one of which at least is off-line, and split both
 parts further. The value is the form that merges them."
@@ -327,7 +316,6 @@ parts further. The value is the form that merges them."
               (return-from top (do-off-line-split ret (car args)))))))
       `(on-line-merge ',*graph*))))
 
-;; This is only called from do-splitting
 (cl:defun non-series-split (*graph*)
   "The form that merges the graph, split where no series goes from one part to another, and then at
 the off-line ports."
@@ -336,7 +324,6 @@ the off-line ports."
     (cons 'non-series-merge-list
           (mapcar #'off-line-split subexprs))))
 
-;; This is only called from mergify
 (cl:defun do-splitting (*graph*)
   "The form that merges the graph. All splitting is done before any of the merging."
   (reset-marks 0)

@@ -28,10 +28,9 @@
 
 ;; API
 (defS series (expr &rest expr-list)
-  "(series arg &rest args)
+  "(series expr &rest expr-list)
 
-Creates an infinite series that endlessly repeats the given items in
-the order given."
+Creates an infinite series that endlessly repeats the given items in the order given."
   (cond ((null expr-list)
          (fragl ((expr)) ((expr t)) () () () () () () :args))
         (t (cl:let ((full-expr-list
@@ -47,19 +46,7 @@ the order given."
                     ()
                     :args))))
   :optimizer
-  ;; This is essentially identical to the above code except that
-  ;; FULL-EXPR-LIST is (LIST <items>).  Not 100% sure about this, but
-  ;; unexpected things happen if we don't.
-  ;;
-  ;; Some examples (noted on comp.lang.lisp by Szymon 'tichy' on Sat,
-  ;; Jul 7, 2007):
-  ;; (positions (series t nil)) -> #z(0 1 2 3 4 6 7 10 12 13 ...)
-  ;; (series t nil) -> #z(list t nil list t nil ...)
-  ;;
-  ;; I believe these are wrong.  (How can I add such tests to the test
-  ;; scripts?)  The first test should return #z(0 2 4 6 8 10 ...) and
-  ;; the second should return #z(t nil t nil ...)
-  ;;
+  ;; This is the code above, except that FULL-EXPR-LIST is a form that makes the list.
   (cond ((null expr-list)
          (fragl ((expr)) ((expr t)) () () () () () () :args))
         (t (cl:let ((full-expr-list
@@ -76,7 +63,8 @@ the order given."
                     :args)))))
 
 ;; API
-(defS literal-series (seq) ""
+(defS literal-series (seq)
+  "The series with the elements of the list SEQ, which isn't altered. The reader gives this for #Z."
   (make-phys :data-list seq)
   :optimizer
   (+frag
@@ -87,13 +75,14 @@ the order given."
                          (setq listptr (cdr listptr)))
                      ()
                      ()
-                     nil)))) ; pure because seq is literal
+                     nil)))) ; it's pure, because SEQ is literal
      (add-prolog frag `(setq ,(car (first-aux (aux frag))) ,seq))
      frag)))
 
 ;; put on #Z
 
 (cl:defun series-reader (stream subchar arg)
+  "Read #Z and a list after it, as a LITERAL-SERIES form. A circular list is reported as error 100."
   (declare (ignore subchar arg))
   (cl:let ((items (read stream t nil t)))
     (cl:unless (list-length items)
@@ -103,7 +92,9 @@ the order given."
 
 ;; API
 (defS make-series (item &rest item-list)
-  "Creates a series of the items."
+  "(make-series item &rest item-list)
+
+Creates a series of the items."
   (make-phys :data-list (cons item (copy-list item-list)))
   :optimizer
   (macroexpand `(scan (list ,item ,@(copy-list item-list)))))

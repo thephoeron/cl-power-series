@@ -26,7 +26,6 @@
 
 (in-package #:series-kernel)
 
-;; This is only called from kill-dead-code
 (cl:defun reap-frag (frag)
   "Take FRAG, which has no outputs, out of the graph, with the outputs that only it used."
   (dolist (a (args frag))
@@ -35,7 +34,6 @@
       (when (null (nxts r)) (kill-ret r))))
   (setq *graph* (delete frag *graph*)))
 
-;; This is only called from mergify
 (cl:defun kill-dead-code ()
   "Take the fragments that nothing uses and that needn't run out of the graph."
   (setq *graph* (nreverse *graph*))

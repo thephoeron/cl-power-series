@@ -26,9 +26,9 @@
 
 (in-package #:series-kernel)
 
-;; The alter form found probably refers to vars which are not OLD
-;; itself. For this to be OK, we must be sure that these variables
-;; must never be renamed.  To ensure that, we must ensure that none of
+;; The alter form found probably refers to variables which are not OLD
+;; itself. For this to be OK, these variables must never be renamed.
+;; To ensure that, we must ensure that none of
 ;; these variables are ever inputs.  (Aux variables are not renamed
 ;; and return variables are not renamed as long as they are not also
 ;; inputs.)  This requires care on the part of all standard functions
@@ -40,6 +40,8 @@
 ;; the dflow is logically correct.
 
 (cl:defun find-alter-form (ret)
+  "The form that alters an element of the output RET, or NIL. It comes from the fragment that made
+the element, if others only passed it on. Nothing uses this: FIND-ALTER-FORMS took its place."
   (cl:let* ((v (var ret))
             (form (cadr (assoc v (alterable (fr ret))))))
     (if form
@@ -49,30 +51,28 @@
                     (equal (prolog (fr ret)) (makeprolog `((setq ,v ,(var a))))))
             (return (find-alter-form (prv a))))))))
 
-;; I'm leaving the above as a reference.  It turns out that in some
-;; cases such as the following:
-;;    (defstruct vec x y z)
-;;    (defun scan-vec (vec)
-;;      (declare (optimizable-series-function))
-;;      (to-alter (make-series (vec-x vec) (vec-y vec) (vec-z vec))
-;; 		#'(lambda (new-value index v)
-;; 		    (ecase index
-;; 		      (0 (setf (vec-x v) new-value))
-;; 		      (1 (setf (vec-y v) new-value))
-;; 		      (2 (setf (vec-z v) new-value))))
-;; 		(scan-range :from 0)
-;; 		(make-series vec vec vec)))
-;;     (let ((vec (make-vec :x 1 :y 2 :z 3)))
-;;       (alter (scan-vec vec) (series 0))
-;;       vec)
+;; A fragment can have several forms that alter the same output, as in this example,
+;; and ALTER needs all of them:
 ;;
-;; that there are several forms in the alterable slot of the frag.  So
-;; we remove all forms that aren't for the current var and return all
-;; forms so ALTER can drop them into the code.
+;; (defstruct vec x y z)
 ;;
-;; I'm not really sure this is all right, but we definitely need the
-;; more than just the first match, as FIND-ALTER-FORM does.
+;; (defun scan-vec (vec)
+;;   (declare (optimizable-series-function))
+;;   (to-alter (make-series (vec-x vec) (vec-y vec) (vec-z vec))
+;;             #'(lambda (new-value index v)
+;;                 (ecase index
+;;                   (0 (setf (vec-x v) new-value))
+;;                   (1 (setf (vec-y v) new-value))
+;;                   (2 (setf (vec-z v) new-value))))
+;;             (scan-range :from 0)
+;;             (make-series vec vec vec)))
+;;
+;; (let ((vec (make-vec :x 1 :y 2 :z 3)))
+;;   (alter (scan-vec vec) (series 0))
+;;   vec)
 (cl:defun find-alter-forms (ret)
+  "The entries of the alterable outputs that alter an element of the output RET, or NIL. They come
+from the fragment that made the element, if others only passed it on."
   (cl:let* ((v (var ret))
             (forms (remove-if-not #'(lambda (item)
                                       (eql v (car item)))
@@ -85,9 +85,12 @@
             (return (find-alter-forms (prv a))))))))
 
 ;; API
-
 (defS alter (destinations items)
-  "Alters the values in DESTINATIONS to be ITEMS."
+  "(alter destinations items)
+
+Alters the elements of the series DESTINATIONS to be those of the series ITEMS, in the object that
+they come from, and returns NIL.  It stops at the end of the shorter series.  DESTINATIONS has to
+be alterable, as a series from SCAN or TO-ALTER is."
   (fragl ((destinations) (items t)) ((result))
          ((gen generator (generator destinations))
           (result null nil))
@@ -123,7 +126,10 @@
 
 ;; API
 (defS to-alter (series alter-function &rest other-inputs)
-  "Specifies how to alter SERIES."
+  "(to-alter series alter-function &rest other-inputs)
+
+Returns SERIES with ALTER-FUNCTION as what alters it.  When ALTER changes an element, it calls
+ALTER-FUNCTION with the new value and the elements of the series OTHER-INPUTS at the same place."
   (progn (setq other-inputs (copy-list other-inputs))
          (cl:let ((series (generator series))
                   (others (mapcar #'generator other-inputs)))

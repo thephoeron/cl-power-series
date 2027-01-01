@@ -33,7 +33,6 @@
 ;; compiler will then minimize the number of variables actually used
 ;; at run time.
 
-;; This is only called from mergify
 (cl:defun do-substitution (&aux code ret killable)
   "Take fragments that only return a constant out of the graph, and put the constant in the place of
 the variables that it goes to, where that's sure to mean the same."

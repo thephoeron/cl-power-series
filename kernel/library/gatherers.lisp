@@ -26,8 +26,6 @@
 
 (in-package #:series-kernel)
 
-;;;;                          ---- GATHERERS ----
-
 ;;; The following functions support gatherers. No optimization ever
 ;;; applies to gatherers except in PRODUCING and GATHERING.  A
 ;;; gatherer is a function of two arguments.  If the second argument
@@ -39,20 +37,23 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
   (defmacro gather-next (gatherer item)
+    "Give ITEM to GATHERER."
     `(cl:funcall ,gatherer ,item nil))
 
   (defmacro gather-result (gatherer)
+    "The result of GATHERER, which can't be used after this."
     `(cl:funcall ,gatherer nil t)))
 
 (cl:defun next-out (gatherer item)
+  "Give ITEM to GATHERER, and return NIL."
   (gather-next gatherer item)
   nil)
 
 (cl:defun result-of (gatherer)
+  "The result of GATHERER, which can't be used after this."
   (gather-result gatherer))
 
 ;; A collector can have something to do before it reads its input, or after the input ends.
-;; This is only called from gathererify
 (cl:defun goes-beyond-input-p (frag)
   "True if the collector FRAG does anything before its first element or after its last one."
   (cl:let* ((arg (car (args frag)))
@@ -63,7 +64,6 @@
 
 ;; This code runs for each element, and then for the result, when RESULT-P is true and the
 ;; input is at its end.  In between it waits where the collector reads its input.
-;; This is only called from gathererify
 (cl:defun gatherer-with-ends (frag)
   "The code of a gatherer for the collector FRAG, when GOES-BEYOND-INPUT-P."
   (cl:let* ((arg (car (args frag)))
@@ -87,11 +87,11 @@
       ,end (setq ,ended t)
       ,more)))
 
-;; this assumes the frag is a one-in one-out collector and that if
-;; there are wrappers, they are only relevant to the epilog.
 ;; A collector that has its result before the last element jumps to END.
 ;; The gatherer notes that, and ignores the values that come after.
 (cl:defun gathererify (frag)
+  "The code of a gatherer for the collector FRAG, a fragment with one input and one output. If it
+has wrappers, they are for the epilog alone."
   (cl:let* ((with-ends (goes-beyond-input-p frag))
             (code (cond (with-ends (gatherer-with-ends frag))
                         (t
@@ -120,6 +120,8 @@
                                           (t ,ecode ,(var (car (rets frag)))))))))))))
 
 (cl:defun frag-for-collector (collector *env*)
+  "The fragment of COLLECTOR, the name of a collector or a LAMBDA expression. Error 61 is reported
+if it doesn't have one series input and one output that isn't a series."
   (cl:let ((frag
             (top-starting-series-expr collector
               (progn
@@ -147,10 +149,14 @@
     frag))
 
 (cl:defun gather-sanitize (collector)
+  "A function that applies COLLECTOR to a list in the place of a series. Nothing uses this."
   (cl:let ((x (new-var 'gather)))
     `#'(lambda (,x) (funcall ,collector (scan (collect ,x))))))
 
 (cl:defun gatherlet-1 (binder bindifier decls var-collector-pairs *env* body)
+  "BODY inside BINDER, which binds the variables of VAR-COLLECTOR-PAIRS to gatherers for their
+collectors. BINDIFIER makes a binding of the code of a gatherer, in a list, and DECLS are the
+declarations of BODY."
   (cl:let* ((frags (mapcar #'(lambda (p) (frag-for-collector (cadr p) *env*))
                            var-collector-pairs))
             (stuff (mapcar #'gathererify frags))
@@ -176,6 +182,7 @@
     fullbody))
 
 (cl:defun gathering-1 (binder bindifier result-op decls var-collector-pairs *env* body)
+  "As GATHERLET-1, with the results of the gatherers as the values, which RESULT-OP gets."
   (cl:let ((returns (mapcar #'(lambda (p) `(,result-op ,(car p)))
                             var-collector-pairs)))
     (gatherlet-1 binder bindifier decls var-collector-pairs *env*
@@ -186,12 +193,17 @@
 (eval-when (:load-toplevel :execute)
 
   (defmacro fgather-next (gatherer item)
+    "Give ITEM to GATHERER, a local function of FGATHERLET or FGATHERING."
     `(,gatherer ,item nil))
 
   (defmacro fgather-result (gatherer)
+    "The result of GATHERER, a local function of FGATHERLET or FGATHERING, which can't be used after
+this."
     `(,gatherer nil t))
 
   (defmacro gatherer (collector &environment *env*)
+    "A gatherer for COLLECTOR, a function that takes a series and returns one value. NEXT-OUT gives
+it an element, and RESULT-OF takes its result."
     (unless (or (eq-car collector 'function)
                 (eq-car collector 'lambda))
       (cl:let ((x (new-var 'gather)))
@@ -209,19 +221,27 @@
       (gathererify frag)))
 
   (defmacro gatherlet (var-collector-pairs &environment *env* &body body)
+    "Evaluate BODY with the variables of VAR-COLLECTOR-PAIRS bound to gatherers for their
+collectors."
     (gatherlet-1 'cl:let #'list nil var-collector-pairs *env* body))
 
   (defmacro fgatherlet (var-collector-pairs &environment *env* &body body)
+    "As GATHERLET, where the gatherers are local functions, for FGATHER-NEXT and FGATHER-RESULT."
     (gatherlet-1 'cl:flet #'cdadr nil var-collector-pairs *env* body))
 
   (defmacro gathering (var-collector-pairs &environment *env* &body forms)
+    "(gathering ({(var collector)}*) {form}*)
+
+Evaluate FORMS with each variable bound to a gatherer for its collector, and return the results of
+the gatherers as the values.  In FORMS, (NEXT-OUT var item) gives an element to a gatherer."
     (cl:multiple-value-bind (decls body)
         (dynamize-vars (mapcar #'car var-collector-pairs) forms #'eq)
       (gathering-1 'cl:let #'list 'gather-result decls var-collector-pairs *env* body)))
 
   (defmacro fgathering (var-collector-pairs &environment *env* &body forms)
+    "As GATHERING, where the gatherers are local functions. In FORMS, (FGATHER-NEXT var item) gives
+an element to one."
     (cl:multiple-value-bind (decls body)
-
         (dynamize-vars (mapcar #'(lambda (x)
                                    `(function ,(car x)))
                                var-collector-pairs)

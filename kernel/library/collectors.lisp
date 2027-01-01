@@ -26,18 +26,16 @@
 
 (in-package #:series-kernel)
 
-;;;;                          ---- COLLECT ----
-
-;; We put this SERIES function here so the compiler doesn't think it's
-;; a function while compiling gatherers.
+;; COLLECT comes before the gatherers, which the compiler would otherwise take for
+;; calls of a function.
 
 ;; CHECKER
 (cl:defun check-collected-type (type name)
-  "Report error 80 for the collector NAME if TYPE, a quoted type, is SEQUENCE itself.
-SEQUENCE doesn't say what to make, and only a proper subtype of it is allowed."
+  "Report error 80 for the collector NAME if TYPE, a quoted type, is SEQUENCE itself. SEQUENCE
+doesn't say what to make, and only a proper subtype of it is allowed."
   (when (equal type '(quote sequence))
-    (ers 80 "~%The type SEQUENCE doesn't say what to make. Give a proper subtype of it, such as LIST, to "
-         name ".")))
+    (ers 80 "~%The type SEQUENCE doesn't say what to make. Give a proper subtype of it, such ~
+               as LIST, to " name ".")))
 
 ;; HELPER
 (cl:defun any-type (type)
@@ -51,15 +49,15 @@ Unoptimized, this is also in the code for a list or a set, in a place that never
 mustn't show the type, or SBCL gives a full warning."
   `(make-sequence ,(optif 'seq-type '(any-type seq-type)) ,length))
 
-;; seq-type must be a subtype of SEQUENCE or BAG.
-
 ;; API
 (defS collect (seq-type &optional (items nil items-p))
-  "(collect [type] series)
+  "(collect [seq-type] items)
 
-Creates a sequence containing the elements of SERIES.  The TYPE
-argument specifies the type of sequence to be created.  This type must
-be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
+Create a sequence of the elements of the series ITEMS. SEQ-TYPE says what type of sequence, and
+must be a proper subtype of SEQUENCE, or one of these three, which give a list: BAG, for the
+elements in any order, SET, for each element once in any order, and ORDERED-SET, for each element
+once in the order of the series. Elements are the same if they are EQL. If SEQ-TYPE is omitted,
+it's LIST."
   (cl:let (*type* limit el-type)
     (unless items-p ; it is actually seq-type that is optional
       (setq items seq-type)
@@ -130,10 +128,8 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
               ()
               (#-cmu
                (setq seq ,(make-sequence-form 'limit))
-               ;; For some reason seq isn't initialized when
-               ;; *optimize-series-expressions* is nil and this
-               ;; errors out in CMUCL.  This makes sure seq is
-               ;; initialized to something.
+               ;; In CMUCL, SEQ must have a value before this, or it signals an
+               ;; error when the expression isn't optimized.
                #+cmu
                (setq seq (if seq
                              seq
@@ -181,7 +177,6 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
                             (setf (aref seq i) (pop lst)))))
                        ()
                        nil))))
-
           (t
            (efragl ((seq-type) (items t))
                    `(((seq))
@@ -245,12 +240,10 @@ example:
 (defS collect-nconc (items)
   "(collect-nconc items)
 
-COLLECT-NCONC NCONCs the elements of the series LISTS together in
-order and returns the result.  This is the same as COLLECT-APPEND
-except that the input must be a series of lists, the output is always
-a list, the concatenation is done rapidly by destructively modifying
-the input elements, and therefore the output shares all of its
-structure with the input elements."
+COLLECT-NCONC NCONCs the elements of the series ITEMS together in order and returns the result.
+This is the same as COLLECT-APPEND except that the input must be a series of lists, the output is
+always a list, the concatenation is done rapidly by destructively modifying the input elements,
+and therefore the output shares all of its structure with the input elements."
   (fragl ((items t)) ((lst))
          ((lst list nil) (list-end list nil))
          ()
@@ -264,11 +257,11 @@ structure with the input elements."
 
 ;; API
 (defS collect-hash (keys values &rest option-plist)
-  "(collect-hash keys values :test :size :rehash-size :rehash-threshold)
+  "(collect-hash keys values &rest option-plist)
 
-Combines a series of keys and a series of values together into a hash
-table.  The keyword arguments specify the attributes of the hash table
-to be produced.  They are used as arguments to MAKE-HASH-TABLE"
+Combines a series of keys and a series of values together into a hash table.  The keyword
+arguments :TEST, :SIZE, :REHASH-SIZE and :REHASH-THRESHOLD specify the attributes of the hash
+table to be produced.  They are used as arguments to MAKE-HASH-TABLE."
   (fragl ((keys t) (values t) (option-plist))
          ((table))
          ((table t (apply #'make-hash-table option-plist)))
@@ -284,14 +277,13 @@ to be produced.  They are used as arguments to MAKE-HASH-TABLE"
 
 ;; API
 (defS collect-file (name items &optional (printer #'print))
-  "(collect-file name items &optional (printer #'print)
+  "(collect-file name items &optional (printer #'print))
 
-This creates a file named FILE-NAME and writes the elements of the
-series ITEMS into it using the function PRINTER.  PRINTER must accept
-two inputs: an object and an output stream.  (For instance, PRINTER
-can be PRINT, PRIN1, PRINC, PPRINT, WRITE-CHAR, WRITE-STRING, or
-WRITE-LINE.)  If omitted, PRINTER defaults to PRINT.  The value T is
-returned.  The file is correctly closed, even if an abort occurs."
+This creates a file named NAME and writes the elements of the series ITEMS into it using the
+function PRINTER.  PRINTER must accept two inputs: an object and an output stream.  (For instance,
+PRINTER can be PRINT, PRIN1, PRINC, PPRINT, WRITE-CHAR, WRITE-STRING, or WRITE-LINE.)  If omitted,
+PRINTER defaults to PRINT.  The value T is returned.  The file is correctly closed, even if an
+abort occurs."
   (fragl ((name) (items t) (printer)) ((out))
          ((out boolean t)
           (lastcons cons (list nil))
@@ -321,7 +313,10 @@ returned.  The file is correctly closed, even if an abort occurs."
 
 ;; API
 (defS collect-stream (name items &optional (printer #'print))
-  "Prints the elements of ITEMS onto the stream NAME."
+  "(collect-stream name items &optional (printer #'print))
+
+Writes the elements of the series ITEMS onto the stream NAME using the function PRINTER, as
+COLLECT-FILE does with a file.  The value NIL is returned."
   (fragl ((name) (items t) (printer)) (())
          ((lastcons cons (list nil))
           (lst list))
@@ -346,7 +341,8 @@ returned.  The file is correctly closed, even if an abort occurs."
 (defS collect-alist (keys values)
   "(collect-alist keys values)
 
-Combines a series of keys and a series of values together into an alist."
+Combines a series of keys and a series of values together into an alist.  The last pair comes
+first, so that it's the one that ASSOC finds if a key is there twice."
   (fragl ((keys t) (values t)) ((alist))
          ((alist list nil))
          ()
@@ -359,7 +355,8 @@ Combines a series of keys and a series of values together into an alist."
 (defS collect-plist (indicators values)
   "(collect-plist indicators values)
 
-Combines a series of indicators and a series of values together into a plist."
+Combines a series of indicators and a series of values together into a plist.  The last pair comes
+first, so that it's the one that GETF finds if an indicator is there twice."
   (fragl ((indicators t) (values t)) ((plist))
          ((plist list nil))
          ()
@@ -400,8 +397,8 @@ elements, DEFAULT is returned."
 (defS collect-nth (n items &optional (default nil))
   "(collect-nth n items &optional (default nil))
 
-Returns the Nth element of the series ITEMS.  If ITEMS has no Nth
-element, DEFAULT is returned."
+Returns the Nth element of the series ITEMS, counting from 0.  If ITEMS has no Nth element,
+DEFAULT is returned."
   (fragl ((n) (items t) (default)) ((item))
          ((counter fixnum n)
           (item (null-or (series-element-type items default)) default))
@@ -415,7 +412,8 @@ element, DEFAULT is returned."
 (defS collect-and (bools)
   "(collect-and bools)
 
-Computes the AND of the elements of BOOLS."
+Computes the AND of the elements of BOOLS: NIL if one of them is NIL, and else the last one, or T
+if there are none."
   (fragl ((bools t)) ((bool))
          ((bool t t))
          ()
@@ -427,7 +425,7 @@ Computes the AND of the elements of BOOLS."
 (defS collect-or (bools)
   "(collect-or bools)
 
-Computes the OR of the elements of BOOLS."
+Computes the OR of the elements of BOOLS: the first one that isn't NIL, or NIL if there is none."
   (fragl ((bools t)) ((bool))
          ((bool t nil))
          ()
@@ -491,12 +489,11 @@ type of product to be created."
 
 ;; API
 (defS collect-max (numbers &optional (items numbers items-p) (default nil))
-  "(collect-max numbers &optional (items numbers items-p) (default nil))
+  "(collect-max numbers &optional (items numbers) (default nil))
 
-Returns the element of ITEMS that corresponds to the maximum element
-of NUMBERS.  If ITEMS is omitted, then the maximum of NUMBERS itself
-is returned.  The value DEFAULT is returned if either NUMBERS or ITEMS
-has zero length."
+Returns the element of ITEMS that corresponds to the maximum element of NUMBERS, the first one if
+there are several.  If ITEMS is omitted, then the maximum of NUMBERS itself is returned.  The
+value DEFAULT is returned if either NUMBERS or ITEMS has zero length."
   (if items-p
       (fragl ((numbers t) (items t) (default)) ((result))
              ((number t nil)
@@ -520,12 +517,11 @@ has zero length."
 
 ;; API
 (defS collect-min (numbers &optional (items numbers items-p) (default nil))
-  "(collect-min numbers &optional (items numbers items-p) (default nil))
+  "(collect-min numbers &optional (items numbers) (default nil))
 
-Returns the element of ITEMS that corresponds to the minimum element
-of NUMBERS.  If ITEMS is omitted, then the minimum of NUMBERS itself
-is returned.  The value DEFAULT is returned if either NUMBERS or ITEMS
-has zero length."
+Returns the element of ITEMS that corresponds to the minimum element of NUMBERS, the first one if
+there are several.  If ITEMS is omitted, then the minimum of NUMBERS itself is returned.  The
+value DEFAULT is returned if either NUMBERS or ITEMS has zero length."
   (if items-p
       (fragl ((numbers t) (items t) (default)) ((result))
              ((number t nil)

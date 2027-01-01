@@ -35,7 +35,6 @@ altered."
         (cons value (current-alter-info gen))
         value))
 
-  ;; alter-info has priority
   (cl:defun out-value (ret alter-prop flag-off-line?)
     "Two values for RET, a series output: the form for an element, and the function that alters one.
 The alterable outputs of the fragment come first, then ALTER-PROP, a cons of an input whose
@@ -53,8 +52,6 @@ output is in a list, so that it's never NIL."
                             ,(subst alter '*alt* (car alter-info)))))
                     (alter-prop `(alter-fn ,(car alter-prop)))))))
 
-  ;; This is used to allow a fragment to accept a physical series in
-  ;; lieu of one computed be another frag.
   (cl:defun add-physical-interface (arg)
     "Let the input ARG, a series of fragments, take a physical series, and return the variable of
 its generator."
