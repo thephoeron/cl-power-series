@@ -136,9 +136,10 @@ ALTER-FUNCTION with the new value and the elements of the series OTHER-INPUTS at
            (make-phys
             :gen-fn
             #'(lambda ()
-                (block nil
-                  (cons (cons (next-in series (return nil))
-                              (mapcar #'(lambda (x) (next-in x (return nil)))
+                ;; The name is for ECL and ABCL, where a RETURN in MAPCAR only leaves that.
+                (block ended
+                  (cons (cons (next-in series (return-from ended nil))
+                              (mapcar #'(lambda (x) (next-in x (return-from ended nil)))
                                       others))
                         t)))
             :alter-fn

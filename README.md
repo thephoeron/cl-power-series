@@ -69,52 +69,48 @@ A module stands above those it uses. The
 ```
 
 They are the 567 tests of SERIES, one for one, two that compare each with the original
-from SERIES's release, and 193 more. The added tests use every exported name in each
+from SERIES's release, and 195 more. The added tests use every exported name in each
 situation that applies to it, cause every numbered message, and reach every branch in
 SBCL that can be reached. [MEASURES.md](kernel/tests/MEASURES.md) lists all of it.
 
 The same tests run on the classic SERIES as well, so they say what the original does. They
 show 31 faults in it, from refused declarations to wrong results. In the kernel all of them
 are fixed. [FAULTS.md](kernel/FAULTS.md) describes each, and
-[changes.sexp](kernel/changes.sexp) lists every definition and every result in the tests
-that a fix changes.
+[changes.sexp](kernel/changes.sexp) lists every result in the tests that a fix changes.
 
 These are the results of 2027-01-01 on Linux, in the most recent binary release of each
 Lisp. For ECL and CLISP that is Ubuntu 24.04's package.
 
 | Lisp | On the kernel | On the classic SERIES |
 |---|---|---|
-| SBCL 2.7.0 | All 762 pass | All 762 pass |
-| Clozure CL 1.14 | All 762 pass | 757 pass, 5 skipped |
-| CMUCL 21f | All 762 pass | 757 pass, 5 skipped |
-| ECL 21.2.1 | All 762 pass | 757 pass, 5 skipped |
-| CLISP 2.49.93+ | All 762 pass | 757 pass, 5 skipped |
-| ABCL 1.10.0 | The tests don't load | The tests don't load |
-| Clasp 3.0.1-432, nightly | The tests don't load | The tests don't load |
+| SBCL 2.7.0 | All 764 pass | 763 pass, 1 skipped |
+| Clozure CL 1.14 | All 764 pass | 758 pass, 6 skipped |
+| CMUCL 21f | All 764 pass | 758 pass, 6 skipped |
+| ECL 21.2.1 | All 764 pass | 758 pass, 6 skipped |
+| CLISP 2.49.93+ | All 764 pass | 758 pass, 6 skipped |
+| ABCL 1.10.0 | All 764 pass | The tests don't load |
+| Clasp 3.0.1-432, nightly | All 764 pass | The tests don't load |
 
 The tests that others skip are of loops that never end in the classic SERIES, and those need
 SBCL's time limit.
 LispWorks and Allegro CL haven't been tried.
 
-- **On ABCL** its compiler is at fault. Compiled there,
-  `(defun f (n) (if (= n 0) (values 1 2) (multiple-value-call #'list (f (- n 1)) nil)))`
-  returns `(1 2 1 2)` for `(f 1)` and not `(1 2 nil)`, tried in ABCL 1.9.2. The function
-  `destarrify-1` of SERIES makes such calls. The library itself loads, and with
-  that one function interpreted, the 569 tests of 0.0.2 pass in ABCL 1.9.2. M5 of the
-  build plan goes round the fault.
-- **On Clasp** there is no `compiler-let`, which SERIES uses and the ANSI standard
-  dropped. M5 replaces it.
+On ABCL and Clasp the tests load since 0.0.5. The classic SERIES doesn't load there in full:
+its function `destarrify-1` makes calls that ABCL's compiler gets wrong, and it uses
+`compiler-let`, which the ANSI standard dropped and Clasp doesn't have. One example is left
+out on ABCL, for [a fault of its compiler](kernel/FAULTS.md#in-one-lisp).
 
-Five tools check the kernel and its tests, and CI runs them all. The first three need
+Five tools check the kernel and its tests, and CI runs them all. The first two need
 SERIES's release in Quicklisp:
 
 - `tests/tools/classic.lisp` runs the tests on the classic SERIES.
 - `tests/tools/compare.lisp` runs them in two SBCL images and compares the values, the
-  reports and the generated loops. In SBCL 2.7.0, all 1137 forms gave the same,
-  with 960 loops. It also measures the speed of both.
-- `tests/tools/forms.lisp` checks that each top-level form of the original is in exactly
-  one file, unchanged, and that the rest is gone for a reason on its list. It finds all 592,
-  and 59 forms and branches gone. With `REMOVED=1` it prints those.
+  reports and the generated loops. In SBCL 2.7.0 they are 1402 forms with 1107 loops. 196
+  of the forms differ, each listed for a fault that is fixed. It also measures the speed
+  of both.
+- `tests/tools/style.lisp` checks that every definition in the kernel, the tests and the
+  tools has a docstring, and that no line has a tab, a space at its end or more than 120
+  characters.
 - `tests/tools/isolation.lisp` compiles each file with only what its system definition says
   it needs, and finds no warning.
 - `tests/tools/measures.lisp` finds each name, situation, message and branch that has

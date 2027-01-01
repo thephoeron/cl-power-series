@@ -48,13 +48,9 @@
 (defun lisp-files ()
   "The Lisp files of the repository, its system definition first."
   (append (uiop:directory-files *root* "*.asd")
-          (sort (remove-if #'(lambda (file)
-                               (find-if #'(lambda (directory)
-                                            (and (stringp directory)
-                                                 (string= directory "quicklisp")))
-                                        (pathname-directory file)))
-                           (directory (merge-pathnames "**/*.lisp" *root*)))
-                #'string< :key #'namestring)))
+          (mapcan #'(lambda (files)
+                      (sort (directory (merge-pathnames files *root*)) #'string< :key #'namestring))
+                  (list "kernel/**/*.lisp" "tests/**/*.lisp" ".github/**/*.lisp"))))
 
 (defun check-lines (file)
   "Check the layout of each line of FILE."

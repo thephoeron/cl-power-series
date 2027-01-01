@@ -4,7 +4,7 @@ The tests of 0.0.3 found 20 of these. The work on those found eight more, and ra
 expressions, compared with the same on plain lists, found the last three. SERIES 2.2.11 has all
 31: the same tests run on it in CI. Since 0.0.4 the kernel is mended, and each entry says how.
 A test calls `fixed-fault` with the name below. It expects the fault in SERIES, and the right
-result in the kernel. [changes.sexp](changes.sexp) lists the definitions and the results that each fix changes.
+result in the kernel. [changes.sexp](changes.sexp) lists the results that each fix changes.
 
 *Optimized* is the loop that SERIES makes of an expression. *Unoptimized* is what the
 expression does when it can't be made into a loop, or when
@@ -357,14 +357,55 @@ other form or several, it works. Nothing in the kernel uses it with one.
   function has already replaced that. The results are right and the loops are longer than
   they need to be. *A fix* changes the loops that `producing` makes, so it's left for the operators
   of 0.0.6.
-- **`delete1a` doesn't stop** when it's asked to take an item out of a list of two or more
-  that doesn't have it. Nothing in the kernel does that. It goes with the style in 0.0.5.
-- **`defs-1` puts a declaration in one list too many** when an operator's documentation
-  comes with one. No operator's does. It goes with the style in 0.0.5 too.
+
+Two entries were here until 0.0.5. `delete1a` didn't stop when it had to take an item out of a
+longer list without it. Now it ends with the list. `defs-1` was said to put a declaration in one
+list too many when documentation comes with it. It does so for a list of the two, but it takes a
+cons of them, which is what `defun` gives it. Both have tests now.
 
 ## In one Lisp
 
-- **ECL 21.2.1** compiles a `return` from inside `mapcar` wrongly, and goes on with what
-  `mapcar` had so far. So a series from `to-alter` has one element too many there,
-  unoptimized, when one of its other inputs ends first. This is ECL's fault. A loop in
-  place of that `mapcar` would avoid it.
+These are faults of the Lisp, and each example is plain Common Lisp.
+
+- **ECL 21.2.1 and ABCL 1.10.0** compile a `return` from inside `mapcar` so that only `mapcar` ends,
+  and the code around it goes on. This gives `(0)` and should give `nil`:
+
+  ```lisp
+  (defun f (list)
+    (block nil
+      (cons 0 (mapcar #'(lambda (x) (if (eql x 2) (return nil) x)) list))))
+  (compile 'f)
+  (f '(1 2 3))
+  ```
+
+  So a series from `to-alter` had one element too many there, unoptimized, when one of its other
+  inputs ended first. Since 0.0.5 `to-alter` gives the block a name, and it's right in both.
+
+- **ABCL 1.10.0** passes the values of a call twice in a `multiple-value-call` when another
+  argument follows and the function calls itself. This gives `(1 2 1 2)` and should give
+  `(1 2 nil)`:
+
+  ```lisp
+  (defun f (n)
+    (if (= n 0) (values 1 2) (multiple-value-call #'list (f (- n 1)) nil)))
+  (compile 'f)
+  (f 1)
+  ```
+
+  `destarrify-1` of SERIES makes such calls, so the tests didn't load. Since 0.0.5 it takes the
+  values into variables first.
+
+- **ABCL 1.10.0** makes code that it can't load of a `multiple-value-bind` without variables whose
+  value is an argument:
+
+  ```lisp
+  (defun f () (list (multiple-value-bind () (print 4) 5) 6))
+  (compile 'f)
+  ```
+
+  One example of the tests is left out there for this.
+
+- **ABCL 1.9.2** doesn't know that `(mod 3)` is a type of integers. `(subtypep '(mod 3) 'integer)`
+  is `nil` and `nil`, and should be `t` and `t`, as it is in 1.10.0. So an optimized `scan-range` of
+  that type is a type error there, as it was in every Lisp before 0.0.4, and one test fails.
+  With `(unsigned-byte 8)` or `(integer 0 2)` it's right.

@@ -1,6 +1,6 @@
 ;;;; tests/tools/compare.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; Compares the kernel with the classic SERIES, from its release in

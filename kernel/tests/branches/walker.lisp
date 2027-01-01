@@ -1,6 +1,6 @@
 ;;;; kernel/tests/branches/walker.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; The branches of the module walker that no other test reaches.

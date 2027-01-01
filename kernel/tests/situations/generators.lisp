@@ -1,6 +1,6 @@
 ;;;; kernel/tests/situations/generators.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; Generators, gatherers and PRODUCING, each in every situation that applies to it.

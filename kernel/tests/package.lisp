@@ -1,6 +1,6 @@
 ;;;; kernel/tests/package.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; The packages of the kernel's tests.  The same tests run on the kernel and

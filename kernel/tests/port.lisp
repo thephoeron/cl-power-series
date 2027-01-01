@@ -1,6 +1,6 @@
 ;;;; kernel/tests/port.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; Is the port faithful?  These tests read the original s-test.lisp from

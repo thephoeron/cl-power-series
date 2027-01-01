@@ -102,16 +102,19 @@
                      (((6) 11 (5)) (collect (choose-if #'evenp x)) (collect-sum x)
                       (collect (choose-if #'oddp x)))))
     (destructuring-bind (values . forms) example
-      (fixed-fault nil values
-                   `(progn
-                      (defun values-in-order (x)
-                        (declare (optimizable-series-function ,(length values)))
-                        (values ,@forms))
-                      (multiple-value-list (values-in-order (scan '(5 6)))))
-                   "the order of the values of a series function")))
-  (expect-equal '(11 2 5)
-                (both-ways '(progn
-                             (defun values-in-order (x)
-                               (declare (optimizable-series-function 3))
-                               (values (collect-sum x) (collect-length x) (collect-first x)))
-                             (multiple-value-list (values-in-order (scan '(5 6))))))))
+      (let ((definition `(defun values-in-order (x)
+                           (declare (optimizable-series-function ,(length values)))
+                           (values ,@forms))))
+        ;; EVAL can expand all of a PROGN before it evaluates any of it, as in Clasp.
+        (eval definition)
+        (fixed-fault nil values
+                     `(progn ,definition
+                             (multiple-value-list (values-in-order (scan '(5 6)))))
+                     "the order of the values of a series function"))))
+  (let ((definition '(defun values-in-order (x)
+                      (declare (optimizable-series-function 3))
+                      (values (collect-sum x) (collect-length x) (collect-first x)))))
+    (eval definition)
+    (expect-equal '(11 2 5)
+                  (both-ways `(progn ,definition
+                                     (multiple-value-list (values-in-order (scan '(5 6)))))))))

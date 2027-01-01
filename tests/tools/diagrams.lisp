@@ -1,6 +1,6 @@
 ;;;; tests/tools/diagrams.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; Draws the Hasse diagrams of the documents.  From the root of the
