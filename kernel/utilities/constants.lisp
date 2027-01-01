@@ -1,6 +1,6 @@
 ;;;; kernel/utilities/constants.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -29,32 +29,31 @@
 #-allegro
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defmacro coerce-maybe-fold (thing type)
+    "Coerce THING to TYPE. Where the Lisp doesn't fold constants itself, this does."
     `(coerce ,thing ,type)))
 
 #+allegro
 (eval-when (:compile-toplevel :load-toplevel :execute)
-  ;; Here are some changes from Joe Marshall who says that "Franz
-  ;; Allegro doesn't fold constants in coerce, so you end up calling it
-  ;; a *lot*.  This alleviates a fair amount of the pain."
-
+  ;; Joe Marshall made these changes, because Allegro CL doesn't fold constants
+  ;; in COERCE, and so calls it very often.
   ;;
-  ;; Constant folding
-  ;;
+  ;; The basic problem is that there (constantp '(+ 2 3)) is NIL.
+  ;; (foldable-constant-expression-p '(+ 2 3) nil) is T.
 
-  ;; The basic problem is that Allegro returns NIL
-  ;; for (constantp '(+ 2 3))
-  ;; The function (foldable-constant-expression-p '(+ 2 3) nil)
-  ;; returns T.
+  (defconst-once /foldable-operator-table/ (make-hash-table)
+    "The operators that fold when all of their operands do, as the keys.")
 
-  (defconst-once /foldable-operator-table/ (make-hash-table))
-  (defconst-once /unfoldable-operator-table/ (make-hash-table))
+  (defconst-once /unfoldable-operator-table/ (make-hash-table)
+    "The operators that never fold, as the keys.")
 
   (defmacro declare-foldable-constant-operators (&rest names)
+    "Say that calls of the operators NAMES fold when all of their operands do."
     `(eval-when (:compile-toplevel :load-toplevel :execute)
        (dolist (name (quote (,@names)))
          (setf (gethash name /foldable-operator-table/) t))))
 
   (defmacro declare-unfoldable-constant-operators (&rest names)
+    "Say that calls of the operators NAMES never fold."
     `(eval-when (:compile-toplevel :load-toplevel :execute)
        (dolist (name (quote (,@names)))
          (setf (gethash name /unfoldable-operator-table/) t))))
@@ -125,6 +124,7 @@
    random)
 
   (cl:defun foldable-constant-expression-p (expression env)
+    "True if EXPRESSION has a value that is known before it runs, in the environment ENV."
     (or (constantp expression env)
         (and
          (consp expression)
@@ -139,15 +139,18 @@
                                   (cl:let ((value (eval (first operands))))
                                     (or (null value)
                                         (null (cdr operands))
-                                        (foldable-constant-expression-p `(and ,@(rest operands)) env))))))
+                                        (foldable-constant-expression-p `(and ,@(rest operands))
+                                                                        env))))))
 
                     ;; COND can be folded if first clause is foldable
                     (cond (or (null operands)
                               (and (foldable-constant-expression-p (car (first operands)) env)
                                    (cl:let ((value (eval (car (first operands)))))
                                      (if value
-                                         (foldable-constant-expression-p* (cdr (first operands)) env)
-                                         (foldable-constant-expression-p `(cond ,@(rest operands)) env))))))
+                                         (foldable-constant-expression-p* (cdr (first operands))
+                                                                          env)
+                                         (foldable-constant-expression-p `(cond ,@(rest operands))
+                                                                         env))))))
                     (declare t)
 
                     ;; IF can be folded if condition is foldable
@@ -161,7 +164,8 @@
                     ;; and the body is foldable.
                     ((cl:let cl:let*) (and (every (lambda (binding)
                                                     (or (not (consp binding))
-                                                        (foldable-constant-expression-p (second binding) env)))
+                                                        (foldable-constant-expression-p
+                                                         (second binding) env)))
                                                   (car operands))
                                            (foldable-constant-expression-p* (rest operands) env)))
 
@@ -171,7 +175,8 @@
                                  (cl:let ((value (eval (first operands))))
                                    (or value
                                        (null (cdr operands))
-                                       (foldable-constant-expression-p `(or ,@(rest operands)) env))))))
+                                       (foldable-constant-expression-p `(or ,@(rest operands))
+                                                                       env))))))
 
                     ;; THE can be folded if the value clause is foldable
                     (the (foldable-constant-expression-p (second operands) env))
@@ -190,16 +195,7 @@
 
                     ;; Otherwise, look it up in the table.
                     (t
-
                      (unless (gethash operator /unfoldable-operator-table/)
-                       #||
-		       (cond ((gethash operator /foldable-operator-table/)
-			      (foldable-constant-expression-p* operands env))
-			     ((foldable-constant-expression-p* operands env)
-			      (warn "Couldn't fold ~s ~s" operator operands)
-			      nil)
-			     (t nil))
-		       ||#
                        (and (gethash operator /foldable-operator-table/)
                             (foldable-constant-expression-p* operands env))))))
 
@@ -214,35 +210,24 @@
                  (t nil))))))
 
   (cl:defun foldable-constant-expression-p* (forms env)
+    "True if each of FORMS has a value that is known before it runs, in the environment ENV."
     (every (lambda (form)
              (foldable-constant-expression-p form env))
            forms))
 
   (cl:defun fold-constant-expression (expression &optional expected-type)
+    "The value of EXPRESSION, a foldable one. When it isn't of EXPECTED-TYPE, a warning says so."
     (cl:let ((value (eval expression)))
       (when (and expected-type
                  (not (typep value expected-type)))
         (warn "While folding expression ~s, ~
              the value ~s was not of the expected type ~s."
               expression value expected-type))
-      #||
-      ;; 99% of folding involves a symbol constant.
-      (unless (or (symbolp expression)
-		  (and (consp expression)
-		       (eq (car expression) 'quote))
-		  (and (consp expression)
-		       (eq (car expression) 'the)
-		       (or (numberp (third expression))
-			   (symbolp (third expression))))
-		  (eq expression value))
-	(format t "~&Folding ~s => ~s" expression value))
-      ||#
       value))
 
   (cl:defun fold-if-possible (form env &optional expected-type)
-    "Return either FORM or it's folded value if one can be computed.
-   If expected type is given and form is folded, but does not equal
-   the expected type, a warning is issued and form is returned unfolded."
+    "The value of FORM if it's known before FORM runs, and else FORM itself. When it isn't of
+EXPECTED-TYPE, a warning says so, and FORM itself is returned."
     (cl:let ((is-constant (foldable-constant-expression-p form env)))
       (if is-constant
           (cl:let ((value (fold-constant-expression form)))
@@ -257,9 +242,11 @@
           form)))
 
   (cl:defun expression-is-constant-equal-to (form env value)
+    "True if the value of FORM is known before it runs, in the environment ENV, and is VALUE."
     (eq (fold-if-possible form env) value))
 
   (defmacro coerce-maybe-fold (&environment env thing type)
+    "Coerce THING to TYPE. Where the Lisp doesn't fold constants itself, this does."
     (if (and (foldable-constant-expression-p thing env)
              (foldable-constant-expression-p type env))
         (coerce (fold-constant-expression thing)

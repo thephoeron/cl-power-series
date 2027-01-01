@@ -1,6 +1,6 @@
 ;;;; kernel/settings.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -30,84 +30,90 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
   (defvar *suppress-series-warnings* nil
-    "Suppress warnings when the restrictions are violated.")
+    "True if warnings and reports of restriction violations are left out.")
 
   (defvar *series-expression-cache* t
-    "Avoids multiple expansions")
+    "True if a series expression is expanded once only, and the expansion used again after that.")
 
   (defvar *last-series-loop* nil
-    "Loop most recently created by SERIES.")
+    "The loop that SERIES made last.")
 
   (defvar *last-series-error* nil
-    "Info about error found most recently by SERIES.")
-
-  ;; END OF TUNABLES
+    "What SERIES reported last, as a list of format strings and objects.")
 
   (defmacro defconst-once (name value &optional documentation)
-    "Like `defconstant' except that if the variable already has a
-value, the old value is not clobbered."
+    "Like DEFCONSTANT, but when NAME already has a value, it keeps that and VALUE isn't used."
     `(defconstant ,name (if (boundp ',name) (symbol-value ',name) ,value)
        ,@(when documentation (list documentation))))
 
-  ;; SERIES::INSTALL changes this
   (defvar *series-implicit-map* nil
-    "T enables implicit mapping in optimized expressions")
+    "True if a function that isn't of SERIES is mapped over the series that it's called with, in an
+expression that is made a loop. INSTALL sets it.")
 
   (defconst-once /ext-conflicts/
     #+cmu '(collect iterate)
-    #-cmu '())
+    #-cmu '()
+    "The names of SERIES that the Lisp's own extensions define too.")
 
   (defconst-once /series-forms/
     '(let let* multiple-value-bind funcall defun)
-    "Forms redefined by Series.")
+    "The names of Common Lisp that SERIES defines anew.")
 
   (declaim (declaration indefinite-extent))
 
   (declaim (declaration optimizable-series-function off-line-port
                         propagate-alterability))
 
-  ;; Internally used special variables.  Every one is collected here except some
-  ;; scan templates used in macro expansion.
+  ;; The special variables that are for the kernel alone.
 
-  (defvar *optimize-series-expressions* t)
+  (defvar *optimize-series-expressions* t
+    "True if series expressions are made into loops. When false, each operator makes a series at run
+time.")
 
   (defvar *in-series-expr* nil
-    "the topmost series expression")
+    "The topmost series expression that is being processed, or NIL outside of one.")
 
   (defvar *testing-errors* nil
-    "Used only be the file of tests")
+    "True while a test runs that expects an error. Then ERS throws the number of the error to the
+tag :TESTING-ERRORS in place of signaling it.")
 
   (defvar *not-straight-line-code* nil
-    "not-nil if nested in non-straight-line code")
+    "The expression in a series expression whose parts don't all run, or run more than once, such as
+a LOOP or an IF with a series inside. NIL in straight-line code.")
 
-  (declaim (special *graph* ; list of frags in expression
-                    *renames* ; alist of variable renamings
-                    *user-names* ; series::let var names used by user
-                    *env* ; environment of containing series macro call
-                    *call* ; bound to whole form when running optimizer
-                    *being-setqed* ; T if in the assignment part of a setq
-                    *fn* ; FN being scanned over code
-                    *type* ; Communicates types to frag instantiations
-                    *limit* ; Communicates limits to frag instantiations
-                    *frag-arg-1* ; Communicates arg to frag instantiations
-                    *frag-arg-2*)) ; Communicates arg to frag instantiations
+  ;; These have no value until an expansion binds them.
+  (declaim (special *graph* *renames* *user-names* *env* *call* *being-setqed* *fn* *type* *limit*
+                    *frag-arg-1* *frag-arg-2*))
 
-  ;; DEBUG
-  ;;
-  ;; With these two assigments you can use (SERIES::PROCESS-TOP <quoted form>)
-  ;; to view series expansions:
-  ;; (setq series::*renames* nil) (setq series::*env* nil)
+  (setf (documentation '*graph* 'variable)
+        "The fragments of the expression that is being processed, in the order of its parts."
+        (documentation '*renames* 'variable)
+        "What stands for each variable of the user's, as conses of the variable and one of these:
+1. a ret, for a variable of SERIES's LET or LAMBDA. Only the fragments of the first kind are in
+   *GRAPH*. Neither kind can be set.
+2. another variable, for one that became an auxiliary variable of the loop.
+3. NIL, for one that is bound again, and keeps its name."
+        (documentation '*user-names* 'variable)
+        "An alist from the variables of the loop to the names that the user gave them in a LET."
+        (documentation '*env* 'variable)
+        "The environment of the macro call that is being expanded."
+        (documentation '*call* 'variable)
+        "The whole form of the operator whose optimizer runs."
+        (documentation '*being-setqed* 'variable)
+        "True while the variables that a SETQ sets are being processed."
+        (documentation '*fn* 'variable)
+        "The function that the walk calls on each form."
+        (documentation '*type* 'variable)
+        "A type that goes into the next fragment in the place of the symbol *TYPE*."
+        (documentation '*limit* 'variable)
+        "A limit that goes into the next fragment in the place of the symbol *LIMIT*."
+        (documentation '*frag-arg-1* 'variable)
+        "An argument for the code that makes the next fragment."
+        (documentation '*frag-arg-2* 'variable)
+        "A second argument for the code that makes the next fragment.")
 
-  ;; *renames* has three kinds of entries on it.  Each is a cons of a
-  ;; variable and something else: (type 1 cannot ever be setqed.)
-  ;;
-  ;; 1- a ret, var is a series::let var or a series::lambda var.  You
-  ;; can tell between the two because series::lambda var frags are not
-  ;; in *graph*.
-  ;;
-  ;; 2- a new var, var is an aux var.
-  ;;
-  ;; 3- nil, var is rebound and protected from renaming.
+  ;; To see what an expression becomes, set *RENAMES* and *ENV* to NIL, and evaluate
+  ;; (PROCESS-TOP '<form>).
 
   (defconst-once /short-hand-types/
     '(array atom bignum bit bit-vector character common compiled-function
@@ -116,6 +122,7 @@ value, the old value is not clobbered."
       ratio rational readtable sequence short-float simple-array
       simple-bit-vector simple-string simple-vector single-float standard-char
       stream string string-char symbol t vector series)
-    "table 4.1 from CLTL")
+    "The type specifiers that are symbols, from table 4-1 of Common Lisp the Language, and SERIES.")
 
-  (defvar *standard-function-reader* (get-dispatch-macro-character #\# #\')))
+  (defvar *standard-function-reader* (get-dispatch-macro-character #\# #\')
+    "The reader of #' that was there when this file was loaded."))

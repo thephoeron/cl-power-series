@@ -1,6 +1,6 @@
 ;;;; kernel/fragments/operations.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -29,6 +29,7 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
   (cl:defun worsen-purity (p1 p2)
+    "The purity of two fragments together, which are of purity P1 and P2: the one that allows less."
     (if p1
         (if p2
             (ecase p1
@@ -45,13 +46,10 @@
             p1)
         p2))
 
-  ;; many of the functions in this file depend on the fact that frags
-  ;; and syms are list structures.
-  ;; But at least, the following function does not depend anymore on the
-  ;; exact position of parts of these structures. I hope no other one still does.
-  ;; BTW, note that the CL manual guarantees that these
-  ;; positions would be correct in all implementations.
+  ;; Many of the functions in this file depend on the fact that frags and syms
+  ;; are list structures, whose parts the standard puts in the order of the slots.
   (cl:defun merge-frags (frag1 frag2)
+    "FRAG2, with everything of FRAG1 put before its own. This alters both fragments."
     (when (must-run frag1) (setf (must-run frag2) t))
 
     (cl:let ((a1 (aux frag1))
@@ -110,6 +108,7 @@
     frag2)
 
   (cl:defun find-gensyms (tree &optional (found nil))
+    "The uninterned symbols in TREE that aren't in FOUND yet, and FOUND."
     (do ((tt tree (cdr tt)))
         ((not (consp tt))
          (if (and (symbolp tt) (null (symbol-package tt)))
@@ -118,11 +117,13 @@
       (setq found (find-gensyms (car tt) found))))
 
   (cl:defun copy-ptrs (sym frag)
+    "Give the port SYM pointers of its own: to FRAG, and to no other port."
     (setf (back-ptrs sym) (make-array 2))
     (setf (nxts sym) nil)
     (setf (fr sym) frag))
 
   (cl:defun copy-fragment (frag)
+    "A copy of FRAG with variables and labels of its own, and without links."
     (cl:let* ((alist (mapcar #'(lambda (v) (cons v (gensym (root v))))
                              (find-gensyms frag)))
               (new-frag (list* 'frag (code frag)
@@ -134,6 +135,8 @@
       new-frag))
 
   (cl:defun frag->list (frag)
+    "A list from which LIST->FRAG1 makes copies of FRAG. It starts with the symbols that each copy
+gets anew."
     (setq frag (copy-list frag))
     (setf (rets frag) (copy-tree (mapcar #'cddr (rets frag))))
     (setf (args frag) (copy-tree (mapcar #'cddr (args frag))))
@@ -142,6 +145,8 @@
               (cons gensyms (iterative-copy-tree (cddddr frag))))))
 
   (cl:defun root (symbol)
+    "The name of SYMBOL up to its first hyphen, or with a hyphen added, for naming a new variable
+after it."
     (cl:let* ((string (string symbol))
               (pos (position #\- string :start (min (length string) 1))))
       (if pos
@@ -149,6 +154,8 @@
           (concatenate 'string string "-"))))
 
   (cl:defun list->sym (list frag)
+    "The port of FRAG that LIST describes: its variable, whether it's a series, and where it's
+off-line."
     (cl:let ((s (make-sym :var (car list) :series-var-p (cadr list)
                           :off-line-spot (caddr list)
                           :off-line-exit (cadddr list))))
@@ -156,6 +163,8 @@
       s))
 
   (cl:defun list->frag1 (list)
+    "The fragment that LIST describes, as FRAG->LIST makes it, and an alist from the symbols in LIST
+to the new ones."
     (cl:let* ((alist (mapcar #'(lambda (v) (cons v (gensym (root v)))) (pop list)))
               (frag (list* 'frag :|| 0 nil
                            (nsublis alist (iterative-copy-tree list)))))
@@ -164,6 +173,7 @@
       (values frag alist)))
 
   (cl:defun list->frag (list)
+    "As LIST->FRAG1, for a LIST whose auxiliary variables and prolog aren't in blocks."
     (cl:multiple-value-bind (frag alist) (list->frag1 list)
       (setf (aux frag) (makeaux (aux frag)))
       (setf (prolog frag) (makeprolog (prolog frag)))
@@ -174,7 +184,10 @@
   ;; the body. The exit label must be END.  Also everything is arranged
   ;; just as it is in an actual frag structure.
 
-  (cl:defun literal-frag (stuff) ; (args rets aux alt prolog body epilog wraprs impure)
+  (cl:defun literal-frag (stuff)
+    "The fragment that STUFF describes, which is a list of its args, rets, auxiliary variables,
+alterable outputs, prolog, body, epilog, wrappers and purity. Each variable and label must have a
+name that is used for nothing else in STUFF, and the label after the loop is END."
     (cl:let ((gensyms (nconc (mapcar #'car (nth 0 stuff))
                              (mapcar #'car (nth 2 stuff)))))
       (dolist (f (nth 5 stuff))
@@ -183,9 +196,11 @@
       (list->frag (cons gensyms stuff))))
 
   (defmacro delete1 (thing list)
+    "Take THING, which is in LIST, out of it once, and set the place LIST."
     `(setf ,list (delete1a ,thing ,list)))
 
   (cl:defun delete1a (item list)
+    "LIST without ITEM, which is in it. This alters LIST."
     (if (eq item (car list))
         (cdr list)
         (do ((l list (cdr l)))
@@ -195,27 +210,34 @@
             (return list)))))
 
   (cl:defun pusharg (arg frag)
+    "Make the port ARG the first input of FRAG."
     (setf (fr arg) frag)
     (setf (args frag) (cons arg (args frag))))
 
   (cl:defun +arg (arg frag)
+    "Make the port ARG the last input of FRAG. COTRUNCATE needs that order."
     (setf (fr arg) frag)
-    (setf (args frag) (nconc (args frag) (list arg)))) ; needed by cotruncate
+    (setf (args frag) (nconc (args frag) (list arg))))
 
   (cl:defun -arg (arg)
+    "Take the input ARG away from its fragment."
     (delete1 arg (args (fr arg))))
 
   (cl:defun +ret (ret frag)
+    "Make the port RET the last output of FRAG. COERCE-TO-TYPES needs that order."
     (setf (fr ret) frag)
-    (setf (rets frag) (nconc (rets frag) (list ret)))) ; needed by coerce-to-type
+    (setf (rets frag) (nconc (rets frag) (list ret))))
 
   (cl:defun delete-ret (ret frag)
+    "Take the output RET away from FRAG."
     (delete1 ret (rets frag)))
 
   (cl:defun -ret (ret)
+    "Take the output RET away from its fragment."
     (delete1 ret (rets (fr ret))))
 
   (cl:defun kill-ret (ret)
+    "Take the output RET away from its fragment, which must still run for its side effects."
     (when (off-line-spot ret)
       (setf (body (fr ret))
             (nsubst-inline nil (off-line-spot ret) (body (fr ret)))))
@@ -226,24 +248,30 @@
     (-ret ret))
 
   (cl:defun +frag (frag)
-    (setf *graph* (nconc *graph* (list frag))) ; needed to keep order right
+    "Put FRAG at the end of the graph."
+    (setf *graph* (nconc *graph* (list frag)))
     frag)
 
   (cl:defun -frag (frag)
+    "Take FRAG out of the graph, and clear its marks, so that DOFRAGS passes it over."
     (delete1 frag *graph*)
-    (setf (marks frag) 0) ; important so dofrags will notice deletions
+    (setf (marks frag) 0)
     frag)
 
   (cl:defun +dflow (source dest)
+    "Let the value of the output SOURCE go to the input DEST."
     (push dest (nxts source))
     (setf (prv dest) source))
 
   (cl:defun -dflow (source dest)
+    "Take away the link from the output SOURCE to the input DEST."
     (delete1 dest (nxts source))
     (setf (prv dest) nil))
 
   (cl:defun all-nxts (frag)
+    "The inputs that the outputs of FRAG go to."
     (apply #'append (mapcar #'(lambda (r) (nxts r)) (rets frag))))
 
   (cl:defun all-prvs (frag)
+    "The outputs that the inputs of FRAG come from."
     (delete nil (mapcar #'(lambda (a) (prv a)) (args frag)))))

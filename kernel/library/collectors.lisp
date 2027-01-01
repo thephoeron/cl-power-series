@@ -66,7 +66,7 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
       (setq seq-type (optq 'list)))
     (check-collected-type (non-optq seq-type) 'collect)
     (multiple-value-setq (*type* limit el-type)
-                         (decode-seq-type (non-optq seq-type)))
+      (decode-seq-type (non-optq seq-type)))
     (cond ((eq *type* 'list)
            (or (matching-scan-p items #'lister-p)
                (fragl ((items t)) ((lst))

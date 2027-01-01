@@ -1,6 +1,6 @@
 ;;;; kernel/library/mapping.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -127,8 +127,8 @@ function. The remaining arguments (if any) are all series. "
                   ()
                   ()
                   ((setq items (cl:multiple-value-call function
-                                                       (values-of-next #'(lambda () (go end))
-                                                                       list-of-generators))))
+                                 (values-of-next #'(lambda () (go end))
+                                                 list-of-generators))))
                   ()
                   ()
                   :fun)) ; Assumes impure function for now
@@ -149,7 +149,7 @@ function. The remaining arguments (if any) are all series. "
     (setf (aux frag)
           (makeaux (mapcar #'list out-vars types)))
     (multiple-value-setq (function params)
-                         (handle-fn-arg frag function params))
+      (handle-fn-arg frag function params))
     (setq params (mapcar #'retify (nconc params args)))
     (dolist (var in-vars)
       (+arg (make-sym :var var :series-var-p t) frag))
@@ -176,7 +176,7 @@ function. The remaining arguments (if any) are all series. "
     (multiple-value-setq (step params) (handle-fn-arg frag step params))
     (when test-p
       (multiple-value-setq (test params)
-                           (handle-fn-arg frag test params)))
+        (handle-fn-arg frag test params)))
     (setq params (mapcar #'retify params))
     (setf (prolog frag) (makeprolog (handle-fn-call frag state-vars init
                                                     nil)))
@@ -308,9 +308,9 @@ function. The remaining arguments (if any) are all series. "
                        ()
                        ()
                        ((setq result (cl:multiple-value-call function
-                                                             result
-                                                             (values-of-next #'(lambda () (go end))
-                                                                             list-of-generators))))
+                                       result
+                                       (values-of-next #'(lambda () (go end))
+                                                       list-of-generators))))
                        ()
                        ()
                        :fun)))) ; assumes function is impure for now
@@ -324,9 +324,9 @@ function. The remaining arguments (if any) are all series. "
                    ()
                    ()
                    ((setq result (cl:multiple-value-call function
-                                                         result
-                                                         (values-of-next #'(lambda () (go end))
-                                                                         list-of-generators))))
+                                   result
+                                   (values-of-next #'(lambda () (go end))
+                                                   list-of-generators))))
                    ()
                    ()
                    :fun))) ; assumes function is impure for now
@@ -340,9 +340,9 @@ function. The remaining arguments (if any) are all series. "
                       ()
                       ()
                       ((setq result (cl:multiple-value-call (function ,f)
-                                                            result
-                                                            (values-of-next #'(lambda () (go end))
-                                                                            list-of-generators))))
+                                      result
+                                      (values-of-next #'(lambda () (go end))
+                                                      list-of-generators))))
                       ()
                       ()
                       :fun))) ; assumes function is impure for now
@@ -401,9 +401,9 @@ where s1[j],...,sn[j] are the j'th elements of the n input series.
                   ()
                   ()
                   ((setq result (cl:multiple-value-call function
-                                                        result
-                                                        (values-of-next #'(lambda () (go end))
-                                                                        list-of-generators))))
+                                  result
+                                  (values-of-next #'(lambda () (go end))
+                                                  list-of-generators))))
                   ()
                   ()
                   :fun)) ; assumes function is impure for now

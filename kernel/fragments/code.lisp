@@ -1,6 +1,6 @@
 ;;;; kernel/fragments/code.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -28,13 +28,13 @@
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
-  ;; only inputs can have off-line exits, so we can reuse the same
-  ;; field for this.  if an output is assigned to a variable on
+  ;; Only inputs can have off-line exits, so FREE-OUT can reuse the same
+  ;; field.  If an output is assigned to a variable on
   ;; *renames*, the variable is recorded here.  This is used in some
   ;; situations to hook up data flow correctly.  It also indicates a
   ;; few additional things.
   ;;
-  ;;  (A) you cannot every kill this ret, because you may need it even if
+  ;;  (A) you cannot ever kill this ret, because you may need it even if
   ;;      you do not need it for dflow by nesting of expressions.
   ;;
   ;;  (B) if you have it still existing at the end of everything, because
@@ -69,12 +69,15 @@
   ;; an output of the subexpression.
 
   (cl:defun non-series-p (frag)
+    "True if no port of FRAG carries a series."
     (and (notany #'series-var-p (rets frag))
          (notany #'series-var-p (args frag))))
 
   ;; this assumes that every instance of one of series's funny labels is
   ;; really an instance of that label made by the macros below.
   (cl:defun branches-to (label tree)
+    "True if TREE has a GO to LABEL that leaves TREE. A LABEL of SERIES's own is assumed to be used
+for nothing else."
     (cond ((and (eq-car tree 'tagbody) (member label tree)) nil)
           ((and (eq-car tree 'go) (eq-car (cdr tree) label)) t)
           (t (do ((tt tree (cdr tt)))
@@ -83,14 +86,17 @@
                  (return t))))))
 
   (cl:defun prolog-branches-to (label frag)
+    "True if the prolog of FRAG has a GO to LABEL."
     (some #'(lambda (p) (branches-to label p)) (prolog frag)))
 
   (cl:defun active-terminator-p (frag)
+    "True if FRAG can end the loop, by a GO to END."
     (or (prolog-branches-to end frag)
         (branches-to end (body frag))))
 
   ;; This gets rid of duplicate labs in a row.
   (cl:defun clean-labs (frag stmtns)
+    "FRAG with one label in the place of several in a row in STMTNS. This alters both."
     (cl:let ((alist nil))
       (do ((l stmtns (cdr l))) ((not (consp (cdr l))))
         CLEANL (when (and (car l) (symbolp (car l))
@@ -100,18 +106,23 @@
       (nsublis alist frag)))
 
   (cl:defun apply-wrappers (wrps code &optional (test #'identity))
+    "CODE with the wrappers in WRPS for which TEST is true around it, the first innermost."
     (dolist (wrp wrps)
       (when (cl:funcall test wrp)
         (setq code (cl:funcall (eval (wrapper-function wrp)) code))))
     code)
 
   (cl:defun wrap-code (wrps code &optional (test #'identity))
+    "A list with one form, which runs the forms of CODE inside the wrappers in WRPS for which TEST
+is true."
     (if (cdr code)
         (setq code (cons 'progn code))
         (setq code (car code)))
     (list (apply-wrappers wrps code test)))
 
   (cl:defun clean-tagbody-redundancy (expr)
+    "EXPR, the body of a TAGBODY, without a GO to the label right after it, and true if there was
+one. This alters EXPR."
     (if expr
         (cl:let ((a (car expr)))
           (if (and (eq-car a 'go)
@@ -125,11 +136,16 @@
         (values nil nil)))
 
   (cl:defun clean-tagbody-deadcode (expr)
+    "EXPR, the body of a TAGBODY, without what stands between a GO and the next label, and true if
+there was any. This alters EXPR."
     (if expr
         (cl:let ((a (car expr)))
           (if (eq-car a 'go)
               (cl:let ((remaining (member-if #'symbolp (cdr expr))))
-                (values (rplacd expr (and remaining (rplacd remaining (clean-tagbody-deadcode (cdr remaining)))))
+                (values (rplacd expr
+                                (and remaining
+                                     (rplacd remaining
+                                             (clean-tagbody-deadcode (cdr remaining)))))
                         t))
               (cl:multiple-value-bind (remaining cleaned) (clean-tagbody-deadcode (cdr expr))
                 (if cleaned
@@ -138,6 +154,8 @@
         (values nil nil)))
 
   (cl:defun clean-tagbody-body (expr)
+    "EXPR, the body of a TAGBODY, without jumps and code that do nothing, or NIL if nothing is left.
+This alters EXPR."
     (when expr
       (cl:let ((cleaned t))
         (clean-tagbody-deadcode expr)
@@ -164,6 +182,8 @@
                 expr)))))
 
   (cl:defun clean-tagbody (expr)
+    "The TAGBODY form EXPR without jumps and code that do nothing, or the one form that is left of
+it, or NIL. This alters EXPR."
     (when-bind (body (clean-tagbody-body (cdr expr)))
       (if (cdr body)
           (cons 'tagbody body)
@@ -172,6 +192,8 @@
   ;; This takes a series frag all of whose inputs and outputs are
   ;; non-series things and makes it into a non-series frag.
   (cl:defun maybe-de-series (frag &optional (prologize t))
+    "FRAG, as a fragment without a loop of its own if no port carries a series. Its loop and epilog
+become code of its prolog, or of its body if PROLOGIZE is NIL."
     (when (non-series-p frag)
       (cl:let ((bod (body frag)))
         (when (or bod (epilog frag))
@@ -200,19 +222,22 @@
             (clean-labs frag (cdr loop))))))
     frag)
 
-  ;; hacking marks
-
   (cl:defun reset-marks (&optional (value 0))
+    "Set the marks of all fragments of the graph to VALUE."
     (dolist (f *graph*)
       (setf (marks f) value)))
 
-  (cl:defun mark (mask frag) ; sets bits on
+  (cl:defun mark (mask frag)
+    "Set the bits of MASK in the marks of FRAG."
     (setf (marks frag) (logior mask (marks frag))))
 
-  (cl:defun marked-p (mask frag) ; checks that all bits are on
+  (cl:defun marked-p (mask frag)
+    "True if all bits of MASK are set in the marks of FRAG."
     (zerop (logandc2 mask (marks frag))))
 
-  (defmacro dofrags ((var . mask) &body body) ; mask should be a constant
+  (defmacro dofrags ((var . mask) &body body)
+    "Run BODY with VAR bound to each fragment of the graph, or to those alone that have all bits of
+MASK, a constant."
     (when mask
       (setq body `((when (marked-p ,(car mask) ,var) ,@body))))
     `(dolist (,var *graph*) ,@body)))

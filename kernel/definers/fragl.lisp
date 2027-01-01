@@ -42,9 +42,9 @@
 ;;; information starting on the inputs. The final pass also discards
 ;;; any type declarations which are t.
 
-;;;;                          ---- fragL ----
-
 (cl:defun apply-literal-frag (frag-and-values)
+  "The fragment that the first element of FRAG-AND-VALUES describes, in the graph, with its inputs
+linked to the rest."
   (apply-frag (literal-frag (car frag-and-values)) (cdr frag-and-values)))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
@@ -53,52 +53,63 @@
   ;; body and another way in the optimizer
 
   (defmacro optif (f1 f2)
+    "F1 where series expressions are optimized, and F2 where they aren't, decided where this is
+evaluated."
     `(if *optimize-series-expressions* ,f1 ,f2))
 
   (defmacro eoptif (f1 f2)
+    "F1 where series expressions are optimized, and F2 where they aren't, decided when this is
+expanded."
     (if *optimize-series-expressions* f1 f2))
 
   (defmacro eoptif-q (f1 f2)
+    "As EOPTIF, for use where a macro is expanded."
     (optif `,f1 `,f2))
 
   (defmacro optif-q (f1 f2)
+    "The form F1 where series expressions are optimized, and F2 where they aren't, unevaluated."
     `(optif ',f1 ',f2))
 
-  (defmacro non-optq (x) `(eoptif ,x (list 'quote ,x)))
+  (defmacro non-optq (x)
+    "X, evaluated where series expressions are optimized, and as it is where they aren't."
+    `(eoptif ,x (list 'quote ,x)))
 
-  (defmacro optq (x) `(eoptif ',x ,x))
+  (defmacro optq (x)
+    "X as it is where series expressions are optimized, and evaluated where they aren't."
+    `(eoptif ',x ,x))
 
   (cl:defun apply-physical-frag (stuff args)
+    "The code for the fragment that STUFF describes, as an ordinary function of the variables ARGS."
     (frag->physical (literal-frag stuff)
                     args))
 
   (cl:defun funcall-physical-frag (stuff &rest args)
+    "As APPLY-PHYSICAL-FRAG, with the variables as arguments."
     (frag->physical (literal-frag stuff)
                     args))
 
   (declaim (inline unopt-fragl))
 
   (cl:defun unopt-fragl (stuff)
+    "The code for the fragment that STUFF describes, as an ordinary function of its own variables."
     (apply-physical-frag stuff (mapcar #'car (car stuff))))
 
   (cl:defun opt-fragl (stuff inputs)
+    "The form that puts the fragment STUFF into the graph, with its inputs linked to INPUTS. STUFF
+is a form too."
     `(apply-literal-frag
       (list ,stuff
             ,@inputs)))
 
   (cl:defun fragl-2 (stuff args)
+    "The expansion of FRAGL, for the fragment STUFF and the forms ARGS as its inputs."
     (optif
       (opt-fragl `(quote ,stuff) args)
       (apply-physical-frag stuff args)))
 
-  #|
-(cl:defun fragl-2 (stuff args)
-  (optif
-      `(apply-literal-frag (list (quote ,stuff) ,args))
-    (apply-physical-frag stuff args)))
-|#
-
-  (cl:defmacro efragl (a stuff)
+  (defmacro efragl (a stuff)
+    "As FRAGL, where A has the inputs and STUFF is a form that gives the other parts of the
+fragment."
     (optif
       `(funcall-frag (literal-frag (cons ',a ,stuff)) ,@(mapcar #'car a))
       (apply-physical-frag (cons a (eval stuff)) (mapcar #'car a))))
@@ -106,9 +117,12 @@
   (declaim (inline fragl-1))
 
   (cl:defun fragl-1 (stuff)
+    "The expansion of FRAGL for the fragment STUFF, whose inputs are the variables of the same
+names."
     (fragl-2 stuff (mapcar #'car (car stuff))))
 
   (cl:defun sublis-limits (tree)
+    "TREE with numbers in the place of the names of limits."
     (sublis `((*limit* . ,most-positive-fixnum)
               (most-positive-fixnum . ,most-positive-fixnum)
               (array-total-size-limit . ,array-total-size-limit)
@@ -116,6 +130,7 @@
             tree))
 
   (cl:defun *fragl-1 (stuff)
+    "The expansion of *FRAGL for the fragment STUFF."
     (optif
       (opt-fragl (if (not (contains-p '*type* stuff))
                      (if (not (contains-p '*limit* stuff))
@@ -141,7 +156,11 @@
                           (sublis-limits (cdddr stuff)))))))
 
 (defmacro fragl (&rest stuff)
+  "State a fragment: its args, rets, auxiliary variables, alterable outputs, prolog, body, epilog,
+wrappers and purity. Where series expressions are optimized it goes into the graph, and elsewhere
+it becomes ordinary code."
   (fragl-1 stuff))
 
 (defmacro *fragl (&rest stuff)
+  "As FRAGL, where the symbols *TYPE* and *LIMIT* stand for the values of these variables."
   (*fragl-1 stuff))

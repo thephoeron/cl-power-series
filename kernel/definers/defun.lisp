@@ -27,6 +27,9 @@
 (in-package #:series-kernel)
 
 (cl:defun preprocess-body (arglist series-vars type-alist ignore-vars forms outs)
+  "The fragment for FORMS, the body of a series function with the parameters ARGLIST, those in
+SERIES-VARS being series. TYPE-ALIST has the types of the parameters, IGNORE-VARS those that are
+declared IGNORE, and OUTS the number of values, or NIL if it isn't declared."
   (cl:let* ((arg-frag-rets
              (mapcar #'(lambda (a)
                          (cl:let* ((ret
@@ -51,21 +54,20 @@
                                                 (make-list outs
                                                            :initial-element t))))
                              (dolist (f (cdr last-form))
-                               (setq outputs (append outputs (copy-list (rets (fragify f '(values t))))))))
+                               (setq outputs
+                                     (append outputs (copy-list (rets (fragify f '(values t))))))))
                          (mergify *graph*)))
             (input-info nil))
     (when (subsetp (rets frag) outputs) ; merging can change the order of the values
       (setf (rets frag)
             (remove-if-not #'(lambda (ret) (member ret (rets frag))) outputs)))
-    (setf (args frag) ; get into the right order.  Discard unused args.
+    (setf (args frag) ; in the right order, without the unused ones
           (mapcan #'(lambda (ret a)
                       (cl:let ((arg (car (nxts ret))))
-                        (cond ((null arg) ; input never used
+                        (cond ((null arg) ; the input isn't used, as far as this can tell
                                (cond ((member a ignore-vars) nil)
-                                     (t #| ;HERE can get false positives.
-                                        (wrs 50 t "~%The input " a " never used.")|#
-                                      (list ret)))) ; assume was used anyway.
-                              (t ; here probably want to pretend was not declared ignore.
+                                     (t (list ret))))
+                              (t
                                (when (member a ignore-vars)
                                  (wrs 51 t "~%The input " a
                                       " declared IGNORE and yet used."))
@@ -87,7 +89,8 @@
     frag))
 
 (cl:defun compute-optimizable-series-fn (definer name lambda-list expr-list)
-  "Defines a series function, see lambda-series."
+  "Two values: the arguments of DEFS that define the series function NAME, with EXPR-LIST as its
+body, and true. If a restriction is violated, those of DEFINER, an ordinary definition, and NIL."
   (cl:let ((call (list* definer name lambda-list expr-list))
            (*optimize-series-expressions* t)
            (*suppress-series-warnings* nil))
@@ -150,6 +153,7 @@
           (compiler-let ((*optimize-series-expressions* nil)) ,@forms))))))
 
 (cl:defun define-optimizable-series-fn (name lambda-list expr-list)
+  "The form that defines the series function NAME, with EXPR-LIST as its body."
   (cl:multiple-value-bind (form opt-p)
       (compute-optimizable-series-fn 'defun name lambda-list expr-list)
     (if opt-p
@@ -157,6 +161,7 @@
         (cons 'cl:defun form))))
 
 (cl:defun undefine-optimizable-series-fn (name)
+  "Make NAME, which is returned, an operator that isn't of SERIES."
   (when (symbolp name)
     (remprop name 'series-optimizer)
     (remprop name 'returns-series))
@@ -164,6 +169,9 @@
 
 ;; EXTENSION
 (defmacro defun (name lambda-list &environment *env* &body body)
+  "Define the function NAME. With the declaration OPTIMIZABLE-SERIES-FUNCTION in BODY, it's one
+whose calls become part of the loop of a series expression. Otherwise this is the DEFUN of Common
+Lisp."
   (if (dolist (form body)
         (cond ((and (stringp form) (eq form (car body))))
               ((and (consp form) (eq-car form 'declare))

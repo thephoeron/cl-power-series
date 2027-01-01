@@ -1,6 +1,6 @@
 ;;;; kernel/utilities/forms.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -27,11 +27,18 @@
 
 (in-package #:series-kernel)
 
-;;; Code generation utilities
-
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
   (defmacro funcase ((binds funexpr) &rest cases)
+    "Evaluate one of CASES, by the kind of code for a function that the value of FUNEXPR is. Each
+case starts with a kind, or a list of them:
+  NAME       #'name
+  ANONYMOUS  a LAMBDA form, with or without #'
+  VARIABLE   a symbol
+  COMPUTED   any other form
+  T          anything. OTHERWISE and ELSE mean the same.
+BINDS is a variable, or a list of it and another one. The first holds the name or the LAMBDA form,
+and the second the value of FUNEXPR."
     (cl:let (var expr
              (a (gensym)))
       (if (consp binds)
@@ -65,6 +72,8 @@
                         cases))))))))
 
   (cl:defun prognize (forms &optional (prognize-p t))
+    "Make the list FORMS one form, and return it and NIL. Without PROGNIZE-P, return FORMS and T.
+The second value, here and in the functions below, is true if the first is a list of forms."
     (if prognize-p
         (values
          (if (cdr forms)
@@ -74,11 +83,15 @@
         (values forms t)))
 
   (cl:defun lister (wrapped-p)
+    "The function that makes a form from its first parts and a body: LIST*, or LIST if the body is a
+single form. WRAPPED-P is true if the body is a list of forms."
     (if wrapped-p
         #'list*
         #'list))
 
   (cl:defun localize (decls forms wrapped-p)
+    "Put a LOCALLY with the declarations DECLS around FORMS. WRAPPED-P is true if that is a list of
+forms."
     (values
      (cl:funcall (lister wrapped-p)
                  'locally
@@ -87,6 +100,9 @@
      nil))
 
   (cl:defun prologize (prologs forms wrapped-prologs-p wrapped-p)
+    "Put the statements of PROLOGS before FORMS. Returns the body and whether it's a list of forms.
+WRAPPED-PROLOGS-P is true if PROLOGS is a list of lists of them, and WRAPPED-P if FORMS is a list
+of forms."
     (cl:let ((body (if prologs
                        (cl:funcall (if wrapped-prologs-p
                                        #'nconc
@@ -102,7 +118,12 @@
                        forms)))
       (values body wrapped-p)))
 
-  (cl:defun declarize (wrapper decls localdecls prologs forms wrapped-p &optional (prognize-p t) (wrapped-prologs-p nil))
+  (cl:defun declarize (wrapper decls localdecls prologs forms wrapped-p
+                       &optional (prognize-p t) (wrapped-prologs-p nil))
+    "Put declarations and prologs before FORMS, to make the body of a binding form. WRAPPER makes a
+list of declarations from DECLS, which are for the whole body, and from LOCALDECLS, which go to a
+LOCALLY after them. The other arguments are those of PROLOGIZE and PROGNIZE, and so are the
+values."
     (when decls
       (setq decls (delete nil (cl:funcall wrapper decls))))
     (when localdecls
@@ -127,6 +148,9 @@
 
   (cl:defun destarrify-1 (base binds decls localdecls prologs forms
                           &optional (wrapper #'list) (prognize-p t) (wrapped-prologs-p nil))
+    "Nest a form of the operator BASE for each of BINDS, with FORMS in the innermost one. DECLS,
+LOCALDECLS and PROLOGS have what goes before the body of each of them. The other arguments are
+those of DECLARIZE. Returns the form, and whether it's a list of forms."
     (cl:let ((b (car binds))
              (d (cdr binds)))
       (if b
@@ -134,36 +158,40 @@
            (if d
                (cl:multiple-value-bind (body wrapped-p)
                    (cl:multiple-value-call #'declarize
-                                           wrapper (car decls) (car localdecls) (car prologs)
-                                           (destarrify-1 base d (cdr decls) (cdr localdecls) (cdr prologs)
-                                                         forms wrapper nil wrapped-prologs-p) ; do not prognize
-                                           nil ; do not prognize
-                                           nil)
+                     wrapper (car decls) (car localdecls) (car prologs)
+                     (destarrify-1 base d (cdr decls) (cdr localdecls) (cdr prologs)
+                                   forms wrapper nil wrapped-prologs-p) ; do not prognize
+                     nil ; do not prognize
+                     nil)
                  (cl:funcall (lister wrapped-p)
                              base
                              (cl:funcall wrapper b)
                              body))
                (cl:multiple-value-bind (body wrapped-p)
-                   (declarize wrapper (car decls) (car localdecls) (car prologs) forms t nil nil) ; do not prognize
+                   (declarize wrapper (car decls) (car localdecls) (car prologs) forms t
+                              nil nil) ; do not prognize
                  (cl:funcall (lister wrapped-p)
                              base (cl:funcall wrapper b) body)))
            nil)
           (if d
               (cl:multiple-value-call #'declarize
-                                      wrapper (car decls) (car localdecls) (car prologs)
-                                      (destarrify-1 base d (cdr decls) (cdr localdecls) (cdr prologs)
-                                                    forms wrapper prognize-p wrapped-prologs-p)
-                                      prognize-p nil)
+                wrapper (car decls) (car localdecls) (car prologs)
+                (destarrify-1 base d (cdr decls) (cdr localdecls) (cdr prologs)
+                              forms wrapper prognize-p wrapped-prologs-p)
+                prognize-p nil)
               (declarize wrapper decls localdecls prologs forms t prognize-p wrapped-prologs-p)))))
 
-  (cl:defun destarrify (base binds decls localdecls prologs forms &optional (wrapper #'list) (wrapped-prologs-p nil))
-    "Covert a BASE* form into a nested set of BASE forms"
-    ;; (declare (dynamic-extent #'destarrify-1))
+  (cl:defun destarrify (base binds decls localdecls prologs forms
+                        &optional (wrapper #'list) (wrapped-prologs-p nil))
+    "Convert a BASE* form into nested BASE forms, each with one of BINDS, its declarations and its
+prologs. The arguments are those of DESTARRIFY-1."
     (if binds
         (destarrify-1 base binds decls localdecls prologs forms wrapper t wrapped-prologs-p)
         (prognize (prologize prologs forms wrapped-prologs-p t) t)))
 
   (cl:defun compute-total-size (dims)
+    "The product of the dimensions DIMS of an array, or NIL when they aren't all known. DIMS can
+also be a star, or the number of the dimensions, as in a type specifier."
     (cond ((consp dims)
            (cl:let ((n 1))
              (dolist (d dims)
@@ -183,6 +211,11 @@
   ;; sequence (or T if not known).  Only a quoted type is known.  Any
   ;; other form computes one when the expression runs.
   (cl:defun decode-seq-type (type)
+    "Take the sequence type in TYPE, a quoted one, apart. Returns three values: what kind it is, one
+of LIST, BAG, SET, ORDERED-SET, VECTOR, SIMPLE-VECTOR, SIMPLE-ARRAY, ARRAY and SEQUENCE; its
+length, or NIL if that isn't known; and the type of its elements, or T if that isn't known. Only a
+quoted type is known. Any other form computes one when the expression runs, and counts as
+SEQUENCE."
     (setq type (when (eq-car type 'quote) (cadr type)))
     (if type
         (cond ((and (symbolp type)
@@ -207,7 +240,6 @@
                     (string= (string (car type)) #.(string 'ordered-set)))
                (values 'ordered-set nil (cadr type)))
               (t
-               ;; Hmm, should we use subtypep to handle these?  Might be easier.
                (cond ((eq type 'list)
                       (values 'list nil t))
                      ((eq-car type 'list)
@@ -303,9 +335,11 @@
   (declaim (inline retuns-list-p))
 
   (cl:defun retuns-list-p (expr)
+    "True if the value of the form EXPR is known to be a list."
     (or (null expr) (lister-p expr)))
 
   (cl:defun lister-p (expr)
+    "EXPR itself if it's a call whose value is known to be a list, and else NIL."
     (when-bind (a (and (consp expr) (car expr)))
       (case a
         ((cons list
@@ -334,12 +368,14 @@
         (t nil))))
 
   (cl:defun matching-scan-p (expr pred)
+    "True if EXPR is a call of SCAN, and PRED is true of the form for its sequence."
     (cl:let (a)
       (and (eq-car expr 'scan)
            (or (and (setq a (cadr expr)) (not (caddr expr)) (cl:funcall pred a))
                (and (setq a (caddr expr)) (cl:funcall pred a)))))))
 
 (cl:defun make-general-setq (vars value)
+  "The form that sets the variables VARS to the values of the form VALUE."
   (cond ((= (length vars) 0) value)
         ((= (length vars) 1) `(setq ,(car vars) ,value))
         ((and (eq-car value 'values)
@@ -348,6 +384,7 @@
         (t `(multiple-value-setq ,vars ,value))))
 
 (cl:defun pos (&rest bools)
+  "The position of the first of BOOLS that is true, or the number of BOOLS if none is."
   (declare (dynamic-extent bools))
   (do ((bs bools (cdr bs))
        (i 0 (1+ i)))
@@ -356,6 +393,7 @@
       (return i))))
 
 (cl:defun pos-if (item &rest fns)
+  "The position of the first of FNS that is true of ITEM, or the number of FNS if none is."
   (declare (dynamic-extent fns))
   (do ((fs fns (cdr fs))
        (i 0 (1+ i)))
@@ -364,6 +402,7 @@
       (return i))))
 
 (cl:defun forceL (n list)
+  "LIST with exactly N elements: what is too much is cut off, and NIL is put for what is missing."
   (declare (type fixnum n)
            (type list list))
   (if (= n (length list))
@@ -378,6 +417,12 @@
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
-  (cl:defun yes (call) (declare (ignore call)) t)
+  (cl:defun yes (call)
+    "True. It tells of a macro whose calls always return a series."
+    (declare (ignore call))
+    t)
 
-  (cl:defun no (call) (declare (ignore call)) nil))
+  (cl:defun no (call)
+    "NIL. It tells of a macro whose calls never return a series."
+    (declare (ignore call))
+    nil))

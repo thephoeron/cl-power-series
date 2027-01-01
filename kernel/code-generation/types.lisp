@@ -1,6 +1,6 @@
 ;;;; kernel/code-generation/types.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -26,39 +26,30 @@
 
 (in-package #:series-kernel)
 
-;;;;                      --- CODE GENERATION ---
-
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
-  ;; This tries to get a correct init in situations where NIL won't do.
-
-  ;; This function converts a type to a "canonical" type.  Mainly meant
-  ;; to handle things that have been deftype'd.  We want to convert that
-  ;; deftype'd thing to the underlying Lisp type.
   #+cmu
   (cl:defun canonical-type (type)
+    "TYPE without names that DEFTYPE defined, where the Lisp can tell."
     (kernel:type-specifier (c::specifier-type (if (and (not (atom type))
                                                        (eq 'quote (first type)))
                                                   (cdr type)
                                                   type))))
 
-  #+CLISP
+  #+clisp
   (cl:defun canonical-type (type)
+    "TYPE without names that DEFTYPE defined, where the Lisp can tell."
     (ext:type-expand type))
 
   #- (or cmu clisp)
   (cl:defun canonical-type (type)
+    "TYPE without names that DEFTYPE defined, where the Lisp can tell."
     type)
 
-  ;; toy@rtp.ericsson.se:
-  ;; Actually, to be correct, we need to be more careful about how we
-  ;; init things because CLtL2 says it's wrong and CMU Lisp complains
-  ;; and fails if we don't init things correctly.  In particular, we
-  ;; need to handle the case of arrays, strings, and "(member t)" that
-  ;; is used in a few places.  I think all cases that occur in the test
-  ;; suite are handled here.
-
-  ;; fdmm: LOCALLY makes this unnecessary. Return NIL whenever not sure it works.
+  ;; A variable that starts with a value that isn't of its declared type has
+  ;; undefined consequences, and CMUCL signals an error.  Where nothing suits, as
+  ;; with arrays, INIT-ELEM returns NIL, and the type is declared after the
+  ;; variable is set, by a LOCALLY.
 
   (cl:defun zero-of-type (type)
     "The number 0 as TYPE has it, or NIL if it has none, as in (INTEGER 1)."
@@ -67,6 +58,7 @@
         zero)))
 
   (cl:defun init-elem (type)
+    "A value that a variable of type TYPE can start with, or NIL if none is found or NIL will do."
     (cl:let ((var-type (canonical-type type)))
       (cond ((subtypep var-type 'complex)
              (cond ((atom var-type) ; Plain old complex
@@ -80,7 +72,7 @@
                       (when (typep zero var-type)
                         zero)))
                    (t
-                    ;; BUG: Can't find elem-type.
+                    ;; The type of the parts can't be told.
                     nil)))
             ((subtypep var-type 'number)
              (zero-of-type var-type))
@@ -92,11 +84,10 @@
              nil)
             ((subtypep var-type 'sequence)
              nil
-             ;; #+:ignore ; I can't ignore (at least in CMUCL)!! Why?
              (cl:multiple-value-bind (arr len elem-type)
                  (decode-seq-type `',var-type)
                (declare (ignore arr elem-type))
-               ;; BUG: Only as good as DECODE-SEQ-TYPE.
+               ;; This is only as good as DECODE-SEQ-TYPE.
                (make-sequence var-type (or len 0))))
             ((subtypep var-type 'array)
              nil)

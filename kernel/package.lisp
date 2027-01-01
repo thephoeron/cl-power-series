@@ -1,6 +1,6 @@
 ;;;; kernel/package.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-package.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -24,13 +24,9 @@
 
 ;;;; The package, with the names of SERIES 2.2.11.
 
-;;;; The package initialization stuff is done here now, instead of in s-code.lisp.  This is based a comment by Bruno Haible who said
-;;;;
-;;;; "The important point is that the packages setup when you compile
-;;;; a file must be identical to the packages setup when you load the
-;;;; file....  What will help, 100%, is to have a file which issues
-;;;; all the necessary `defpackage' forms, and make sure this file is
-;;;; loaded before anything else and before any `compile-file'.
+;;;; It is defined in a file of its own, which is loaded before anything else, as Bruno
+;;;; Haible advised for SERIES: the package has to be the same when a file is compiled
+;;;; and when it is loaded.
 
 #+sbcl
 (eval-when (:execute :load-toplevel :compile-toplevel)

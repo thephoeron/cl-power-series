@@ -1,6 +1,6 @@
 ;;;; kernel/code-generation/loops.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -30,9 +30,12 @@
 
   ;; Set this to non-NIL to activate LIFT-OUT-VARS when generating the
   ;; series expansion.
-  (defvar *lift-out-vars-p* t)
+  (defvar *lift-out-vars-p* t
+    "True if the values that a loop sets its variables to at its start go into the bindings.")
 
   (cl:defun codify (frag)
+    "The code for FRAG, which has no inputs and whose outputs aren't series. *LAST-SERIES-LOOP* is
+set to it."
     (dolist (r (rets frag))
       (when (series-var-p r)
         (rrs 10 "~%Series value returned by~%" (code frag))))

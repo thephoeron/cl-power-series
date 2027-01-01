@@ -1,6 +1,6 @@
 ;;;; kernel/graph/fragmentation.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -42,6 +42,11 @@
 ;; issued if a series value is used in an improper context.
 
 (cl:defun handle-non-series-stuff (code &optional (state nil) (check-setq nil))
+  "CODE with its macros expanded, and with a new variable in the place of each of SERIES's own, and
+four more values: 1. a list of conses of a new variable and the output whose value it takes. 2. a
+list of conses of a new variable and the variable of the user's that it sets. 3. the variables of
+the list CHECK-SETQ that CODE sets. 4. both lists in the form that STATE has, for going on with
+more code. An error says where a series is used and can't be."
   (cl:let ((free-ins (car state)) (free-outs (cadr state)) (setqed nil))
     (setq code
           (m-&-r code
@@ -80,14 +85,14 @@
     (values code (mapcar #'cdr free-ins) (mapcar #'cdr free-outs)
             setqed (list free-ins free-outs))))
 
-;;;            ---- TURNING EXPRESSIONS INTO FRAGS (FRAGMENTATION) ----
-
 ;; This parses code down to fundamental chunks creating a graph of the
 ;; expression.  Note that macroexpanding and renaming is applied while
 ;; this happens. (`fragmentation')
 
 ;; FRAGMENTATION
 (cl:defun decode-type-arg (type &optional (allow-zero nil))
+  "The list of types that TYPE, the type of a form, has for its values, or * for any values. An
+error says so if there are none, unless ALLOW-ZERO is true."
   (cond ((eq type '*) '*)
         ((eq-car type 'values)
          (when (and (not allow-zero) (equal type '(values)))
@@ -100,6 +105,7 @@
 
 ;; FRAGMENTATION
 (cl:defun pass-through-frag (rets)
+  "A new fragment of the graph whose outputs are the values of RETS."
   (cl:let ((frag (make-frag)))
     (dolist (ret rets)
       (cl:let* ((series-p (series-var-p ret))
@@ -119,6 +125,9 @@
 
 ;; This is only called from isolate-non-series
 (cl:defun map-exp (exp vars)
+  "EXP with its parts that have none of VARS taken out, for a loop that maps EXP over VARS. Three
+values: the forms that compute these parts before the loop, the rest of EXP, and the variables
+between the two. VARS must be used in EXP for nothing else, and a LET inside EXP isn't understood."
   (cl:let ((prolog-exps nil)
            (new-aux nil))
     (cl:labels ((map-exp0 (exp) ; can assume exp contains vars
@@ -155,6 +164,9 @@
 
 ;; This is called only from fragify
 (cl:defun isolate-non-series (n code)
+  "A new fragment of the graph that computes CODE, which isn't of SERIES, for N values. Where CODE
+uses a series and implicit mapping is on, no more than needs it is mapped. Special forms other
+than IF aren't mapped, since their bindings and jumps could go wrong."
   (cl:multiple-value-bind (exp free-ins free-outs)
       (handle-non-series-stuff code)
     (cl:let* ((vars (n-gensyms n (symbol-name '#:out-)))
@@ -193,6 +205,7 @@
 
 ;; FRAGMENTATION
 (cl:defun fragify (code type)
+  "A new fragment of the graph that computes CODE, for values of TYPE."
   (cl:let* ((expansion (my-macroexpand code))
             (ret (when (symbolp expansion)
                    (cdr (assoc expansion *renames*))))
@@ -203,12 +216,8 @@
                            ((eq-car expansion 'the)
                             (fragify (caddr expansion) (cadr expansion)))
                            ((eq-car expansion 'values)
-                            ;; It used to map over the cdr of CODE here, which is
-                            ;; obviously not right -- for instance in the case where
-                            ;; (NTH-VALUE 0 x) --> (VALUES x) but it maps over (0 x)
-                            ;; and then thinks there is more than one value.  However
-                            ;; I'm not sure it's right to just blithly map over the
-                            ;; expansion either...
+                            ;; The values are those of the expansion, not of CODE:
+                            ;; (NTH-VALUE 0 x) becomes (VALUES x), and has one value.
                             (cl:let ((rets (mapcar #'(lambda (form)
                                                        (car (rets (fragify form t))))
                                                    (cdr expansion))))
@@ -225,6 +234,8 @@
 ;; could get two copies of some frags on *graph*. Note that a type of
 ;; '* means any number of arguments.
 (cl:defun retify (code &optional (type t))
+  "The output that has the value of CODE, which is of TYPE. A form isn't expanded twice, since that
+could put its fragments into the graph twice."
   (if (sym-p code)
       code ; might have been retified/fragified before.
       (cl:let* ((expansion (my-macroexpand code))
@@ -240,6 +251,8 @@
 ;;; the moment, Series does not realize that you have used a variable
 ;;; if this is the only way you use it.
 (cl:defun process-fn (code)
+  "CODE, a function inside a series expression, with its macros expanded and its variables renamed.
+A variable of the expression that is used nowhere else isn't seen to be used."
   (cl:let ((*in-series-expr* nil) (*not-straight-line-code* nil)
            (*user-names* nil) (*renames* *renames*))
     (cl:multiple-value-bind (fn free-ins free-outs)

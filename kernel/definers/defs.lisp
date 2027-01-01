@@ -1,6 +1,6 @@
 ;;;; kernel/definers/defs.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -27,16 +27,18 @@
 
 (in-package #:series-kernel)
 
-;;;;                          ---- DEFS ----
-;;;; Macro to define arbitrary SERIES functions.
-
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
   (cl:defun compute-prologing-macform (name body-code)
+    "The definition of a macro NAME that stands for a call of BODY-CODE, the name of another
+operator."
     `(,name (&rest stuff)
       (cons ',body-code stuff)))
 
   (cl:defun compute-series-funform (name arglist doc dcl body-code opt-p)
+    "The definition of a function NAME with the lambda list ARGLIST, the docstring DOC, the
+declarations DCL and the body BODY-CODE. OPT-P says whether series expressions in it are
+optimized."
     `(,name ,arglist
       ,@(when doc (list doc))
       ,@(when dcl (list dcl))
@@ -46,6 +48,9 @@
   (cl:defun compute-series-macform-2 (name arglist doc body-code trigger
                                       local-p disc-expr opt-expr
                                       unopt-expansion)
+    "The definition of a macro NAME that begins a series expression where TRIGGER is true and
+optimization is on, and else becomes UNOPT-EXPANSION. If LOCAL-P is true, NAME has DISC-EXPR and
+OPT-EXPR as its discriminator and its optimizer only while it's expanded."
     (declare (ignore arglist))
     (cl:let ((unopt (if (symbolp body-code)
                         `(cons ',body-code stuff)
@@ -74,6 +79,7 @@
 
   (cl:defun compute-series-macform-1 (name arglist body-code body-fn trigger
                                       local-p disc-expr opt-expr)
+    "As COMPUTE-SERIES-MACFORM-2, where the unoptimized form is a call of the function in BODY-FN."
     (compute-series-macform-2 name arglist nil body-code trigger
                               local-p disc-expr opt-expr
                               `(list* 'cl:funcall ',body-fn stuff)))
@@ -81,6 +87,9 @@
   ;; It's a macro and body can refer to it
   (cl:defun compute-series-macform (name arglist doc dcl body-code body-fn trigger
                                     local-p disc-expr opt-expr)
+    "As COMPUTE-SERIES-MACFORM-2, where the unoptimized form is a call of a local function BODY-FN
+with the lambda list ARGLIST, the docstring DOC, the declarations DCL and the body BODY-CODE,
+which can call NAME itself."
     (compute-series-macform-2 name arglist doc body-code trigger
                               local-p disc-expr opt-expr
                               `(macrolet (,(compute-series-macform-1
@@ -96,6 +105,9 @@
   ;;  it forces NAME to be a macro instead of a function.
   ;; The discriminator says whether or not series are being returned.
   (cl:defun defS-1 (name arglist doc body optimizer trigger discriminator local-p)
+    "Three values for the function or macro NAME of SERIES, as DEFS takes its parts: the definition,
+the expression that says if it returns a series, and the one that optimizes a call. If LOCAL-P is
+true, it's for a local definition."
     (cl:let* ((body-code body)
               (dcl (when (consp doc)
                      (prog1 (cdr doc) (setq doc (car doc)))))
@@ -131,6 +143,15 @@
               opt-expr)))
 
   (defmacro defS (name arglist doc body &key optimizer trigger discriminator)
+    "Define NAME, with the lambda list ARGLIST, as an operator of SERIES. DOC is a docstring, or a
+cons of one and a declaration.
+
+BODY runs where the call isn't optimized, and OPTIMIZER where it is. Without an OPTIMIZER, BODY is
+used for both. If BODY is a symbol, a call of NAME becomes one of that operator.
+
+TRIGGER is T if NAME begins a series expression, or a form that says so. NAME is then a macro.
+DISCRIMINATOR is a form that says whether the form in the variable CALL returns a series. By
+default a macro doesn't, and a function does."
     (cl:multiple-value-bind (topdef
                              discriminator-expr
                              optimizer-expr)
@@ -143,6 +164,8 @@
 
   ;; PROTOTYPE VERSION ONLY - DO NOT USE YET
   (defmacro slet1 (def &body forms)
+    "Evaluate FORMS with the operator of SERIES that DEF describes, which has the arguments of DEFS.
+This is an unfinished part of the original, and nothing uses it."
     (if def
         (destructuring-bind (name arglist doc body &key optimizer trigger discriminator) def
           (cl:multiple-value-bind (topdef
@@ -159,9 +182,13 @@
 
   ;; DO NOT USE YET
   (defmacro slet* (defs &body forms)
+    "Evaluate FORMS with the operators of SERIES that DEFS describes, each of which can use those
+before it. This is an unfinished part of the original, and nothing uses it."
     (destarrify 'slet1 defs nil nil nil forms)))
 
 (cl:defun process-top (call)
+  "The expansion of CALL, a series expression: a loop, or CALL itself without optimization if it
+breaks a restriction. It's kept in *SERIES-EXPRESSION-CACHE* if that is in use."
   (when (and *series-expression-cache*
              (not (hash-table-p *series-expression-cache*)))
     (setq *series-expression-cache* (make-hash-table :test #'eq)))

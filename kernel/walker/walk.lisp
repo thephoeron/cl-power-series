@@ -1,6 +1,6 @@
 ;;;; kernel/walker/walk.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -25,8 +25,6 @@
 ;;;; The walk over code: templates, M-&-R, and the functions that templates name.
 
 (in-package #:series-kernel)
-
-;;;;                ---- FUNCTIONS FOR CODE WALKING ----
 
 ;;; M-&-R takes in a piece of code.  It assumes CODE is a semantic
 ;;; whole.  Ie, it is something which could be evaled (as opposed to a
@@ -57,47 +55,58 @@
 ;;; as a whole.
 
 (defmacro make-template (head rest)
+  "A list that starts with HEAD and goes on with REST again and again. It's circular."
   `(cl:let ((h (append ',head nil))
             (r (append ',rest nil)))
      (nconc h r r)))
 
 (defmacro deft (name head rest)
+  "Say how the walk goes through the forms of the operator NAME: HEAD has the functions for the
+first parts of a form, and REST those for all parts after them, again and again."
   `(setf (get ',name 'scan-template) (make-template ,head ,rest)))
 
-;; These two should de DEFCONSTANTs, but CMUCL gets confused by
+;; These two should be DEFCONSTANTs, but CMUCL gets confused by
 ;; circularity.  This happens when you load up series and then try to
 ;; reload series.  CMUCL tries to compare the old value with the new
 ;; value to see if they differ.  If the objects are circular, CMUCL
 ;; gets stuck.
 
-(defvar /expr-template/ (make-template (q) (e)))
+(defvar /expr-template/ (make-template (q) (e))
+  "The template of an ordinary call: the operator stays, and each argument is evaluated.")
 
-(defvar /eval-all-template/ (make-template () (e)))
+(defvar /eval-all-template/ (make-template () (e))
+  "The template of a form whose parts are all evaluated.")
 
 (cl:defun m-&-r (code &optional (*fn* nil))
+  "CODE, a form, with its macros expanded and its variables renamed by *RENAMES*. FN, if any, gives
+what goes in the place of each part that is evaluated. CODE itself isn't altered."
   (cl:let ((*being-setqed* nil))
     (m-&-r1 code)))
 
-(defconst-once /fexprs-not-handled/ '(flet labels #-:lispworks macrolet))
+(defconst-once /fexprs-not-handled/ '(flet labels #-:lispworks macrolet)
+  "The special operators that can't be in a series expression.")
 
 (defconst-once /expr-like-special-forms/
   '(multiple-value-call multiple-value-prog1 progn progv the throw
     ;; some simple additions for lispm
     *catch multiple-value-return progw return-list
     variable-boundp variable-location variable-makunbound)
-  "special forms that can be treated like ordinary functions.
-   e.g., they have the same template as expr-template.")
+  "The special operators whose arguments are all evaluated, as those of a function are, so that they
+can go by /EXPR-TEMPLATE/.")
 
 (cl:defun not-expr-like-special-form-p (sym)
+  "True if SYM is a special operator that doesn't evaluate all of its arguments."
   (and (special-operator-p sym)
        (not (member sym /expr-like-special-forms/))))
 
 (cl:defun m-&-r2 (code template)
+  "CODE, with TEMPLATE applied to its parts, or to the whole if TEMPLATE is a function."
   (if (not (listp template))
       (cl:funcall template code)
       (mapcar #'(lambda (tm c) (cl:funcall tm c)) template code)))
 
 (cl:defun m-&-r1 (code)
+  "As M-&-R, for a part of the form, with the function that is in *FN*."
   (cl:let ((*renames* *renames*))
     (setq code (my-macroexpand code))
     (when (symbolp code)
@@ -108,7 +117,6 @@
         code
         (cl:let* ((head (car code))
                   (template (and (symbolp head) (get head 'scan-template))))
-          ;; (format t "code = ~A~%" code)
           (when (or (member head /fexprs-not-handled/)
                     (and (symbolp head) (not-expr-like-special-form-p head) (null template))
                     (and *in-series-expr* (eq head 'multiple-value-call)))
@@ -121,6 +129,8 @@
 
 ;; This handles binding lists for LET.
 (cl:defun bind-list (args sequential &aux (pending nil))
+  "ARGS, the bindings of a LET, with their values walked, and the variables kept from renaming after
+them. With SEQUENTIAL, each variable is kept from it in the next values too, as in LET*."
   (prog1 (mapcar #'(lambda (arg)
                      (cl:let* ((val-p (and (consp arg) (cdr arg)))
                                (new-val (when val-p
@@ -138,6 +148,7 @@
     (setq *renames* (append pending *renames*))))
 
 (cl:defun arg-list (args)
+  "ARGS, a lambda list, with its default values walked, and its variables kept from renaming."
   (mapcar #'(lambda (arg)
               (cl:let* ((vars (vars-of arg))
                         (val-p (and (consp arg) (cdr arg)))
@@ -149,36 +160,55 @@
                     arg)))
           args))
 
-(cl:defun q (code) code)
+(cl:defun q (code)
+  "CODE as it is, for a part that isn't evaluated."
+  code)
 
-(cl:defun e (code) (m-&-r1 code))
+(cl:defun e (code)
+  "CODE walked, for a part that is evaluated."
+  (m-&-r1 code))
 
 (cl:defun ex (code)
+  "CODE walked as an ordinary call whose arguments may not be evaluated in order, or at all."
   (cl:let* ((*not-straight-line-code* *in-series-expr*)
             (*in-series-expr* nil))
     (m-&-r2 code /expr-template/)))
 
 (cl:defun el (code)
+  "CODE walked, for a part that may not be evaluated exactly once."
   (cl:let* ((*not-straight-line-code* *in-series-expr*)
             (*in-series-expr* nil))
     (m-&-r1 code)))
 
 (cl:defun elm (code)
+  "CODE walked, for a part that may not be evaluated exactly once, unless functions are mapped
+implicitly."
   (if *series-implicit-map*
       (m-&-r1 code)
       (el code)))
 
-(cl:defun s (code) (cl:let ((*being-setqed* t)) (m-&-r1 code)))
+(cl:defun s (code)
+  "CODE walked, for a variable that is set."
+  (cl:let ((*being-setqed* t)) (m-&-r1 code)))
 
-(cl:defun b (code) (bind-list code nil))
+(cl:defun b (code)
+  "CODE walked, for the bindings of a LET."
+  (bind-list code nil))
 
-(cl:defun b* (code) (bind-list code t))
+(cl:defun b* (code)
+  "CODE walked, for the bindings of a LET*."
+  (bind-list code t))
 
-(cl:defun a (code) (arg-list code))
+(cl:defun a (code)
+  "CODE walked, for a lambda list."
+  (arg-list code))
 
-(cl:defun lab (code) (if (symbolp code) code (el code)))
+(cl:defun lab (code)
+  "CODE walked, for a statement of a TAGBODY. A label stays as it is."
+  (if (symbolp code) code (el code)))
 
 (cl:defun compiler-let-template (form)
+  "The body of FORM, a COMPILER-LET, walked while its variables have the values that it gives them."
   (cl:let ((symbols (mapcar #'(lambda (p) (if (consp p) (car p) p)) (cadr form)))
            (values (mapcar #'(lambda (p) (when (consp p) (eval (cadr p)))) (cadr form)))
            (body (cddr form)))
@@ -190,6 +220,7 @@
 (setf (get 'compiler-let 'scan-template) #'compiler-let-template)
 
 (cl:defun vars-of (arg)
+  "The variables that ARG, an element of a lambda list, binds."
   (cond ((member arg lambda-list-keywords) nil)
         ((not (consp arg)) (list arg))
         (t (cons (if (consp (car arg))

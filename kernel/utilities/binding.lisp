@@ -1,6 +1,6 @@
 ;;;; kernel/utilities/binding.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -29,23 +29,21 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
   (defmacro when-bind ((symbol predicate) &body body)
-    "Binds the symbol to predicate and executes body only if predicate
-   is non-nil."
+    "Bind SYMBOL to the value of PREDICATE, and execute BODY if that isn't NIL."
     `(cl:let ((,symbol ,predicate))
        (when ,symbol
          ,@body)))
 
   (defmacro bind-if ((symbol predicate) then &optional else)
-    "Binds the symbol to predicate and executes body only if predicate
-   is non-nil."
+    "Bind SYMBOL to the value of PREDICATE, and evaluate THEN if that isn't NIL, or else ELSE."
     `(cl:let ((,symbol ,predicate))
        (if ,symbol
            ,then
            ,@(when else `(,else)))))
 
   (defmacro bind-if* ((symbol predicate) then &body else)
-    "Binds the symbol to predicate and executes body only if predicate
-   is non-nil."
+    "Bind SYMBOL to the value of PREDICATE, and evaluate THEN if that isn't NIL, or else the forms
+ELSE."
     `(cl:let ((,symbol ,predicate))
        (if ,symbol
            ,then
@@ -55,4 +53,6 @@
                       (car else)))))))
 
   ;; DEBUG
-  (defmacro definline (&rest args) `(cl:defun ,@args)))
+  (defmacro definline (&rest args)
+    "Define a function as CL:DEFUN does. The name only says that it's small enough to be made
+inline." `(cl:defun ,@args)))

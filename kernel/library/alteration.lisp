@@ -1,6 +1,6 @@
 ;;;; kernel/library/alteration.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -147,7 +147,7 @@
     (+ret (make-sym :var var :series-var-p t) frag)
     (+arg (make-sym :var var :series-var-p t) frag)
     (multiple-value-setq (alter-function params)
-                         (handle-fn-arg frag alter-function params))
+      (handle-fn-arg frag alter-function params))
     (mapc #'(lambda (in-var state-var)
               (+arg (make-sym :var in-var :series-var-p t) frag)
               (add-aux frag state-var t)

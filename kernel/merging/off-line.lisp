@@ -89,12 +89,11 @@
 ;;; doing given that it is rather unlikely for series expressions to
 ;;; have more than one output in any case.  Note that the prior
 ;;; version of this macro package just outlawed every problematical
-;;; case.  Doing things with more efficiency is a possible future
-;;; research direction.)
+;;; case.)
 ;;;
 ;;; The second difficulty involves actually doing the merging.
 ;;;
-;;;   A- The ret is off-line and the arg is on-line There are two
+;;;   A- The ret is off-line and the arg is on-line.  There are two
 ;;;   basic ways in which this can be handled.
 ;;;
 ;;;  A1- The most straightforward way is to insert the arg frag into
@@ -113,10 +112,10 @@
 ;;;  If either of the two frags has no extraneous on-line ports, then
 ;;;  the appropriate combination method above is used and everything
 ;;;  works out great. If they both have extraneous on-line ports, then
-;;;  which every one has fewer of these ports has them changed to
+;;;  whichever one has fewer of these ports has them changed to
 ;;;  off-line ports and the appropriate process above is then applied.
 ;;;
-;;; In either case, special care has to be taken to insure that the
+;;; In either case, special care has to be taken to ensure that the
 ;;; off-line output will still exist if it is used some place other
 ;;; than in the arg-frag. (It is possible that it will exist, but will
 ;;; get changed to on-line.  This does not cause confusion since the
@@ -142,7 +141,7 @@
 ;;;
 ;;; If either of the two frags has no extraneous ports, then the
 ;;; appropriate combination method above is used and everything works
-;;; out great.  If the both have extraneous ports then whichever has
+;;; out great.  If they both have extraneous ports then whichever has
 ;;; fewer has them changed to off-line and things proceed as above.
 ;;;
 ;;;   C- the ret and arg are both off-line.  Here it is not possible
@@ -157,6 +156,7 @@
 ;;; to become off-line.
 
 (cl:defun some-other-termination (arg)
+  "True if the fragment of the input ARG can end the loop, by itself or by an input other than ARG."
   (or (active-terminator-p (fr arg))
       (plusp (count-if #'(lambda (a)
                            (and (not (eq a arg))
@@ -165,14 +165,16 @@
                        (args (fr arg))))))
 
 (cl:defun count-on-line (frag)
+  "How many on-line series ports FRAG has."
   (+ (length (find-on-line (args frag))) (length (find-on-line (rets frag)))))
 
-;; This returns two values: the flag that is set when the frag ends by itself, and the label to
-;; go to for that.  Both are NIL if it never does.  MAY-END says that it can still come to that.
 ;; With an off-line-exit, READY-TO-TERMINATE is also set when the input ends, after which the
 ;; frag goes on.  So a test needs another flag there.  The property ENDING says where to set it
 ;; if there is such a test.
 (cl:defun make-read-arg-completely (arg &optional (may-end nil))
+  "Let the fragment of the input ARG read all of ARG, also after it would have ended. Two values:
+the flag that is set when the fragment ends by itself, and the label to go to for that. Both are
+NIL if it never does. MAY-END says that it can still come to that."
   (cl:let* ((frag (fr arg))
             (terminates-p (or may-end (some-other-termination arg)))
             (B (when terminates-p (new-var 'bbb)))
@@ -198,7 +200,8 @@
                                       (CD (new-var 'CD))
                                       (exit (off-line-exit arg)))
                                (setf (off-line-exit arg) CF)
-                               `(,@(when terminates-p `((go ,C) ,B (if ,flag (go ,end)) (setq ,flag t)))
+                               `(,@(when terminates-p
+                                     `((go ,C) ,B (if ,flag (go ,end)) (setq ,flag t)))
                                  ,C ,(off-line-spot arg) (go ,CD)
                                  ,CF (if ,flag (go ,end)) (setq ,flag t) (go ,exit)
                                  ,CD (if ,flag (go ,C)))))
@@ -206,6 +209,8 @@
     (values done B)))
 
 (cl:defun convert-to-enumerator (ret off-line-exit)
+  "The fragment of RET, an off-line output, turned inside out, so that RET is on-line. Its other
+ports become off-line. OFF-LINE-EXIT is the label to go to when an input ends, or NIL."
   (cl:let ((frag (fr ret)))
     (make-ports-off-line frag off-line-exit)
     (cl:let* ((tail (member (off-line-spot ret) (body frag)))
@@ -230,9 +235,10 @@
                    (and (eq-car (car l) 'go) (member (cadar l) (cdr l)))))
       (return nil))))
 
-;; What the arg-frag does before it first reads the input comes first of all, in the body of
-;; the ret-frag, since there may be no element at all.  Without a RET-FRAG it has to be nothing.
 (cl:defun convert-to-reducer (arg &optional (ret-frag nil))
+  "The fragment of ARG, an off-line input, turned inside out, so that it reads ARG at its start. Its
+outputs become off-line. What it does before it first reads the input comes first of all, in the
+body of RET-FRAG, since there may be no element at all. Without a RET-FRAG it has to be nothing."
   (cl:let ((frag (fr arg)))
     (make-outputs-off-line frag)
     (cl:let* ((tail (member (off-line-spot arg) (body frag)))
@@ -257,6 +263,8 @@
     frag))
 
 (cl:defun substitute-in-output (ret arg)
+  "Put the body of ARG's fragment into that of RET's, where the off-line output RET has its
+elements."
   (cl:let ((ret-frag (fr ret))
            (arg-frag (fr arg)))
     (make-ports-off-line arg-frag (off-line-exit arg))
@@ -266,6 +274,8 @@
     (setf (body arg-frag) nil)))
 
 (cl:defun substitute-in-input (ret arg)
+  "Put the body of RET's fragment into that of ARG's, where the off-line input ARG takes its
+elements."
   (cl:let ((ret-frag (fr ret))
            (arg-frag (fr arg))
            (ex (off-line-exit arg)))
@@ -332,6 +342,8 @@ The second value is a list of those that need tests now.  The others have theirs
          untested)))))
 
 (cl:defun off-line-merge (ret-frag ret arg-frag arg)
+  "RET-FRAG and ARG-FRAG in one fragment. The output RET goes to the input ARG, and one of the two
+at least is off-line."
   (cl:let* ((ret-goals (frag-goals ret-frag))
             (arg-goals (frag-goals arg-frag))
             (may-end (can-be-met-later-p (cdar arg-goals)))

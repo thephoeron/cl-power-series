@@ -1,6 +1,6 @@
 ;;;; kernel/conditions.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -28,10 +28,11 @@
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
-  ;;                         ---- ERROR REPORTING ----
-
   ;; HELPER
   (cl:defun report-error (type info)
+    "Signal what INFO says, as the TYPE asks for: an ERROR, or a warning for WARNING and
+RESTRICTION. INFO is a list of format strings and of objects to print between them. It stays in
+*LAST-SERIES-ERROR*."
     (setq *last-series-error* info)
     (cl:let ((message
               (with-output-to-string (*error-output*)
@@ -45,7 +46,9 @@
         (warning (warn "~a" message))
         (restriction (warn "~a" message)))))
 
-  (cl:defun ers (id &rest args) ; Fatal errors.
+  (cl:defun ers (id &rest args)
+    "Signal the error of SERIES with the number ID. ARGS, as the INFO of REPORT-ERROR, say what is
+wrong."
     (when *testing-errors*
       (throw :testing-errors id))
     (report-error 'error
@@ -54,7 +57,9 @@
                              *in-series-expr* (copy-list args))
                       (list* "Error " id (copy-list args)))))
 
-  (cl:defun wrs (id always-report-p &rest args) ; Warnings.
+  (cl:defun wrs (id always-report-p &rest args)
+    "Signal the warning of SERIES with the number ID, unless *SUPPRESS-SERIES-WARNINGS* is true.
+With ALWAYS-REPORT-P it's signaled in any case. ARGS are as for REPORT-ERROR."
     (when (or always-report-p (not *suppress-series-warnings*))
       (report-error 'warning
                     (list* "Warning " id
@@ -65,7 +70,10 @@
                            (copy-list args)))))
 
   ;; HELPER
-  (cl:defun rrs (id &rest args) ; Restriction violations.
+  (cl:defun rrs (id &rest args)
+    "Report the restriction violation with the number ID, and give up making the expression a loop.
+The report is a warning, and *SUPPRESS-SERIES-WARNINGS* turns it off. ARGS are as for
+REPORT-ERROR."
     (when (not *suppress-series-warnings*)
       (report-error 'restriction
                     (list* "Restriction violation " id
@@ -76,6 +84,7 @@
 
 ;; HELPER
 (cl:defun must-be-quoted (type)
+  "The type in TYPE, which has to be quoted, T or NIL. Anything else is restriction violation 2."
   (declare (type (or list symbol) type))
   (cond ((eq-car type 'quote) (cadr type))
         ((member type '(t nil)) type)

@@ -1,6 +1,6 @@
 ;;;; kernel/utilities/declarations.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -27,7 +27,8 @@
 (in-package #:series-kernel)
 
 (cl:defun extract-declarations (forms)
-  "Grab all the DECLARE expressions at the beginning of the list forms"
+  "Take the DECLARE expressions at the start of FORMS. Returns them, the last one first, and the
+rest of FORMS."
   (cl:let ((decls nil))
     (do* ((r forms (cdr r))
           (i (car r) (car r)))
@@ -35,6 +36,7 @@
       (push i decls))))
 
 (cl:defun collect-decls (category decls)
+  "The declarations of CATEGORY, such as TYPE, in DECLS, a list of DECLARE expressions."
   (mapcan #'(lambda (d)
               (remove-if-not #'(lambda (x)
                                  (string-equal (string-upcase (symbol-name (car x)))
@@ -43,6 +45,7 @@
           decls))
 
 (cl:defun collect-other-decls (category decls)
+  "The declarations in DECLS, a list of DECLARE expressions, that aren't of CATEGORY."
   (mapcan #'(lambda (d)
               (remove-if #'(lambda (x)
                              (string-equal (string-upcase (symbol-name (car x)))
@@ -51,14 +54,19 @@
           decls))
 
 (cl:defun merge-decs (decls)
+  "What DECLS, a list of declarations of one category, say, without the category."
   (when decls
     (mapcan #'cdr decls)))
 
 (cl:defun collect-declared (category decls)
-  "Given a list of DECLARE forms, concatenate all declarations of the same category, with  DECLAREs and category removed"
+  "What all declarations of CATEGORY in DECLS, a list of DECLARE expressions, say, without the
+category."
   (merge-decs (collect-decls category decls)))
 
 (cl:defun dynamize-vars (vars forms test)
+  "Declare that VARS have dynamic extent in FORMS, except for those that FORMS declare
+INDEFINITE-EXTENT. TEST compares the names. Returns the DECLARE expressions, with the other ones
+of FORMS, and the rest of FORMS."
   (cl:multiple-value-bind (declarations body) (extract-declarations forms)
     (cl:let ((indef (collect-declared 'indefinite-extent declarations))
              (notindecls (collect-other-decls 'indefinite-extent declarations)))
@@ -72,10 +80,11 @@
        body))))
 
 (cl:defun variable-p (thing)
-  "Return T if thing is a non-keyword symbol different from T and NIL"
+  "True if THING is a symbol that can name a variable: not T, NIL or a keyword."
   (and thing (symbolp thing) (not (eq thing t)) (not (keywordp thing))))
 
 (cl:defun simple-quoted-lambda (form)
+  "True if FORM is a LAMBDA form, with or without #', that has only required parameters."
   (or (and (eq-car form 'cl:function)
            (eq-car (cadr form) 'cl:lambda)
            (every #'variable-p (cadr (cadr form))))
@@ -83,16 +92,19 @@
            (every #'variable-p (cadr form)))))
 
 (cl:defun simple-quoted-lambda-arguments (form)
+  "The parameters of FORM, a LAMBDA form with or without #'."
   (ecase (car form)
     (cl:function (cadr (cadr form)))
     (cl:lambda (cadr form))))
 
 (cl:defun simple-quoted-lambda-body (form)
+  "The body of FORM, a LAMBDA form with or without #'."
   (ecase (car form)
     (cl:function (cddr (cadr form)))
     (cl:lambda (cddr form))))
 
 (cl:defun nullable-p (typ)
+  "True if NIL is known to be of the type TYP."
   (or (member typ '(t null list boolean))
       (and (consp typ)
            (cl:let ((a (car typ)))
@@ -102,13 +114,13 @@
                       (some #'nullable-p (cdr typ))))))))
 
 (cl:defun make-nullable (typ)
-  "Make a type specifier of the form: (or FOO NULL)"
+  "A type for NIL and whatever is of the type TYP: (NULL-OR TYP), or TYP itself if NIL is of it."
   (if (nullable-p typ)
       typ
       `(null-or ,typ)))
 
 (cl:defun type-or-list-of-type (typ)
-  "Make a type specifier of the form: (or FOO (list FOO))"
+  "A type for what is of the type TYP, and for lists: (OR TYP LIST)."
   `(or ,typ list))
 
 (cl:defun never (&rest stuff)

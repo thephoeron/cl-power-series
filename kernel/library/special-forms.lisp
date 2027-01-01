@@ -1,6 +1,6 @@
 ;;;; kernel/library/special-forms.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -92,24 +92,24 @@
 (cl:defun produces-optimizable-series (original-code)
   (cl:let ((flag t) pred (code original-code))
     (loop
-     (cond ((not (and flag (consp code) (symbolp (car code))))
-            (return nil))
-           ((eq (car code) 'values)
-            (return (some #'produces-optimizable-series (cdr code))))
-           ((eq (car code) 'the)
-            (return (produces-optimizable-series (caddr code))))
-           (t
-            (setq pred (get (car code) 'returns-series))
-            (cond (pred
-                   (return (cl:funcall pred code)))
-                  ((not-expr-like-special-form-p (car code))
-                   (return nil))
-                  ((not (macro-function (car code)))
-                   (return (some #'produces-optimizable-series (cdr code))))
-                  (t
-                   (when (eq code original-code)
-                     (setq code (iterative-copy-tree code)))
-                   (multiple-value-setq (code flag) (macroexpand-1 code *env*)))))))))
+      (cond ((not (and flag (consp code) (symbolp (car code))))
+             (return nil))
+            ((eq (car code) 'values)
+             (return (some #'produces-optimizable-series (cdr code))))
+            ((eq (car code) 'the)
+             (return (produces-optimizable-series (caddr code))))
+            (t
+             (setq pred (get (car code) 'returns-series))
+             (cond (pred
+                    (return (cl:funcall pred code)))
+                   ((not-expr-like-special-form-p (car code))
+                    (return nil))
+                   ((not (macro-function (car code)))
+                    (return (some #'produces-optimizable-series (cdr code))))
+                   (t
+                    (when (eq code original-code)
+                      (setq code (iterative-copy-tree code)))
+                    (multiple-value-setq (code flag) (macroexpand-1 code *env*)))))))))
 
 ;; What an unoptimized FUNCALL is.  Collectors are macros, so nothing can call one.
 (defmacro funcall-by-name (function &rest expr-list)

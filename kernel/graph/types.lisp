@@ -1,6 +1,6 @@
 ;;;; kernel/graph/types.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -26,10 +26,9 @@
 
 (in-package #:series-kernel)
 
-;;;                        ---- TYPE HANDLING ----
-
 ;; TYPING
 (cl:defun some-series-type-p (type)
+  "True if TYPE is a type of series, or an OR or AND that has one."
   (cl:flet ((s-car-p (typ)
               (eq-car typ 'series)))
     (declare (dynamic-extent #'s-car-p))
@@ -40,6 +39,7 @@
 
 ;; TYPING
 (cl:defun deserialize-type (type)
+  "The type of the elements of a series of type TYPE."
   (cl:let ((cartyp (car type)))
     (cl:flet ((upgrade-type (typ)
                 (if (eq-car typ 'series)
@@ -61,6 +61,7 @@
 
 ;; TYPING
 (cl:defun truefy-type (type)
+  "TYPE with T in the place of *."
   (cl:flet ((star2t (typ)
               (if (eq typ '*)
                   t
@@ -77,6 +78,9 @@
 ;; TYPING
 ;; this is also used by PROTECT-FROM-SETQ in an odd way.
 (cl:defun coerce-to-type (type ret)
+  "Give the variable of the output RET the type TYPE, if that says more than the type it has, and
+warn where one is a series and the other isn't. The walk over the variables that are set calls
+this too."
   (when (eq type 'series)
     (setq type '(series t)))
   (when (not (eq type t))
@@ -94,6 +98,8 @@
 
 ;; This is only used by fragify
 (cl:defun coerce-to-types (types frag)
+  "FRAG, with as many outputs as TYPES has types, and of these types. Outputs that are missing are
+NIL. TYPES can be *, for any outputs."
   (when (not (eq types '*))
     (cl:let ((n (length types))
              (current-n (length (rets frag))))

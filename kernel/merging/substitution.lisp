@@ -1,6 +1,6 @@
 ;;;; kernel/merging/substitution.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -26,9 +26,7 @@
 
 (in-package #:series-kernel)
 
-;;;;                     (2) DO SUBSTITUTIONS
-
-;; This is VERY conservative.  Note if you substitute variables too
+;; This is very conservative.  Note if you substitute variables too
 ;; freely, you can run into troubles with binding scopes and setqs of
 ;; the variables in other places, but just using temporary vars is
 ;; guaranteed to have the right semantics all of the time.  Any decent
@@ -37,13 +35,16 @@
 
 ;; This is only called from mergify
 (cl:defun do-substitution (&aux code ret killable)
+  "Take fragments that only return a constant out of the graph, and put the constant in the place of
+the variables that it goes to, where that's sure to mean the same."
   (dofrags (f)
     (when (and (= (length (rets f)) 1)
                (not (off-line-spot (car (rets f))))
                (null (args f))
                (null (epilog f))
                (= 1 (prolog-length (setq code (prolog-append (prolog f) (body f)))))
-               (eq (var (setq ret (car (rets f)))) (setq-p (setq code (car (first-prolog-block code)))))
+               (eq (var (setq ret (car (rets f))))
+                   (setq-p (setq code (car (first-prolog-block code)))))
                (or (constantp (setq code (caddr code)))
                    (and (eq-car code 'function) (symbolp (cadr code)))))
       (setq killable (not (null (nxts ret))))

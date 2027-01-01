@@ -26,8 +26,6 @@
 
 (in-package #:series-kernel)
 
-;;;;                         (4) DO MERGING
-
 ;;; The merging of frags into a single frag follows the pattern of
 ;;; splitting determined above.  At the leaves of the tree of splits
 ;;; are subexpressions where some number of frags are connected solely
@@ -40,7 +38,7 @@
 ;;;
 ;;; After this is done, things proceed by doing two different kinds of
 ;;; mergings based on the two different types of splitting.  One case
-;;; is particularly simple.  Merging frags connect by non-series data
+;;; is particularly simple.  Merging frags connected by non-series data
 ;;; flow or no data flow at all, is trivial.
 ;;;
 ;;; Merging frags connected by series dflow touching at least one
@@ -70,7 +68,7 @@
 ;;; writes a series as a whole, there will be no externally visible
 ;;; series ports, and you need not worry about this issue.
 ;;;
-;;; However, when you are defining a new series functions, there are
+;;; However, when you are defining a new series function, there are
 ;;; external series ports.  Given that on-line ports are much more
 ;;; usable than off-line ones, it is unfortunate that doing odd things
 ;;; with the termination (for example) can make all your ports be
@@ -78,11 +76,11 @@
 ;;;
 ;;; Two cases are always simple.  If an extraneous input or output
 ;;; carries a non-series value, then there is never a problem.  If it
-;;; is an input than it must be available from the very start of
+;;; is an input then it must be available from the very start of
 ;;; computation and therefore will always be readable no matter how
 ;;; the frags are combined.  If the port is an output, then it does
 ;;; not need to be available until after everything is done, and the
-;;; strongly connected check insures that it will be eventually
+;;; strongly connected check ensures that it will be eventually
 ;;; computed.
 ;;;
 ;;; Things are also basically simple if an extraneous input or output
@@ -145,6 +143,13 @@
 ;; argument specifies which dflow are which.
 
 (cl:defun handle-dflow (source handle-this-dflow &optional (kill-dflow t))
+  "Give the variables of SOURCE's outputs to the inputs that they go to, where HANDLE-THIS-DFLOW is
+true for the output and the input, and take those inputs away. An output that then goes nowhere is
+taken away too. It stays if it went nowhere before, as a value of the whole expression, or if it
+still goes elsewhere.
+
+With KILL-DFLOW NIL, the links and the outputs stay for now. Three values say what there is to
+take away: the outputs, the inputs, and the links, as conses of both, if they stay."
   (cl:let ((killable nil)
            (deadargs nil)
            (deadflows nil))
@@ -167,6 +172,7 @@
 
 ;; This is only called from non-series-merge
 (cl:defun implicit-epilog (frag)
+  "FRAG, which has no series, with all of its code in the epilog."
   (setf (epilog frag) (flatten-prolog (merge-prologs (aux->prolog (aux frag))
                                                      (prolog frag))))
   (setf (prolog frag) nil)
@@ -175,6 +181,9 @@
 
 ;; This is only called from non-series-merge
 (cl:defun eval-on-first-cycle (frag arg-frag)
+  "Let FRAG, a fragment with series, run to its end in the first cycle of ARG-FRAG, the one that it
+will be merged with. This makes all series ports of FRAG off-line, and the series inputs of
+ARG-FRAG."
   (cl:let ((b (new-var 'b))
            (c (new-var 'c))
            (lab (new-var 's))
@@ -203,10 +212,12 @@
 
 ;; This is only called from non-series-merge-list
 (cl:defun non-series-merge (ret-frag arg-frag)
+  "RET-FRAG and ARG-FRAG in one fragment. ARG-FRAG comes second, and no series goes from one to the
+other."
   (cl:multiple-value-bind (killable deadargs deadflows)
       (handle-dflow ret-frag
                     #'(lambda (r a) (declare (ignore r)) (eq (fr a) arg-frag))
-                    nil) ; We'll kill rets after merging
+                    nil) ; the outputs are needed until the fragments are merged
     (when (not (non-series-p ret-frag))
       (if (non-series-p arg-frag)
           (implicit-epilog arg-frag)
@@ -223,6 +234,8 @@
       result)))
 
 (cl:defun non-series-merge-list (&rest frags)
+  "FRAGS in one fragment. No series goes from one to another, and the values go from earlier ones to
+later ones."
   (declare (dynamic-extent frags))
   (cl:let ((frag (pop frags)))
     (loop (when (null frags)
@@ -256,7 +269,7 @@
 ;;; If a termination point is not total, then a flag has to be
 ;;; gensymed corresponding to it and the point has to be changed so
 ;;; that it sets the flag (which starts with a value of NIL) to t
-;;; instead of branching when exit occures.  For non-total termination
+;;; instead of branching when exit occurs.  For non-total termination
 ;;; points that are series inputs, this means that the input will have
 ;;; to become an off-line port that catches termination.
 ;;;
@@ -300,14 +313,16 @@
 ;;; so that adjacent frags have the same expressions, however, this
 ;;; might be bad with respect to side-effects.)
 
-;;; flag meanings
-;;; 1- marks region of interest.
-;;; 2- marks places to start output point sweep.
-;;; 4- marks places to start termination point sweep.
-;;; 4- mark individual output points and termination points.
+;;; What the marks mean in CHECK-TERMINATION:
+;;;
+;;; 1 marks the region of interest.
+;;; 2 marks the places where the sweep from the output points starts.
+;;; 4 marks the places where the sweep from the termination points starts.
+;;; The other bits mark the single output points and termination points.
 
 ;; This is only called from check-termination
 (cl:defun make-set-flag-rather-than-terminate (frag)
+  "Let FRAG set a flag where it would end the loop, and return the flag."
   (cl:let* ((B (new-var 'bb))
             (C (new-var 'cc))
             (flag (new-var 'terminated)))
@@ -320,8 +335,8 @@
     (setf (body frag) (nconc (body frag) `((go ,C) ,B (setq ,flag t) ,C)))
     flag))
 
-;; the challenge here is making as simple a test as possible
 (cl:defun make-test (and-of-ors)
+  "A form that is true when each list of AND-OF-ORS has a flag that is true, as short as it can be."
   (if (null and-of-ors)
       t
       (cl:let ((top-level-or nil) (residual-and-of-ors nil))
@@ -432,13 +447,11 @@
                        (not (equal (cadr l) jump)))
               (push (copy-tree jump) (cdr l)))))))))
 
-;; this function assumes that on-line-merge will merge frags in the
-;; order they are on *graph*.
-;; It returns the entries of the output points, (counter frag . flags), or NIL if there
-;; are no flags.
-
 ;; This is only called from on-line-merge
 (cl:defun check-termination (*graph*)
+  "Let the fragments of *GRAPH* go on until each has given all that it has to, where one of them
+ends before the others. Return the entries of the output points, (COUNTER FRAG . FLAGS), or NIL if
+no flags are needed. ON-LINE-MERGE has to merge the fragments in the order of the graph."
   (block nil
     (cl:let ((counter 8.) (all-term-counters 0) (all-output-counters 0)
              (outputs nil) (terminations nil)
@@ -476,7 +489,7 @@
               (mark current-marks (fr a))))))
       (dolist (oentry outputs)
         (when (not (marked-p all-term-counters
-                             (cadr oentry))) ; 99% of time will be marked
+                             (cadr oentry)))
           (dolist (tentry terminations)
             (when (not (marked-p (car tentry) (cadr oentry)))
               (pushnew tentry problem-terminations)))))
@@ -508,8 +521,6 @@
                                                     (marked-p (car e) f))
                                                 outputs))))
                     *graph*))
-      ;; could do some sorting here based on similarity between
-      ;; conditions.
       (dotimes (i (length *graph*))
         (cl:let ((condition (elt conditions i))
                  (frag (elt *graph* i)))
@@ -537,7 +548,8 @@
             (push `(if ,all-terminated (go ,end)) (body (car *graph*)))))
       outputs)))
 
-(cl:defun on-line-merge (*graph*) ; merge everything, all dflow is on-line.
+(cl:defun on-line-merge (*graph*)
+  "The fragments of *GRAPH* in one fragment. All links between them are between on-line ports."
   (if (null (cdr *graph*))
       (car *graph*)
       (cl:let ((frag nil) (needs nil))
