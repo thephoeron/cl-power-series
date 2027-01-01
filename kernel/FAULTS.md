@@ -59,6 +59,15 @@ ran only once there was such an element.
 *Fixed*: `convert-to-reducer` (`merging/off-line`) puts that before everything else when it does
 anything. The loops of such readers change, and no others.
 
+### a SCAN-RANGE of floats from an integer
+
+`(collect (scan-range :upto 2 :type 'single-float))` is `(0.0 1.0 2.0)` optimized and `(0 1 2)`
+unoptimized. The documentation says that the series has numbers of the type, and that it starts
+from the integer 0 by default. With a variable in place of the quoted type, it is `(0 1 2)`
+either way.
+
+*Fixed*: it is `(0.0 1.0 2.0)` in each case.
+
 ### SCAN of what COLLECT gives
 
 `(collect (scan (collect 'vector #Z(1 2))))` is `#(1 2)` optimized. It should be `(1 2)`.

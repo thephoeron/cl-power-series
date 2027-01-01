@@ -107,6 +107,27 @@
                '(collect (subseries (scan-range :type '(unsigned-byte 8)) 0 2))
                "a SCAN-RANGE whose type leaves out a number beside the range" :lisps '(:sbcl)))
 
+(deftest range-of-floats-from-an-integer
+    (:suite library-branches
+     :claim "a SCAN-RANGE gives numbers of its type also from the integer 0 that it starts from by default"
+     :tags (scan-range number-of-type))
+  (dolist (example '(((0.0 1.0 2.0) :upto 2 :type 'single-float)
+                     ((0.0d0 1.0d0) :below 2 :type 'double-float)
+                     ((1.0 0.0) :from 1 :by -1 :downto 0 :type '(single-float 0.0 1.0))
+                     ((#c(0.0 0.0) #c(1.0 0.0)) :length 2 :type '(complex single-float))))
+    (destructuring-bind (value . arguments) example
+      (fixed-fault nil value `(collect (scan-range ,@arguments))
+                   "a SCAN-RANGE of floats from an integer")))
+  (dolist (example '(((0.0 1.0 2.0) single-float) ((0.0d0 1.0d0 2.0d0) double-float)))
+    (destructuring-bind (value type) example
+      (fixed-fault nil value
+                   `(let ((type ',type)) (collect (scan-range :upto 2 :type type)))
+                   "a SCAN-RANGE of floats from an integer")))
+  (dolist (type '(fixnum integer rational real number (unsigned-byte 8)))
+    (expect-equal (list type '(0 1 2))
+                  (list type (both-ways `(let ((type ',type)) (collect (scan-range :upto 2 :type type)))))))
+  (expect-equal '(1/2 3/2) (both-ways '(let ((type 'ratio)) (collect (scan-range :from 1/2 :upto 2 :type type))))))
+
 (deftest compiling-an-unoptimized-collect
     (:suite library-branches
      :claim "an unoptimized COLLECT compiles without a full warning"

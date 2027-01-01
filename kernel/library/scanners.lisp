@@ -83,6 +83,13 @@ BOUND-TEST is LENGTH, it is the length, and if NIL, there is no end."
       ()
       :args)))
 
+;; HELPER
+(cl:defun number-of-type (number type)
+  "NUMBER, or the float of TYPE that equals it, if TYPE is a type of floats."
+  (if (subtypep type '(or float (complex float)))
+      (coerce number type)
+    number))
+
 (defS scan-range (&key (from 0) (by 1)
                        (upto nil) (below nil)
                        (downto nil) (above nil)
@@ -119,6 +126,11 @@ it is an error.  "
 	    (wider (eoptif (wider-number-type *type*) nil)))
     (when (> (length (delete nil (list upto below downto above length))) 1)
       (ers 77 "~%Too many keywords specified in a call on SCAN-RANGE."))
+    ;; The loop knows a quoted type, and converts the numbers itself.  Any other way, a first
+    ;; number of the type makes the others be of it too.
+    (eoptif (unless (eq-car type 'quote)
+	      (setq from `(number-of-type ,from ,type)))
+	    (setq from (number-of-type from type)))
     (cond (wider
 	   (apply-literal-frag
 	    (list (narrow-range-frag *type* wider
