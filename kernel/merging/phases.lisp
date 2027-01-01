@@ -126,5 +126,5 @@
   (do-coercion)
   (do-substitution)
   (kill-dead-code)
-  (cl:let ((splits (do-splitting *graph*)))
+  (cl:let ((splits (do-splitting *graph*)) (*goals* nil))
  (eval splits)))

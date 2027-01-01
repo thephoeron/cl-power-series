@@ -89,6 +89,27 @@ and `b` read as well, it's right.
 `check-termination`. It came after a test that skips the first part of the loop, and that one
 always skipped it here. Now it's the first.
 
+### an unbounded series whose readers all end
+
+```lisp
+(let ((x (scan-range)))
+  (list (collect-first x) (collect-first (choose-if #'plusp x))))
+```
+
+Optimized, this never ends. It should be `(0 1)`. One of the readers is made to read all of
+`x`, so that the others get what they need. It had a test for the end only when all readers
+have one input each, and no reader gives a value that isn't a series. It also counted one
+reader twice in the place of another. The same happens with any unbounded series, with more
+readers, and with a series that is chosen from another and has no further elements. With a
+series that ends, the results are right, but the loop goes on to its end when nobody needs more.
+
+*Fixed*: merging two parts of a loop (`merging/off-line`) now keeps a list of what the result is
+still needed for, and of the flag for each of these needs. Once every need has a flag, each place
+that sets one of them gets a test for the others, and the loop ends there. A part that goes on
+after the series, like `catenate`, starts with what comes next. Loops with several readers that
+can end by themselves get these tests, and are shorter when the series has more elements than
+they need.
+
 ## Valid code refused
 
 Each of these stops with an error, and works the other way or in plain Common Lisp.
@@ -220,7 +241,7 @@ other form or several, it works. Nothing in the kernel uses it with one.
 
 ## Still in the kernel
 
-The work on 0.0.4 found these four. Their tests call `known-fault`, and each fails once its
+The work on 0.0.4 found these three. Their tests call `known-fault`, and each fails once its
 fault is gone.
 
 ### a SCAN-RANGE whose type leaves out the number before the first
@@ -238,16 +259,6 @@ optimized or not. It should be `(1 2 5)`. When `result-of` ends the input, only 
 after the loop runs, and not what the loop still has to do.
 
 *A fix* lets the gatherer run its loop once more at the end, with the input ended.
-
-### an unbounded series whose readers all end
-
-`(let ((x (scan-range))) (list (collect-first x) (collect-first (choose-if #'plusp x))))` never
-ends optimized. Unoptimized it's `(0 1)`. One of the readers is made to read all of `x`, so
-that the others get what they need. With a series that ends, the result is right, but the loop
-goes on to the end of `x` when nobody needs more.
-
-*A fix* stops the loop once all of its readers have ended (`off-line-merge`). It makes loops
-shorter that give right results.
 
 ### a warning for each unoptimized COLLECT
 

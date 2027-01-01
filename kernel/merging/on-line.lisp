@@ -354,8 +354,90 @@
             ((null (cdr top-level-or)) (car top-level-or))
             (t `(or . ,(nreverse top-level-or)))))))
 
+;;; What a loop is still needed for.
+;;;
+;;; A frag made by merging can end its loop once nothing needs it any more.  Each of its
+;;; output points is such a need: that it must run, an output of the whole expression, and
+;;; each dflow to a frag that isn't merged with it yet.  A need is a list (DFLOW . FLAGS).
+;;; DFLOW is the pair (RET . ARG), or NIL if it isn't a dflow.  The need is met once any one
+;;; of the FLAGS is true.  With no FLAGS it lasts until the loop ends by itself.
+;;;
+;;; A goal is a list (LABEL . NEEDS): the loop can go to LABEL once all of the NEEDS are met.
+;;; The first goal of a frag has the label END and all needs of the frag.  If a part of
+;;; the loop goes on after one of its inputs ends, a further goal has the label where it
+;;; does so, and the needs of the part that makes the input.
+
+(defvar *goals* nil
+  "An alist from each frag that merging has made to the list of its goals.")
+
+(cl:defun graph-needs (*graph* outputs)
+  "The needs of the frags of *GRAPH* together, with the flags that CHECK-TERMINATION gave OUTPUTS."
+  (cl:let ((needs nil))
+    (dofrags (f)
+      (cl:let ((flags (cddr (find f outputs :key #'cadr))))
+        (when (must-run f)
+          (push (cons nil flags) needs))
+        (dolist (ret (rets f))
+          (when (null (nxts ret))
+            (push (cons nil flags) needs))
+          (dolist (arg (nxts ret))
+            (when (not (member (fr arg) *graph*))
+              (push (cons (cons ret arg) flags) needs))))))
+    (nreverse needs)))
+
+(cl:defun frag-goals (frag)
+  "The goals of FRAG, which merging has made, or which is still alone."
+  (cl:let ((entry (assoc frag *goals* :test #'eq)))
+    (if entry
+        (cdr entry)
+      (list (cons end (graph-needs (list frag) nil))))))
+
+(cl:defun can-be-met-p (needs)
+  "True if there is a flag for each of NEEDS."
+  (every #'cdr needs))
+
+(cl:defun ends-later-p (frag)
+  "True if FRAG, or a frag that gets something from it, can end by itself."
+  (or (active-terminator-p frag)
+      (some #'(lambda (arg) (ends-later-p (fr arg))) (all-nxts frag))))
+
+(cl:defun can-be-met-later-p (needs)
+  "True if each of NEEDS has a flag or can still get one, and not all of them have one."
+  (and (not (can-be-met-p needs))
+       (every #'(lambda (need)
+                  (or (cdr need)
+                      (and (car need) (ends-later-p (fr (cdar need))))))
+              needs)))
+
+(cl:defun add-late-flag (frags flag)
+  "Let the loop of FRAGS set FLAG, if it's one from MAKE-READ-ARG-COMPLETELY that isn't set yet."
+  (cl:let ((label (get flag 'ending)))
+    (when label
+      (dolist (f frags)
+        (cl:let ((place (cddr (member label (body f)))))
+          (when place
+            (push `(setq ,flag t) (cdr place))
+            (add-literal-aux f flag 'boolean nil)
+            (remprop flag 'ending)))))))
+
+(cl:defun go-when-needs-are-met (frags goal)
+  "Make the loop of FRAGS go to the label of GOAL when the last of its needs is met."
+  (cl:let ((label (car goal))
+           (ors (mapcar #'cdr (cdr goal))))
+    (dolist (flag (remove-duplicates (apply #'append ors)))
+      (add-late-flag frags flag)
+      (cl:let* ((test (make-test (remove-if #'(lambda (or) (member flag or)) ors)))
+                (jump `(if ,test (go ,label))))
+        (dolist (f frags)
+          (do ((l (body f) (cdr l))) ((null l))
+            (when (and (equal (car l) `(setq ,flag t))
+                       (not (equal (cadr l) jump)))
+              (push (copy-tree jump) (cdr l)))))))))
+
 ;; this function assumes that on-line-merge will merge frags in the
 ;; order they are on *graph*.
+;; It returns the entries of the output points, (counter frag . flags), or NIL if there
+;; are no flags.
 
 ;; This is only called from on-line-merge
 (cl:defun check-termination (*graph*)
@@ -444,16 +526,25 @@
                       (not (equal condition (elt conditions (1+ i))))
                       (find frag problem-terminations :key #'cadr))
               (setf (body frag) (nconc (body frag) `(,current-label)))))))
-;;; this test comes first of all, before the one that can skip the first frag.
+;;; If all elements come from frags of this graph, a test at the start of each cycle is
+;;; enough.  It comes first of all, before the one that can skip the first frag.  If not,
+;;; the next element may never come.  So the test has to follow each setting of a flag.
       (when all-terminated
-        (push `(if ,all-terminated (go ,end)) (body (car *graph*)))))))
+        (if (some #'(lambda (f)
+                      (some #'(lambda (a)
+                                (and (series-var-p a) (not (marked-p 1 (fr (prv a))))))
+                            (args f)))
+                  *graph*)
+            (go-when-needs-are-met *graph* (cons end (mapcar #'cdr outputs)))
+          (push `(if ,all-terminated (go ,end)) (body (car *graph*)))))
+      outputs)))
 
 (cl:defun on-line-merge (*graph*) ;merge everything, all dflow is on-line.
   (if (null (cdr *graph*))
       (car *graph*)
-    (cl:let ((frag nil))
+    (cl:let ((frag nil) (needs nil))
       (reset-marks 1)
-      (check-termination *graph*)
+      (setq needs (graph-needs *graph* (check-termination *graph*)))
       (dofrags (f)
 	(handle-dflow f
           #'(lambda (r a) (declare (ignore r)) (marked-p 1 (fr a))))
@@ -461,4 +552,5 @@
 	    (setq frag f)
 	  (setq frag (merge-frags frag f))))
       (reset-marks 0)
+      (push (list frag (cons end needs)) *goals*)
       (maybe-de-series frag))))

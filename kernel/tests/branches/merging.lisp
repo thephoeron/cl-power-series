@@ -144,18 +144,108 @@
                      #-sbcl form
                      "a choice from two series that others read too")))))
 
+(defun within-time (form)
+  "FORM with a time limit, if the Lisp has one.  The classic SERIES gets little, since it never ends."
+  #+sbcl `(handler-case (sb-ext:with-timeout ,(if (classic-p) 1/2 20) ,form)
+            (sb-ext:timeout () 'endless))
+  #-sbcl form)
+
 (deftest unbounded-series-with-several-readers
     (:suite merging-branches
-     :claim "a loop goes on when all the readers of an unbounded series have ended"
-     :tags (off-line-merge make-read-arg-completely))
-  #-sbcl (skip-trial "Standard Common Lisp has no time limit.")
-  #+sbcl (known-fault nil '(0 1)
-                      '(handler-case
-                        (sb-ext:with-timeout 1
-                          (let ((x (scan-range)))
-                            (list (collect-first x) (collect-first (choose-if #'plusp x)))))
-                        (sb-ext:timeout () 'endless))
-                      "an unbounded series whose readers all end"))
+     :claim "a loop over an unbounded series ends when all of its readers have ended"
+     :tags (off-line-merge make-read-arg-completely merge-goals go-when-needs-are-met))
+  #-sbcl (when (classic-p) (skip-trial "Standard Common Lisp has no time limit."))
+  (dolist (example '(((0 1) (collect-first x) (collect-first (choose-if #'plusp x)))
+                     ((1 0) (collect-first (choose-if #'plusp x)) (collect-first (choose-if #'evenp x)))
+                     ((1 0 7)
+                      (collect-first (choose-if #'plusp x)) (collect-first (choose-if #'evenp x))
+                      (collect-nth 7 x))
+                     ((1 (0 2 4) (1 3 5 7 9) 3)
+                      (collect-first (choose-if #'plusp x))
+                      (collect (subseries (choose-if #'evenp x) 0 3))
+                      (collect (until-if #'(lambda (e) (> e 9)) (choose-if #'oddp x)))
+                      (collect-nth 3 x))
+                     ((0 6 0)
+                      (collect-first (choose-if #'evenp x))
+                      (collect-nth 2 (choose-if #'plusp (choose-if #'evenp x)))
+                      (collect-first x))))
+    (fixed-fault nil (first example)
+                 (within-time `(let ((x (scan-range))) (list ,@(rest example))))
+                 "an unbounded series whose readers all end"))
+  (fixed-fault nil '(4 7)
+               (within-time '(multiple-value-bind (even odd) (split-if (scan-range) #'evenp)
+                              (list (collect-nth 2 even) (collect-nth 3 odd))))
+               "an unbounded series whose readers all end"))
+
+(deftest unbounded-scanners-with-several-readers
+    (:suite merging-branches
+     :claim "a loop over any unbounded series ends when all of its readers have ended"
+     :tags (off-line-merge merge-goals go-when-needs-are-met))
+  #-sbcl (when (classic-p) (skip-trial "Standard Common Lisp has no time limit."))
+  (dolist (example '(((4 (4 7) 13) (scan-range :from 1 :by 3))
+                     ((2 (3 3) 2) (series 1 2 3))
+                     ((2 (4 8) 16) (scan-fn t #'(lambda () 1) #'(lambda (e) (* 2 e))))
+                     ((6 (6 3) 3) (catenate #Z(6) (scan-range)))
+                     ((0 (4 9) 16) (map-fn t #'* (scan-range) (scan-range)))
+                     ((0 (3 6) 10) (collecting-fn t #'(lambda () 0) #'+ (scan-range)))))
+    (fixed-fault nil (first example)
+                 (within-time `(let ((x ,(second example)))
+                                 (list (collect-first (choose-if #'evenp x))
+                                       (collect (subseries (choose-if #'(lambda (e) (> e 2)) x) 0 2))
+                                       (collect-nth 4 x))))
+                 "an unbounded series whose readers all end")))
+
+(deftest unbounded-series-through-a-choice
+    (:suite merging-branches
+     :claim "a loop ends with its readers when a choice from an unbounded series gives nothing more"
+     :tags (check-termination go-when-needs-are-met))
+  (expect-equal '(0 2)
+                (both-ways '(let ((x (choose-if #'(lambda (e) (< e 3)) (scan-range))))
+                             (list (collect-first x) (collect-nth 2 x)))))
+  (fixed-fault nil '(1 0 2)
+               (within-time '(let* ((x (scan-range)) (y (choose-if #'(lambda (e) (< e 3)) x)))
+                              (list (collect-first (choose-if #'plusp x))
+                                    (collect-first y)
+                                    (collect-nth 2 y))))
+               "an unbounded series whose readers all end"))
+
+(deftest unbounded-series-before-others
+    (:suite merging-branches
+     :claim "a part of a loop goes on after an unbounded series that nothing needs any more"
+     :tags (off-line-merge merge-goals can-be-met-later-p ends-later-p add-late-flag))
+  #-sbcl (when (classic-p) (skip-trial "Standard Common Lisp has no time limit."))
+  (dolist (example '(((1 (0 1 2 a))
+                      (collect-first (choose-if #'plusp x))
+                      (collect (catenate (until-if #'(lambda (e) (> e 2)) x) #Z(a))))
+                     ((1 (0 1 2 a) (0 b) 5)
+                      (collect-first (choose-if #'plusp x))
+                      (collect (catenate (until-if #'(lambda (e) (> e 2)) x) #Z(a)))
+                      (collect (catenate (until-if #'plusp x) #Z(b)))
+                      (collect-nth 5 x))
+                     ((a b) (collect-first (catenate #Z(a) x)) (collect-first (catenate #Z(b) x)))))
+    (fixed-fault nil (first example)
+                 (within-time `(let ((x (scan-range))) (list ,@(rest example))))
+                 "an unbounded series whose readers all end"))
+  ;; Here the loop still needs one series when it doesn't need the other any more.
+  (dolist (example '(((8 () (0 1)) (collect (subseries x 0 2)))
+                     ((8 () 0) (collect-first (catenate x #Z(a))))))
+    (fixed-fault nil (first example)
+                 (within-time `(let* ((x (scan-range))
+                                      (y (choose-if #'(lambda (e) (> e 4)) #Z(1 0 1 7 0 8)))
+                                      (z (catenate #Z(1 2) y)))
+                                 (list (collect-first (choose-if #'evenp y))
+                                       (collect (until (map-fn t #'oddp z) x))
+                                       ,(second example))))
+                 "an unbounded series whose readers all end"))
+  (fixed-fault nil '((a) (0 b) 0 0)
+               (within-time '(let* ((x (scan-range))
+                                    (y (choose-if #'evenp (scan-range)))
+                                    (z (map-fn t #'+ x y)))
+                              (list (collect (catenate (until-if #'plusp (choose-if #'plusp y)) #Z(a)))
+                                    (collect (catenate (until-if #'plusp z) #Z(b)))
+                                    (collect-first y)
+                                    (collect-first x))))
+               "an unbounded series whose readers all end"))
 
 (deftest off-line-output-into-an-exit
     (:suite merging-branches
