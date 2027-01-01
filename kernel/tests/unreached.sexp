@@ -1,6 +1,6 @@
 ;;;; kernel/tests/unreached.sexp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; The branch outcomes of the kernel that no test reaches, and why nothing can.  Each entry

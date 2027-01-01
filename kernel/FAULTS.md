@@ -1,7 +1,8 @@
 # Faults of the original
 
-The tests of 0.0.3 found these. SERIES 2.2.11 has each one: the same tests run on it in CI.
-Since 0.0.4 the kernel is mended, and each entry says how. A test calls `fixed-fault` with
+The tests of 0.0.3 found 20 of these, and the work on those found the other eight. SERIES 2.2.11
+has all 28: the same tests run on it in CI. Since 0.0.4 the kernel is mended, and each entry
+says how. A test calls `fixed-fault` with
 the name below. It expects the fault in SERIES, and the right result in the kernel.
 [changes.sexp](changes.sexp) lists the definitions and the results that each fix changes.
 

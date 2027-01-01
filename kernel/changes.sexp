@@ -1,6 +1,6 @@
 ;;;; kernel/changes.sexp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; What the kernel's code and results have that SERIES 2.2.11 doesn't, for each fault of

@@ -1,16 +1,23 @@
 _____________________________________________________________________________
 
-The kernel of cl-power-series 0.0.4, 2026:
+The kernel of cl-power-series 0.0.4, 2027:
 
-   - The 20 faults of SERIES 2.2.11 that FAULTS.md describes are fixed. It
+   - The 28 faults of SERIES 2.2.11 that FAULTS.md describes are fixed. It
      says how, and changes.sexp lists the definitions and the results that
      each fix changes. All other loops are the same as before.
    - COLLECT and COLLECT-APPEND with the type SEQUENCE are error 80, and
      PRODUCING that passes on the alterability of something else than a series
      input is error 81. Both were errors of Lisp, or nothing was reported.
    - Loops that read files and streams have one variable more.
-   - FAULTS.md also describes four faults that are still there. The work on
-     the others brought them to light. SERIES 2.2.11 has them too.
+   - A loop over an unbounded series ends as soon as all of its readers have
+     ended.
+   - A SCAN-RANGE of a type with bounds, FIXNUM included, counts in a second
+     variable of a wider type. A SCAN-RANGE of floats gives floats also when it
+     isn't optimized, or when its type isn't quoted.
+   - A gatherer also does what its collector does before the first element and
+     after the last one.
+   - An optimizable series function whose last form is VALUES returns them in
+     their order. Code that relies on the old order has to change.
 _____________________________________________________________________________
 
 The kernel of cl-power-series 0.0.3, 2026:

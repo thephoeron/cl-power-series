@@ -1,6 +1,6 @@
 ;;;; kernel/tests/branches/merging.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; The branches of the module merging that no other test reaches.
@@ -238,6 +238,7 @@
   (expect-equal '(0 2)
                 (both-ways '(let ((x (choose-if #'(lambda (e) (< e 3)) (scan-range))))
                              (list (collect-first x) (collect-nth 2 x)))))
+  #-sbcl (when (classic-p) (skip-trial "Standard Common Lisp has no time limit."))
   (fixed-fault nil '(1 0 2)
                (within-time '(let* ((x (scan-range)) (y (choose-if #'(lambda (e) (< e 3)) x)))
                               (list (collect-first (choose-if #'plusp x))

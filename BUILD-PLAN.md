@@ -10,10 +10,10 @@ one pull request and one version. It starts as a draft only after Colin approves
 it, and no second pull request is open in this repository meanwhile. The novelty
 survey is done; see [SURVEY.md](SURVEY.md).
 
-**Status: M1 and M2 are released as 0.0.1 and 0.0.2, M3 is merged, M4 is built, and the
-rest is a plan.** M1 to M15, but for M4, revise the plan approved with the pitch. M16 to M29
-are new, and replace its list of later releases. The changes to what was approved are under [Choices](#choices). Colin settled
-them all on 2026-12-31 and approved M1, then had the split into modules moved forward from
+**Status: M1, M2 and M3 are released as 0.0.1, 0.0.2 and 0.0.3, M4 is built, and the rest is
+a plan.** M1 to M15, but for M4, revise the plan approved with the pitch. M16 to M29 are new,
+and replace its list of later releases. The changes to what was approved are under
+[Choices](#choices). Colin settled them all on 2026-12-31 and approved M1, then had the split into modules moved forward from
 M3 to M2. So the missing tests went from M2 to M3. Colin approved the layout of the modules
 on the same day, and put a new M4, the faults that the missing tests showed, before
 everything else. Style and docstrings, once M4, became M5, and each later milestone moved
@@ -683,10 +683,10 @@ it is divided by module, one version for each part.
 
 ## M4. The faults of the original (0.0.4)
 
-*Done when* each of the 20 faults that M3 found gives the right result, optimized and not, the
-567 original tests pass unchanged, and everything that no fault touches gives the same values,
-reports and loops as before. *Risk:* some faults lie in how loops are merged. A fix there
-changes loops, and may touch some that were right.
+*Done when* each of the 20 faults that M3 found, and each that turns up while they are fixed,
+gives the right result, optimized and not, the 567 original tests pass unchanged, and everything
+that no fault touches gives the same values, reports and loops as before. *Risk:* some faults
+lie in how loops are merged. A fix there changes loops, and may touch some that were right.
 
 ### F4.1 Checks for code that changes
 
@@ -702,15 +702,17 @@ changes loops, and may touch some that were right.
 
 - Fix the 20 faults of 0.0.3, one cause in each commit, and turn its tests from expected
   faults into ordinary ones.
+- Fix the eight faults that came to light on the way in the same release. Colin had the four
+  that were left put here on 2027-01-01, and the work on those showed four more.
 - Follow SERIES's documentation where it settles what is right. Where it doesn't, the choice
   goes to Colin.
-- Run each fix on all of the tests, and on expressions made up for it.
+- Run each fix on all of the tests, and on random expressions made up for it: series of any
+  length with several readers, gatherers, and series functions.
 - Pass the speed gate.
 
 ### F4.3 What stays
 
-FAULTS.md also lists three weaknesses without a test, and four faults that the fixes brought to
-light. When the four are fixed is Colin's to settle. The three aren't part of this milestone.
+FAULTS.md also lists three weaknesses without a test. They aren't part of this milestone.
 
 - `producing` reads every input off-line. A fix would change loops that give right results,
   so it goes with the operators in M6.
