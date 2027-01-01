@@ -247,7 +247,8 @@
    ("unbounded-series-before-others" 3 :value :loop :report)
    ("unbounded-series-before-others" 4 :value :loop :report)
    ("unbounded-series-before-others" 5 :value :loop)
-   ("unbounded-series-before-others" 6 :value :loop)))
+   ("unbounded-series-before-others" 6 :value :loop)
+   ("unbounded-series-before-others" 7 :value :loop :report)))
 
  ("readers that put elements before an empty series"
   :changed

@@ -281,6 +281,13 @@
                                     (collect (catenate (until-if #'plusp z) #Z(b)))
                                     (collect-first y)
                                     (collect-first x))))
+               "an unbounded series whose readers all end")
+  ;; Here nothing needs a value of one of the readers, but it has a side effect.
+  (fixed-fault nil '(0 4 (6 5 4 3 2 1 0))
+               (within-time '(let ((seen nil) (x (scan-range)))
+                              (collect-ignore
+                               (map-fn t #'(lambda (e) (push e seen)) (until-if #'(lambda (e) (> e 6)) x)))
+                              (list (collect-first x) (collect-nth 2 (choose-if #'evenp x)) seen)))
                "an unbounded series whose readers all end"))
 
 (deftest off-line-output-into-an-exit
