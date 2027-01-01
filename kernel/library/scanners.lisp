@@ -1,6 +1,6 @@
 ;;;; kernel/library/scanners.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -41,6 +41,55 @@
 ;; However, you need a reasonably smart compiler to do constant
 ;; folding so that you don't do the coercion every time through the
 ;; loop.
+
+;; A loop counts from one step before the first number, and stops one step after the last.  Where
+;; the type of the numbers leaves those out, it counts in a variable of a wider type.
+
+;; HELPER
+(cl:defun wider-number-type (type)
+  "A type with the numbers of TYPE and those one step before and after them, or NIL when TYPE has them.
+A step is a number of TYPE, or the negative of one."
+  (cl:let ((least most-negative-fixnum) (most most-positive-fixnum))
+    (cond ((subtypep type `(integer ,(ceiling least 2) ,(floor most 2))) 'fixnum)
+	  ((subtypep type 'fixnum) `(integer ,(* 2 least) ,(* 2 most)))
+	  (t (cl:let ((wider (find-if #'(lambda (wider) (subtypep type wider))
+				      '(integer short-float single-float double-float long-float
+					float rational real))))
+	       (unless (subtypep wider type)
+		 wider))))))
+
+;; CODEGEN
+(cl:defun narrow-range-frag (type wider bound-test)
+  "The literal fragment of a SCAN-RANGE whose numbers are of TYPE, and which counts in the type WIDER.
+Its second input is the bound or the length, which BOUND-TEST compares with the variable NEXT.  If
+BOUND-TEST is LENGTH, it is the length, and if NIL, there is no end."
+  (cl:flet ((converted (form)
+	      (if (subtypep wider 'float)
+		  `(coerce-maybe-fold ,form ',wider)
+		form)))
+    `(((from) (bound) (by)) ((numbers t))
+      ((next ,wider ,(converted '(- from by)))
+       (numbers ,type)
+       ,@(when (eq bound-test 'length) '((counter fixnum bound))))
+      ()
+      ()
+      ((setq next (+ next ,(converted 'by)))
+       ,@(cond ((eq bound-test 'length)
+		'((if (not (plusp counter)) (go end))
+		  (decf counter)))
+	       (bound-test `((if ,bound-test (go end)))))
+       (setq numbers next))
+      ()
+      ()
+      :args)))
+
+;; HELPER
+(cl:defun number-of-type (number type)
+  "NUMBER, or the float nearest to it of the format of TYPE, if TYPE is a type of floats."
+  (if (subtypep type '(or float (complex float)))
+      (coerce number (or (wider-number-type type) type))
+    number))
+
 (defS scan-range (&key (from 0) (by 1)
                        (upto nil) (below nil)
                        (downto nil) (above nil)
@@ -70,13 +119,28 @@ non-negative integer and the output series has this length.
 If none of the termination arguments are specified, the output has
 unbounded length. If more than one termination argument is specified,
 it is an error.  "
-  (cl:let ((*type* (optif (if (eq-car type 'quote)
-			      (cadr type)
-			    'number)
-			  type)))
+  (cl:let* ((*type* (optif (if (eq-car type 'quote)
+			       (cadr type)
+			     'number)
+			   type))
+	    (wider (eoptif (wider-number-type *type*) nil)))
     (when (> (length (delete nil (list upto below downto above length))) 1)
       (ers 77 "~%Too many keywords specified in a call on SCAN-RANGE."))
-    (cond (upto
+    ;; The loop knows a quoted type, and converts the numbers itself.  Any other way, a first
+    ;; number of the type makes the others be of it too.
+    (eoptif (unless (eq-car type 'quote)
+	      (setq from `(number-of-type ,from ,type)))
+	    (setq from (number-of-type from type)))
+    (cond (wider
+	   (apply-literal-frag
+	    (list (narrow-range-frag *type* wider
+				     (cond (upto '(> next bound))
+					   (below '(not (< next bound)))
+					   (downto '(< next bound))
+					   (above '(not (> next bound)))
+					   (length 'length)))
+		  from (or upto below downto above length 0) by)))
+	  (upto
            (*fragl ((from) (upto) (by)) ((numbers t))
 		   ((numbers *type* (coerce-maybe-fold (- from by) '*type*)))
 		   ()
@@ -285,7 +349,7 @@ of sequence. If type is omitted, it defaults to list."
 		   (setq limit
 			 (if (listp thing)
 			     (length thing)
-			   (array-total-size thing)))
+			   (array-fill-pointer-or-total-size thing)))
 		   (if (= limit 0)
 		       (null-scan (eoptif-q *type* t))
 		     (if (consp thing)
@@ -636,11 +700,13 @@ correctly closed, even if an abort occurs. "
   (apply-literal-frag
     (cl:let ((file (new-var 'file)))
       `((((reader)) ((items t))
-	 ((items t) (done t (list nil)))
+	 ;; The mark for the end isn't of the type declared for the items.
+	 ((items t) (item t) (done t (list nil)))
 	 ()
          ()
-         ((if (eq (setq items (cl:funcall reader ,file nil done)) done)
-              (go end)))
+         ((setq item (cl:funcall reader ,file nil done))
+          (if (eq item done) (go end))
+          (setq items item))
 	 ()
          ((#'(lambda (code)
               (list 'with-open-file
@@ -678,11 +744,13 @@ SCAN-FILE, except we read from an existing stream."
  :optimizer
   (apply-literal-frag
    `((((reader)) ((items t))
-      ((items t) (done t (list nil)))
+      ;; The mark for the end isn't of the type declared for the items.
+      ((items t) (item t) (done t (list nil)))
       ()
       ()
-      ((if (eq (setq items (cl:funcall reader ,name nil done)) done)
-           (go end)))
+      ((setq item (cl:funcall reader ,name nil done))
+       (if (eq item done) (go end))
+       (setq items item))
       ()
       ()
       :mutable ; stream can change - OK if scan-private stream

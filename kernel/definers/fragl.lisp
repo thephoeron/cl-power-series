@@ -1,6 +1,6 @@
 ;;;; kernel/definers/fragl.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -37,7 +37,8 @@
 
 ;;; Some types are given in the form (series-element-type var) where
 ;;; var is a series input.  A final pass substitutes this type if it
-;;; can be found.  Note that this is a purely one-way propagation of
+;;; can be found.  With a second part, the code for a value, the type
+;;; also has room for that value.  Note that this is a purely one-way propagation of
 ;;; information starting on the inputs. The final pass also discards
 ;;; any type declarations which are t.
 

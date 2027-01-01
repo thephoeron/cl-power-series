@@ -1,6 +1,6 @@
 ;;;; kernel/tests/unreached.sexp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; The branch outcomes of the kernel that no test reaches, and why nothing can.  Each entry
@@ -15,6 +15,10 @@
   "The clause before this one has taken every symbol.")
  ("definers/defs" "defs-1" :else "(not (symbolp body-code))"
   "The clause before this one has taken every symbol.")
+ ("library/collectors" "collect" :else "(and (consp seq-type) (consp (cadr seq-type)))"
+  "The optimizer gets a quoted type here, or else it wouldn't know the length. Unoptimized calls take it, but their function is a copy that SB-COVER doesn't count.")
+ ("library/collectors" "collect" :else "(consp seq-type)"
+  "The optimizer gets a quoted type here, or else it wouldn't know the length. Unoptimized calls take it, but their function is a copy that SB-COVER doesn't count.")
  ("library/gatherers" "gatherlet-1" :else "(listp f)"
   "GATHERERIFY always ends in a list, a FUNCTION or a LOCALLY form.")
  ("library/gatherers" "gatherlet-1" :else "(listp f)"
@@ -37,6 +41,4 @@
  ("merging/substitution" "do-substitution" :else "(symbol-package code)"
   "Only constants and functions get here, and a symbol without a package is neither.")
  ("merging/substitution" "do-substitution" :else "(constantp code)"
-  "Only constants and functions get here, and the clause before this one takes the functions.")
- ("walker/walk" "m-&-r1" :else "(symbolp head)"
-  "An operator that isn't a symbol causes an error a few lines before; see LAMBDA forms in FAULTS.md."))
+  "Only constants and functions get here, and the clause before this one takes the functions."))

@@ -19,16 +19,25 @@
      :claim "a form whose operator is a LAMBDA expression works in a series expression"
      :tags (my-lambda-macro m-&-r1 my-macroexpand))
   (expect-equal '(3 6) (both-ways '(let ((x #Z(1 2))) (list (collect-sum x) ((lambda (y) (* y 2)) 3)))))
-  (known-fault nil '(3 10)
+  (fixed-fault nil '(3 10)
                '(let ((x #Z(1 2))) (list (collect-sum x) ((lambda (&optional (y 5)) (* y 2)))))
                "LAMBDA forms with more than required parameters")
-  (known-fault nil '((1) (2))
+  (fixed-fault nil '((1) (2))
                '(collect (map-fn t (lambda (a) ((lambda (&rest y) y) a)) #Z(1 2)))
                "LAMBDA forms with more than required parameters")
   (expect-equal 'refused
                 (handler-case (optimized '(let ((x #Z(1 2)))
                                             (list (collect-sum x) ((lambda ((y)) y) 1))))
                   (error () 'refused))))
+
+(deftest special-form-without-a-template
+    (:suite walker-branches
+     :claim "a special form that the walker doesn't know is violation 6"
+     :tags (m-&-r1 not-expr-like-special-form-p))
+  (expect-equal '(((1 2) 3) 6)
+                (multiple-value-list
+                 (with-violation-number
+                  '(let ((x #Z(1 2))) (list (collect x) (load-time-value 3)))))))
 
 (deftest setq-of-nothing
     (:suite walker-branches
@@ -49,11 +58,11 @@
 
 (deftest compiler-let-in-an-expression
     (:suite walker-branches
-     :claim "COMPILER-LET works around a series expression, and not inside one"
+     :claim "COMPILER-LET works around a series expression, and inside one"
      :tags (compiler-let-template))
   #+clasp (skip-trial "Clasp has no COMPILER-LET.")
   (expect-equal '(1 2) (both-ways '(compiler-let ((*unused* 1)) (let ((x #Z(1 2))) (collect x)))))
-  (known-fault nil '(3 4)
+  (fixed-fault nil '(3 4)
                '(let ((x #Z(1 2))) (list (collect-sum x) (compiler-let ((*unused* 1)) 4)))
                "COMPILER-LET inside a series expression"))
 

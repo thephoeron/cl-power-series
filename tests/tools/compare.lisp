@@ -11,13 +11,15 @@
 ;;;;    the loop that SERIES made and the last thing that it reported have to be
 ;;;;    the same, once generated names are numbered in order.  Printed forms are
 ;;;;    among the values.  The names of the package under test count as equal.
+;;;;    kernel/changes.sexp lists the forms that differ since a fault of the
+;;;;    original is fixed.  Each of them has to differ, and in what the list says.
 ;;;; 2. Times and allocation are measured in both, in turns, and the ratios of
 ;;;;    the least times are printed beside the limits of the speed gate.  The
 ;;;;    least, because a whole image can be 40% slower than the next one with
 ;;;;    the same code, on a machine that has other work.
 ;;;;
-;;;; It prints COMPARISON-PASSED and exits with 0 when the first part finds no
-;;;; difference, and with 1 otherwise.  The second part never decides, because
+;;;; It prints COMPARISON-PASSED and exits with 0 when the first part finds the
+;;;; listed differences and no other, and with 1 otherwise.  The second part never decides, because
 ;;;; other work on the machine changes times.  ROUNDS=0 in the environment
 ;;;; leaves it out.
 
@@ -107,7 +109,6 @@ test in a package that both sides have."
                       (printed (symbol-value (support "*LAST-SERIES-ERROR*"))))))
       (dolist (test (funcall (find-symbol "LIST-TESTS" '#:cl-falsify)))
         (setf name (funcall (find-symbol "TEST-NAME" '#:cl-falsify) test))
-        (setf (symbol-value (support "*LAST-SERIES-ERROR*")) nil)
         (let ((report (funcall (find-symbol "RUN" '#:cl-falsify) name :print nil :seed 1 :replay nil)))
           (format out "~a~c~:[failed~;passed~]~%" name #\Tab
                   (funcall (find-symbol "REPORT-PASSED-P" '#:cl-falsify) report)))))))
@@ -227,8 +228,59 @@ macro expansion and the compilation of the forms in the tests of the function li
   (with-open-file (in file :external-format :utf-8)
     (loop for line = (read-line in nil) while line collect line)))
 
+(defun fields (line)
+  "The parts of a LINE of a trace."
+  (uiop:split-string line :separator '(#\Tab)))
+
+(defun by-test (lines)
+  "The LINES of a trace as lists of the name of a test and a list of what each of its forms gave."
+  (let ((tests '()))
+    (dolist (line lines (nreverse tests))
+      (let* ((fields (fields line)) (name (first fields)))
+        (unless (and tests (string= name (first (first tests))))
+          (push (list name) tests))
+        ;; The line that says whether the test passed has two fields.
+        (when (= (length fields) 4)
+          (setf (rest (first tests)) (append (rest (first tests)) (list (rest fields)))))))))
+
+(defun differences (classic kernel)
+  "What differs between two lists that BY-TEST makes: lists of the test, the number of the
+form and the kinds of difference, each with what the two sides gave."
+  (loop for (name . forms) in classic
+        for others = (rest (assoc name kernel :test #'string=))
+        if (/= (length forms) (length others))
+          collect (list (list (string-downcase name) :all :number) (length forms) (length others))
+        else
+          append (loop for one in forms for other in others for number from 1
+                       for kinds = (loop for kind in '(:value :loop :report)
+                                         for part in one for its in other
+                                         unless (string= part its) collect kind)
+                       when kinds
+                         collect (list (list* (string-downcase name) number kinds) one other))))
+
+(defun listed-differences ()
+  "The differences that kernel/changes.sexp lists."
+  (loop for (nil . plist) in (uiop:read-file-form (merge-pathnames "kernel/changes.sexp" *root*))
+        append (getf plist :results)))
+
+(defun check-differences (found)
+  "Print each of the differences FOUND that isn't listed, and each listed one that isn't found.
+Returns true when there's neither."
+  (let* ((listed (listed-differences))
+         (new (remove-if (lambda (entry) (member (first entry) listed :test #'equal)) found))
+         (stale (remove-if (lambda (entry) (member entry found :key #'first :test #'equal)) listed)))
+    (format t "~d of the forms differ, and ~d are listed for a fault that is fixed.~%"
+            (length found) (length listed))
+    (loop for (entry one other) in new
+          for count from 1
+          do (format t "NOT LISTED: ~(~s~)~%" entry)
+             (when (or (<= count 3) (uiop:getenvp "VERBOSE"))
+               (format t "  classic: ~a~%  kernel:  ~a~%" one other)))
+    (format t "~{NO LONGER DIFFERS: ~(~s~)~%~}" stale)
+    (and (null new) (null stale))))
+
 (defun compare-traces ()
-  "Compare what SERIES made of every form.  Returns true when nothing differs."
+  "Compare what SERIES made of every form.  Returns true when only what is listed differs."
   (let* ((sides '("classic" "kernel"))
          (files (mapcar (lambda (side) (result-file side "trace")) sides))
          (programs (mapcar (lambda (side file) (side-program side "trace" file)) sides files)))
@@ -237,21 +289,15 @@ macro expansion and the compilation of the forms in the tests of the function li
       (mapc #'delete-file files)
       (let* ((runs (count-if (lambda (line) (> (count #\Tab line) 1)) classic))
              (loops (count-if-not (lambda (line)
-                                    (let ((parts (uiop:split-string line :separator '(#\Tab))))
+                                    (let ((parts (fields line)))
                                       (or (< (length parts) 4) (string= (third parts) "COMMON-LISP:NIL"))))
                                   classic))
-             (failures (count-if (lambda (line) (search (format nil "~cfailed" #\Tab) line)) kernel))
-             (differences (loop for one in classic for other in kernel
-                                unless (string= one other) collect (list one other))))
-        (format t "~&~d forms run in both, with ~d loops, in ~d tests, of which ~d failed on the kernel.~%"
+             (failures (count-if (lambda (line) (search (format nil "~cfailed" #\Tab) line))
+                                 (append classic kernel))))
+        (format t "~&~d forms run in both, with ~d loops, in ~d tests, of which ~d failed on a side.~%"
                 runs loops (- (length classic) runs) failures)
-        (cond ((/= (length classic) (length kernel))
-               (format t "The images ran different numbers of forms.~%"))
-              (differences
-               (format t "~d differ. The first:~%~{classic: ~a~%kernel:  ~a~%~}"
-                       (length differences) (first differences)))
-              (t (format t "Values, reports and loops are the same.~%")))
-        (and (= (length classic) (length kernel)) (null differences) (zerop failures) (plusp runs))))))
+        (and (check-differences (differences (by-test classic) (by-test kernel)))
+             (zerop failures) (plusp runs))))))
 
 (defun compare-measures (rounds)
   "Measure both sides ROUNDS times in turns, and print the least times."

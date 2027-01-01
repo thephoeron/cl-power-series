@@ -111,8 +111,16 @@
 		      (setq code (iterative-copy-tree code)))
 		    (multiple-value-setq (code flag) (macroexpand-1 code *env*)))))))))
 
+;; What an unoptimized FUNCALL is.  Collectors are macros, so nothing can call one.
+(defmacro funcall-by-name (function &rest expr-list)
+  "Call FUNCTION on the values of EXPR-LIST, also when it's the name of a collector."
+  (if (and (eq-car function 'function) (symbolp (cadr function))
+	   (get (cadr function) 'series-optimizer))
+      (cons (cadr function) expr-list)
+    `(cl:funcall ,function ,@expr-list)))
+
 ;; EXTENSION
-(defS funcall (function &rest expr-list) "" cl:funcall
+(defS funcall (function &rest expr-list) "" funcall-by-name
  :optimizer
   (cond ((and (eq-car function 'function) (symbolp (cadr function))
               (get (cadr function) 'series-optimizer))
@@ -142,13 +150,16 @@
 ; Binding forms processing
 
 ;; HELPER
+;; ALLOW-MULTIPLE-VARS is true for a list of variables, and :OR-NONE if it may be empty.
 (cl:defun normalize-pair (p allow-multiple-vars)
   (cond ((variable-p p) (list (list p) nil))
         ((and (consp p) (variable-p (car p)) (= (length p) 2))
          (list (list (car p)) (cadr p)))
         ((and (consp p) (variable-p (car p)) (= (length p) 1))
          (list (list (car p)) nil))
-        ((and allow-multiple-vars (consp p) (consp (car p))
+        ((and allow-multiple-vars (consp p)
+	      (or (consp (car p))
+		  (and (null (car p)) (eq allow-multiple-vars :or-none)))
               (every #'variable-p (car p))
               (= (length p) 2)) p)
         (t (ers 66 "~%Malformed binding pair " p "."))))
@@ -195,7 +206,7 @@
       (decode-dcls body '(types ignores generic-opts))
     (declare (ignore opt-decls)) 
     (cl:let* ((bindings (process-let-series-pair (list vars values)
-                                                        type-alist t))
+                                                        type-alist :or-none))
                 (*renames* (revappend bindings *renames*)))
       (process-let-series-body ignore-vars forms bindings)))
  :trigger (produces-optimizable-series (caddr call))

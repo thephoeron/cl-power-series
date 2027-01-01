@@ -1,6 +1,6 @@
 ;;;; kernel/merging/off-line.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -75,11 +75,12 @@
 ;;; them are termination points.  What we want is for the source to
 ;;; terminate exactly when all of the destinations terminate (if
 ;;; ever).  If at least one of the destinations is not a termination
-;;; point, then we can proceed exactly as in case (a).  If none of
-;;; them are, then we can still proceed the same, but we have to add a
-;;; test to the first frag that causes termination as soon as all of
-;;; the destinations have stopped.  This requires flags to be set in
-;;; the destinations.
+;;; point, then we can proceed exactly as in case (a).  If all of them
+;;; are, then we can still proceed the same, but we have to add tests
+;;; that cause termination as soon as all of the destinations have
+;;; stopped.  This requires flags to be set in the destinations.  The
+;;; non-series outputs of case (a) can have such flags as well.  The
+;;; goals of a frag (see merging/on-line) keep track of them.
 ;;;
 ;;; (Note that we could probably use simpler frags and things if we
 ;;; figured out all the places where we were going to have to do this
@@ -166,12 +167,19 @@
 (cl:defun count-on-line (frag)
   (+ (length (find-on-line (args frag))) (length (find-on-line (rets frag)))))
 
-(cl:defun make-read-arg-completely (arg &optional (cnt nil))
+;; This returns two values: the flag that is set when the frag ends by itself, and the label to
+;; go to for that.  Both are NIL if it never does.  MAY-END says that it can still come to that.
+;; With an off-line-exit, READY-TO-TERMINATE is also set when the input ends, after which the
+;; frag goes on.  So a test needs another flag there.  The property ENDING says where to set it
+;; if there is such a test.
+(cl:defun make-read-arg-completely (arg &optional (may-end nil))
   (cl:let* ((frag (fr arg))
-	    (terminates-p (branches-to end (body frag)))
+	    (terminates-p (or may-end (some-other-termination arg)))
 	    (B (when terminates-p (new-var 'bbb)))
 	    (C (new-var 'ccc))
-	    (flag (new-var 'ready-to-terminate)))
+	    (flag (new-var 'ready-to-terminate))
+	    (done (when terminates-p
+		    (if (off-line-exit arg) (new-var 'terminated) flag))))
     (make-ports-off-line frag nil)
     (when terminates-p
       (dolist (a (args frag))
@@ -179,11 +187,12 @@
 	  (setf (off-line-exit a) B)))
       (nsubst B end (body frag)))
     (add-literal-aux frag flag 'boolean nil)
+    (when (not (member done (list nil flag)))
+      (setf (get done 'ending) B))
     (setf (body frag)
           (nsubst-inline (if (not (off-line-exit arg))
 			     `(,@(when terminates-p
-				   `((go ,C) ,B ,@(if cnt `((if (null ,flag) (decf ,cnt))))
-				     (setq ,flag t)))
+				   `((go ,C) ,B (setq ,flag t)))
 			       ,C ,(off-line-spot arg) (if ,flag (go ,C)))
                            (cl:let ((CF (new-var 'CF))
 				    (CD (new-var 'CD))
@@ -193,7 +202,8 @@
                                ,C  ,(off-line-spot arg) (go ,CD)
                                ,CF (if ,flag (go ,end)) (setq ,flag t) (go ,exit)
                                ,CD (if ,flag (go ,C)))))
-                         (off-line-spot arg) (body frag)))))
+                         (off-line-spot arg) (body frag)))
+    (values done B)))
 
 (cl:defun convert-to-enumerator (ret off-line-exit)
   (cl:let ((frag (fr ret)))
@@ -210,7 +220,19 @@
               ,e ,@ head)))
     frag))
 
-(cl:defun convert-to-reducer (arg)
+(cl:defun falls-through-p (body)
+  "True if BODY only passes labels and jumps between its start and its end."
+  (do ((l body (if (eq-car (car l) 'go)
+                   (member (cadar l) body)
+                 (cdr l))))
+      ((null l) t)
+    (when (not (or (symbolp (car l))
+                   (and (eq-car (car l) 'go) (member (cadar l) (cdr l)))))
+      (return nil))))
+
+;; What the arg-frag does before it first reads the input comes first of all, in the body of
+;; the ret-frag, since there may be no element at all.  Without a RET-FRAG it has to be nothing.
+(cl:defun convert-to-reducer (arg &optional (ret-frag nil))
   (cl:let ((frag (fr arg)))
     (make-outputs-off-line frag)
     (cl:let* ((tail (member (off-line-spot arg) (body frag)))
@@ -219,11 +241,19 @@
                 (M (new-var 'm))
                 (N (new-var 'n)))
       (add-literal-aux frag flag 'boolean nil)	     
-      (setf (body frag)
-            `((if (null ,flag) (go ,M))
-          ,N ,@(cdr tail)
-          ,M ,@ head
-              (when (null ,flag) (setq ,flag t) (go ,N)))))
+      (cond ((or (null ret-frag) (falls-through-p head))
+             (setf (body frag)
+                   `((if (null ,flag) (go ,M))
+                 ,N ,@(cdr tail)
+                 ,M ,@ head
+                     (when (null ,flag) (setq ,flag t) (go ,N)))))
+            (t
+             (make-inputs-off-line ret-frag nil)
+             (setf (body ret-frag) `((if (null ,flag) (go ,M)) ,N ,@(body ret-frag)))
+             (setf (body frag)
+                   `(,@(cdr tail)
+                 ,M ,@ head
+                     (when (null ,flag) (setq ,flag t) (go ,N)))))))
     frag))
 
 (cl:defun substitute-in-output (ret arg)
@@ -249,24 +279,72 @@
           (nsubst-inline (body ret-frag) (off-line-spot arg) (body arg-frag)))
     (setf (body ret-frag) nil)))
 
+;; When the ret-frag is merged with the arg-frag, what the arg-frag is needed for takes the
+;; place of the dflow between them.  If the arg-frag reads all of its input, this is only that
+;; DONE gets set, which happens at the label ENDING.  The arg-frag comes there by itself, or
+;; once its own needs are met.
+;;
+;; The flags of the dflow say that no more elements come.  Without an EXIT that ends the
+;; arg-frag as well.  With one the arg-frag goes on from there, once the ret-frag has ended.  So
+;; what the ret-frag is needed for before that is a goal of its own, with that label.
+(cl:defun merge-goals (ret-goals ret arg-goals arg exit done ending)
+  "The goals of a frag with RET-GOALS and one with ARG-GOALS, merged along the dflow RET to ARG.
+The second value is a list of those that need tests now.  The others have theirs, or can't be met."
+  (cl:let ((ret-needs (cdar ret-goals))
+           (arg-needs (cdar arg-goals))
+           (untested nil))
+    (labels ((dflow-p (need)
+               (and (eq (caar need) ret) (eq (cdar need) arg)))
+             (new-needs (flags)
+               (if done
+                   (list (list* nil done flags))
+                 (mapcar #'(lambda (need) (cons (car need) (append (cdr need) flags)))
+                         arg-needs)))
+             (elements-needs (needs)
+               (mapcan #'(lambda (need)
+                           (cond ((not (dflow-p need)) (list need))
+                                 ((null (cdr need)) (new-needs nil))
+                                 (done (list (list* nil done (cdr need))))
+                                 (t (list (cons nil (cdr need))))))
+                       needs))
+             (make-goal (label needs old-needs)
+               (cl:let ((goal (cons label needs)))
+                 (when (and (can-be-met-p needs)
+                            (or (not (can-be-met-p old-needs))
+                                (and done (some #'dflow-p old-needs))))
+                   (push goal untested))
+                 goal)))
+      (cl:let ((dflow (find-if #'dflow-p ret-needs)))
+        (values
+          (append (list (make-goal end
+                                   (append (remove dflow ret-needs :test #'eq)
+                                           (when (or exit dflow)
+                                             (new-needs (when (not exit) (cdr dflow)))))
+                                   ret-needs))
+                  (when (and exit (or (null dflow) (cdr dflow)))
+                    (list (make-goal exit (elements-needs ret-needs) ret-needs)))
+                  (mapcar #'(lambda (goal)
+                              (make-goal (car goal) (elements-needs (cdr goal)) (cdr goal)))
+                          (cdr ret-goals))
+                  (when (and done (not (can-be-met-p arg-needs)))
+                    (list (cons ending arg-needs)))
+                  (cdr arg-goals))
+          untested)))))
+
 (cl:defun off-line-merge (ret-frag ret arg-frag arg)
-  (when (and (some-other-termination arg)
+  (cl:let* ((ret-goals (frag-goals ret-frag))
+            (arg-goals (frag-goals arg-frag))
+            (may-end (can-be-met-later-p (cdar arg-goals)))
+            (done nil)
+            (ending nil)
+            (exit nil)
+            (result nil))
+  (when (and (or may-end (some-other-termination arg))
              (or (> (length (rets ret-frag)) 1)
                  (must-run ret-frag)
                  (> (length (nxts ret)) 1)))
-    (cl:let ((destinations nil))
-      (dolist (r (rets ret-frag) nil)
-        (when (series-var-p r)
-          (setq destinations (append destinations (nxts ret)))))
-      (if (or (must-run ret-frag)
-              (not (every #'series-var-p (rets ret-frag)))
-              (not (every #'some-other-termination destinations)))
-          (make-read-arg-completely arg)
-        (cl:let ((cnt (new-var 'cnt)))
-	  (add-literal-aux ret-frag cnt 'fixnum (length destinations))
-          (push `(if (zerop ,cnt) (go ,end)) (body ret-frag))
-          (dolist (a destinations)
-            (make-read-arg-completely a cnt))))))
+    (cl:multiple-value-setq (done ending) (make-read-arg-completely arg may-end)))
+  (setq exit (off-line-exit arg))
   (handle-dflow (fr ret) #'(lambda (r a) (declare (ignore r)) (eq (fr a) arg-frag)))
   (cl:let* ((ret-rating (count-on-line ret-frag))
               (arg-rating (count-on-line arg-frag)))
@@ -276,11 +354,17 @@
 	     (substitute-in-output ret arg)))
           ((not (off-line-spot ret))
            (if (and (> ret-rating arg-rating) (null (off-line-exit arg)))
-               (convert-to-reducer arg)
+               (convert-to-reducer arg ret-frag)
 	     (substitute-in-input ret arg)))
           (t (cond ((and (> ret-rating arg-rating) (null (off-line-exit arg)))
-                    (convert-to-reducer arg)
+                    (convert-to-reducer arg ret-frag)
                     (substitute-in-output ret arg))
                    (t (convert-to-enumerator ret (off-line-exit arg))
                       (substitute-in-input ret arg))))))
-  (maybe-de-series (merge-frags ret-frag arg-frag)))
+  (setq result (merge-frags ret-frag arg-frag))
+  (cl:multiple-value-bind (goals untested)
+      (merge-goals ret-goals ret arg-goals arg exit done ending)
+    (push (cons result goals) *goals*)
+    (dolist (goal untested)
+      (go-when-needs-are-met (list result) goal)))
+  (maybe-de-series result)))

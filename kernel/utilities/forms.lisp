@@ -171,8 +171,8 @@
 		 (return-from compute-total-size nil)
 	       (setq n (* n d))))
 	   n))
-	((eq dims '*) nil)
-	(t 0)))
+	;; A star, or the number of the dimensions.
+	(t nil)))
 
 ;;; DECODE-SEQ-TYPE
 ;;;
@@ -180,10 +180,10 @@
 ;;; underlying type.  It returns three values: the sequence type
 ;;; (string, vector, simple-array, sequence), the length of the
 ;;; sequence (or NIL if not known) and the element type of the
-;;; sequence (or T if not known).
+;;; sequence (or T if not known).  Only a quoted type is known.  Any
+;;; other form computes one when the expression runs.
 (cl:defun decode-seq-type (type)
-  (when (eq-car type 'quote)
-    (setq type (cadr type)))
+  (setq type (when (eq-car type 'quote) (cadr type)))
   (if type
       (cond ((and (symbolp type)
 		  (string= (string type) #.(string 'bag)))
@@ -322,8 +322,8 @@
 	adjoin union nunion set-exclusive-or nset-exclusive-or
 	get-properties ldiff) expr)
       (quote (when (listp (cadr expr)) expr))
-      (collect (when (or (not (cadddr expr))
-			 (case (decode-seq-type (caddr expr))
+      (collect (when (or (null (cddr expr))
+			 (case (decode-seq-type (cadr expr))
 			   ((list bag set ordered-set) t)
 			   (t nil)))
 		 expr))

@@ -45,13 +45,15 @@
 
 (defvar *observer* nil
   "NIL, or a function that is called after each optimized run with the form, the
-list of its values, and the loop that SERIES made.  The comparison with the
-original sets it.")
+list of its values, and the loop that SERIES made.  In place of the values it gets
+:NO-VALUES when the run ended in another way, as with an error.  The comparison with
+the original sets it.")
 
 (defun values-of (form &key compiled (optimized t) implicit-map)
   "The values of FORM, compiled or evaluated, with the switches of SERIES as given.
 It runs on a copy, because SERIES may change a form in place."
-  (setf *last-series-loop* nil)
+  (setf *last-series-loop* nil
+        *last-series-error* nil)
   (let ((*series-implicit-map* implicit-map)
         (*optimize-series-expressions* optimized)
         (*package* (find-package '#:series-kernel/tests))
@@ -62,11 +64,13 @@ It runs on a copy, because SERIES may change a form in place."
                  (funcall (compile nil `(lambda () ,copy)))
                  (eval copy))))
       ;; Some of the tests bind symbols of COMMON-LISP.
-      (let ((values (multiple-value-list
-                     #+sbcl (sb-ext:with-unlocked-packages (:common-lisp) (run))
-                     #-sbcl (run))))
-        (when (and optimized *observer*)
-          (funcall *observer* form values *last-series-loop*))
+      (let ((values :no-values))
+        (unwind-protect
+             (setf values (multiple-value-list
+                           #+sbcl (sb-ext:with-unlocked-packages (:common-lisp) (run))
+                           #-sbcl (run)))
+          (when (and optimized *observer*)
+            (funcall *observer* form values *last-series-loop*)))
         (values-list values)))))
 
 (defun optimized (form)
@@ -107,7 +111,6 @@ It runs on a copy, because SERIES may change a form in place."
 
 (defun value-and-number (form)
   "The value of FORM, and the number of the last thing that SERIES reported about it."
-  (setf *last-series-error* nil)
   (let ((value (let ((*testing-errors* t))
                  (values-of form))))
     (values value (cadr *last-series-error*))))
@@ -152,7 +155,7 @@ It runs on a copy, because SERIES may change a form in place."
 (defun known-fault (situation value form fault &key (lisps '(:common-lisp)))
   "Expect that FORM fails to give VALUE, the right one, at least one way.
 SITUATION is as for IN-SITUATION, or NIL.  FAULT is the name of the reason in kernel/FAULTS.md.
-When the fault is gone this fails, and IN-SITUATION or EXPECT-EQUAL takes its place.
+When the fault is gone this fails, and FIXED-FAULT takes its place.
 LISPS are the features of the Lisps that show it."
   (assert (and (or (null situation) (assoc situation *situations*)) (stringp fault)))
   (when (intersection lisps *features*)
@@ -162,6 +165,19 @@ LISPS are the features of the Lisps that show it."
                         '(unoptimized optimized))))
       (expect-equal (list situation fault 'wrong)
                     (list situation fault (if (every #'identity ways) 'right 'wrong))))))
+
+(defun classic-p ()
+  "True if the tests run on the classic SERIES, and not on the kernel."
+  (not (string= (package-name *tested-package*) '#:series-kernel)))
+
+(defun fixed-fault (situation value form fault &key (lisps '(:common-lisp)) error)
+  "Expect VALUE from FORM both ways on the kernel, and that the classic SERIES fails to give it.
+The other arguments are as for KNOWN-FAULT.  With ERROR, a number, the kernel refuses FORM
+with that error both ways instead."
+  (if (classic-p)
+      (known-fault situation value form fault :lisps lisps)
+      (expect-equal (list situation (or error value))
+                    (list situation (if error (error-number form) (both-ways form))))))
 
 (defun does-not-apply (situation reason)
   "Say that SITUATION isn't possible for the name under test, for REASON."

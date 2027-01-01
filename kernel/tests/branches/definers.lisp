@@ -1,6 +1,6 @@
 ;;;; kernel/tests/branches/definers.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; The branches of the module definers that no other test reaches.
@@ -44,13 +44,17 @@
                                    (values x x))
                                  '(multiple-value-bind (a b) (two-of-the-same #Z(3 4))
                                    (list (collect a) (collect b)))))
-  (known-fault nil '(3 4)
+  (fixed-fault nil '(3 4)
                '(progn
                  (defun same-series (x)
                    (declare (optimizable-series-function))
                    x)
                  (eval '(collect (same-series #Z(3 4)))))
-               "optimizable functions whose last form is a variable"))
+               "optimizable functions whose last form is a variable")
+  ;; An expression that comes to a constant or a variable is one more case of it.
+  (dolist (form '((let ((a #Z(3 4))) 7) (let ((a #Z(3 4)) (b 7)) b)))
+    (fixed-fault nil 7 form
+                 "optimizable functions whose last form is a variable")))
 
 (deftest fragments-with-types-and-limits
     (:suite definers-branches
@@ -69,3 +73,27 @@
   (let ((*optimize-series-expressions* nil))
     (expect-equal t (consp (*fragl-1 (copy-tree '(((a)) ((b)) ((b (series-element-type a)))
                                                   () () () () nil)))))))
+
+(deftest order-of-values
+    (:suite definers-branches
+     :claim "an optimizable series function returns its values in their order"
+     :tags (defun preprocess-body))
+  (dolist (example '((((6) 5) (collect (choose-if #'evenp x)) (collect-first x))
+                     (((6) (5)) (collect (choose-if #'evenp x)) (collect (choose-if #'oddp x)))
+                     (((6) 5 7) (collect (choose-if #'evenp x)) (collect-first x) 7)
+                     (((6) 11 (5)) (collect (choose-if #'evenp x)) (collect-sum x)
+                      (collect (choose-if #'oddp x)))))
+    (destructuring-bind (values . forms) example
+      (fixed-fault nil values
+                   `(progn
+                      (defun values-in-order (x)
+                        (declare (optimizable-series-function ,(length values)))
+                        (values ,@forms))
+                      (multiple-value-list (values-in-order (scan '(5 6)))))
+                   "the order of the values of a series function")))
+  (expect-equal '(11 2 5)
+                (both-ways '(progn
+                             (defun values-in-order (x)
+                               (declare (optimizable-series-function 3))
+                               (values (collect-sum x) (collect-length x) (collect-first x)))
+                             (multiple-value-list (values-in-order (scan '(5 6))))))))

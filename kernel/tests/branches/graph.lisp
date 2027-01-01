@@ -24,12 +24,17 @@
     (expect-equal (list type '(1 2 3))
                   (list type
                         (both-ways `(let ((x #Z(1 2 3))) (declare (type ,type x)) (collect x))))))
-  (known-fault nil '(1 2 3)
+  (fixed-fault nil '(1 2 3)
                '(let ((x #Z(1 2 3))) (declare (type (and series (series integer)) x)) (collect x))
                "AND in the declared type of a series" :lisps '(:sbcl :cmu :ccl :clisp))
   (expect-equal '(integer 1) (deserialize-type '(integer 1)))
+  (expect-equal '(and number integer) (deserialize-type '(and (series number) (series integer))))
   (expect-equal '(vector t) (truefy-type '(vector t)))
-  (expect-equal '(or t integer) (truefy-type '(or * integer))))
+  (expect-equal '(or t integer) (truefy-type '(or * integer)))
+  (expect-equal '(1 2 3)
+                (both-ways '(let ((x #Z(1 2 3)))
+                             (declare (type (and (series number) (series integer)) x))
+                             (collect x)))))
 
 (deftest variable-assigned-twice
     (:suite graph-branches

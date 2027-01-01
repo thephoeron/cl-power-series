@@ -1,6 +1,6 @@
 ;;;; kernel/series-objects.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -99,8 +99,8 @@
   (declare (ignore type))
   `(satisfies series-p))
 
-(deftype series-element-type (var)
-  (declare (ignore var))
+(deftype series-element-type (var &optional default)
+  (declare (ignore var default))
   t)
 
 ;;; A generator is a data structure with the following parts.  For

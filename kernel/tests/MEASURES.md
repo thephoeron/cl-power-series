@@ -3,12 +3,12 @@
 `tests/tools/measures.lisp` writes this file, and CI checks that it's up to date. The
 measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-comprehensive).
 
-- 746 tests
+- 762 tests
 - 84 exported names, `#Z` and `#M`, each with a test
 - 6 situations, in which each operator has a test or a reason
-- 51 numbered messages, each caused by a test
-- 2024 of 2040 branch outcomes reached in SBCL, and a reason for each of the other 16
-- 20 faults of the original that tests show, in [FAULTS.md](../FAULTS.md)
+- 53 numbered messages, each caused by a test
+- 2183 of 2200 branch outcomes reached in SBCL, and a reason for each of the other 17
+- 31 faults of the original that tests show, in [FAULTS.md](../FAULTS.md)
 
 ## Names and situations
 
@@ -55,17 +55,17 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `collect-sum` | `collect-sum-situations` | yes | yes | n/a | yes | yes | yes |
 | `collecting-fn` | `collecting-fn-situations` | yes | yes | yes | yes | yes | yes |
 | `cotruncate` | `cotruncate-situations` | yes | yes | yes | yes | yes | yes |
-| `encapsulated` | `encapsulated-situations` | fault | yes | yes | yes | yes | yes |
+| `encapsulated` | `encapsulated-situations` | yes | yes | yes | yes | yes | yes |
 | `expand` | `expand-situations` | yes | yes | yes | yes | yes | yes |
-| `fgather-next` | `fgather-next-and-result-situations` | yes | yes | n/a | fault | yes | yes |
-| `fgather-result` | `fgather-next-and-result-situations` | yes | yes | n/a | fault | yes | yes |
-| `fgathering` | `fgathering-situations` | yes | yes | n/a | fault | yes | yes |
-| `fgatherlet` | `fgatherlet-situations` | yes | yes | n/a | fault | yes | yes |
-| `gather-next` | `gather-next-and-result-situations` | yes | yes | n/a | fault | yes | yes |
-| `gather-result` | `gather-next-and-result-situations` | yes | yes | n/a | fault | yes | yes |
-| `gatherer` | `gatherer-situations` | yes | yes | n/a | fault | yes | yes |
-| `gathering` | `gathering-situations` | yes | yes | n/a | fault | yes | yes |
-| `gatherlet` | `gatherlet-situations` | yes | yes | n/a | fault | yes | yes |
+| `fgather-next` | `fgather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |
+| `fgather-result` | `fgather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |
+| `fgathering` | `fgathering-situations` | yes | yes | n/a | yes | yes | yes |
+| `fgatherlet` | `fgatherlet-situations` | yes | yes | n/a | yes | yes | yes |
+| `gather-next` | `gather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |
+| `gather-result` | `gather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |
+| `gatherer` | `gatherer-situations` | yes | yes | n/a | yes | yes | yes |
+| `gathering` | `gathering-situations` | yes | yes | n/a | yes | yes | yes |
+| `gatherlet` | `gatherlet-situations` | yes | yes | n/a | yes | yes | yes |
 | `generator` | `generator-situations` | yes | yes | n/a | yes | yes | yes |
 | `indefinite-extent` | `indefinite-extent-lets-gatherers-escape` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `iterate` | `iterate-situations` | yes | yes | yes | yes | yes | yes |
@@ -76,17 +76,17 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `mask` | `mask-situations` | yes | yes | n/a | yes | yes | yes |
 | `mingle` | `mingle-situations` | yes | yes | yes | yes | yes | yes |
 | `next-in` | `next-in-situations` | yes | yes | n/a | yes | yes | yes |
-| `next-out` | `next-out-situations` | n/a | yes | n/a | fault | yes | yes |
+| `next-out` | `next-out-situations` | n/a | yes | n/a | yes | yes | yes |
 | `off-line-port` | `off-line-port-is-allowed` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `optimizable-series-function` | `optimizable-series-function-fuses` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `positions` | `positions-situations` | yes | yes | n/a | yes | yes | yes |
 | `previous` | `previous-situations` | yes | yes | n/a | yes | yes | yes |
 | `producing` | `producing-situations` | yes | yes | yes | yes | yes | yes |
 | `propagate-alterability` | `propagate-alterability-lets-alter-through` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
-| `result-of` | `result-of-situations` | yes | yes | n/a | fault | yes | yes |
+| `result-of` | `result-of-situations` | yes | yes | n/a | yes | yes | yes |
 | `scan` | `scan-situations` | yes | yes | n/a | yes | yes | yes |
 | `scan-alist` | `scan-alist-situations` | yes | yes | n/a | yes | yes | yes |
-| `scan-file` | `scan-file-situations` | yes | yes | n/a | yes | fault | yes |
+| `scan-file` | `scan-file-situations` | yes | yes | n/a | yes | yes | yes |
 | `scan-fn` | `scan-fn-situations` | yes | yes | n/a | yes | yes | yes |
 | `scan-fn-inclusive` | `scan-fn-inclusive-situations` | n/a | yes | n/a | yes | yes | yes |
 | `scan-hash` | `scan-hash-situations` | yes | yes | n/a | yes | yes | yes |
@@ -95,7 +95,7 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `scan-multiple` | `scan-multiple-situations` | yes | yes | yes | yes | yes | yes |
 | `scan-plist` | `scan-plist-situations` | yes | yes | n/a | yes | yes | yes |
 | `scan-range` | `scan-range-situations` | yes | yes | n/a | yes | yes | yes |
-| `scan-stream` | `scan-stream-situations` | yes | yes | n/a | yes | fault | yes |
+| `scan-stream` | `scan-stream-situations` | yes | yes | n/a | yes | yes | yes |
 | `scan-sublists` | `scan-sublists-situations` | yes | yes | n/a | yes | yes | yes |
 | `scan-symbols` | `scan-symbols-situations` | yes | yes | n/a | yes | yes | yes |
 | `series` | `series-situations` | n/a | yes | yes | yes | yes | yes |
@@ -166,6 +166,8 @@ The first test that causes each message.
 | 77 | error | Too many keywords specified in a call on SCAN-RANGE | `scan-range-two-limits` |
 | 78 | error | SCAN-MULTIPLE: type and number of sequences conflict | `scan-multiple-too-few-types` |
 | 79 | error | AFTER and :BEFORE both specified in a call on LATCH | `latch-after-and-before` |
+| 80 | error | The type SEQUENCE doesn't say what to make. Give a proper subtype of it, such as LIST, to | `collect-types-with-faults` |
+| 81 | error | PRODUCING can't pass on the alterability of what isn't a series input | `producing-declarations` |
 | 99 | error | Implicit mapping cannot be applied to the special form | `implicit-mapping-of-a-special-form` |
 | 100 | error | Infinite literal series not supported | `endless-literal-series` |
 
@@ -179,6 +181,8 @@ From `unreached.sexp`. Each is one way out of a test in the code, in SBCL's coun
 | `code-generation/variables` | `lift-out-vars` | then | `(listp x)` | The keys that it tests are the names of the variables, which are symbols. |
 | `definers/defs` | `defs-1` | then | `(symbolp body-code)` | The clause before this one has taken every symbol. |
 | `definers/defs` | `defs-1` | else | `(not (symbolp body-code))` | The clause before this one has taken every symbol. |
+| `library/collectors` | `collect` | else | `(and (consp seq-type) (consp (cadr seq-type)))` | The optimizer gets a quoted type here, or else it wouldn't know the length. Unoptimized calls take it, but their function is a copy that SB-COVER doesn't count. |
+| `library/collectors` | `collect` | else | `(consp seq-type)` | The optimizer gets a quoted type here, or else it wouldn't know the length. Unoptimized calls take it, but their function is a copy that SB-COVER doesn't count. |
 | `library/gatherers` | `gatherlet-1` | else | `(listp f)` | GATHERERIFY always ends in a list, a FUNCTION or a LOCALLY form. |
 | `library/gatherers` | `gatherlet-1` | else | `(listp f)` | GATHERERIFY always ends in a list, a FUNCTION or a LOCALLY form. |
 | `library/mapping` | `basic-collect-fn` | then | `(symbolp fun)` | Only the quoted expression of a function gets here, and COLLECT-FN needs a function. |
@@ -190,4 +194,3 @@ From `unreached.sexp`. Each is one way out of a test in the code, in SBCL's coun
 | `merging/substitution` | `do-substitution` | then | `(and (symbolp code) (null (symbol-package code)))` | Only constants and functions get here, and a symbol without a package is neither. |
 | `merging/substitution` | `do-substitution` | else | `(symbol-package code)` | Only constants and functions get here, and a symbol without a package is neither. |
 | `merging/substitution` | `do-substitution` | else | `(constantp code)` | Only constants and functions get here, and the clause before this one takes the functions. |
-| `walker/walk` | `m-&-r1` | else | `(symbolp head)` | An operator that isn't a symbol causes an error a few lines before; see LAMBDA forms in FAULTS.md. |

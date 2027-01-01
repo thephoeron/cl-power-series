@@ -82,7 +82,7 @@
   (expect-equal 1 (eval '(bind-if* (a 1) a)))
   (expect-equal nil (eval '(bind-if* (a nil) a)))
   (expect-equal 3 (eval '(bind-if* (a nil) a 2 3)))
-  (known-fault nil 2 '(eval '(bind-if* (a nil) a 2)) "BIND-IF* with one other form"))
+  (fixed-fault nil 2 '(eval '(bind-if* (a nil) a 2)) "BIND-IF* with one other form"))
 
 (deftest nullable-types
     (:suite utilities-branches
@@ -128,19 +128,20 @@
           ((simple-array * (3)) simple-array 3 t) ((simple-array t (2 3)) simple-array 6 t)
           (array array nil t) ((array) array nil nil) ((array t) array nil t)
           ((array integer (3)) array 3 integer) ((array t *) array nil t) ((array * (*)) array nil t)
-          ((array * (2 *)) array nil t))))
+          ((array * (2 *)) array nil t)))
+  (expect-equal (if (classic-p) 0 nil) (nth-value 1 (decode-seq-type ''(array t 2)))))
 
 (deftest forms-that-give-lists
     (:suite utilities-branches
      :claim "LISTER-P finds the forms that surely give a list"
      :tags (lister-p))
-  (expect-equal '(t t nil t nil t nil t nil t nil nil nil nil)
+  (expect-equal '(t t nil t nil t nil t nil t t nil nil nil)
                 (mapcar #'(lambda (form) (not (null (lister-p form))))
                         '((list 1) '(1) '5 (list* 1 '()) (list* 1) (list* '(1 2))
                           (copy-seq x) (copy-seq (list 1)) (vector 1)
-                          (collect x) (collect a 'vector b) (unknown x) x 5)))
-  (expect-equal t (not (null (lister-p '(collect a 'list b)))))
-  (known-fault nil '(1 2) '(collect (scan (collect 'vector #Z(1 2)))) "SCAN of what COLLECT gives"))
+                          (collect x) (collect 'set x) (unknown x) x 5)))
+  (expect-equal (classic-p) (not (null (lister-p '(collect 'vector x)))))
+  (fixed-fault nil '(1 2) '(collect (scan (collect 'vector #Z(1 2)))) "SCAN of what COLLECT gives"))
 
 (deftest keyword-is-no-variable
     (:suite utilities-branches

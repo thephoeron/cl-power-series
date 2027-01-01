@@ -1,6 +1,6 @@
 ;;;; kernel/library/gatherers.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -53,12 +53,62 @@
 (cl:defun result-of (gatherer)
   (gather-result gatherer))
 
+;; A collector can have something to do before it reads its input, or after the input ends.
+;; This is only called from gathererify
+(cl:defun goes-beyond-input-p (frag)
+  "True if the collector FRAG does anything before its first element or after its last one."
+  (cl:let* ((arg (car (args frag)))
+            (tail (member (off-line-spot arg) (body frag))))
+    (and tail
+         (or (off-line-exit arg)
+             (not (falls-through-p (ldiff (body frag) tail)))))))
+
+;; This code runs for each element, and then for the result, when RESULT-P is true and the
+;; input is at its end.  In between it waits where the collector reads its input.
+;; This is only called from gathererify
+(cl:defun gatherer-with-ends (frag)
+  "The code of a gatherer for the collector FRAG, when GOES-BEYOND-INPUT-P."
+  (cl:let* ((arg (car (args frag)))
+            (tail (member (off-line-spot arg) (body frag)))
+            (at-end (or (off-line-exit arg) end))
+            (started (new-var 'started))
+            (ended (new-var 'ended))
+            (read (new-var 'read))
+            (next (new-var 'next))
+            (more (new-var 'more)))
+    (add-literal-aux frag started 'boolean nil)
+    (add-literal-aux frag ended 'boolean nil)
+    `(tagbody (if ,ended (go ,end))
+              (if (null ,started) (go ,next))
+       ,read  (if result-p (go ,at-end))
+              ,@(cdr tail)
+       ,next  ,@(ldiff (body frag) tail)
+              (when (null ,started) (setq ,started t) (go ,read))
+              (if result-p (go ,at-end))
+              (go ,more)
+       ,end   (setq ,ended t)
+       ,more)))
+
 ;; this assumes the frag is a one-in one-out collector and that if
 ;; there are wrappers, they are only relevant to the epilog.
+;; A collector that has its result before the last element jumps to END.
+;; The gatherer notes that, and ignores the values that come after.
 (cl:defun gathererify (frag)
-  (when (off-line-spot (car (args frag)))
-    (convert-to-reducer (car (args frag))))
-  (cl:let ((code `(tagbody ,@(body frag)))
+  (cl:let* ((with-ends (goes-beyond-input-p frag))
+	    (code (cond (with-ends (gatherer-with-ends frag))
+			(t
+			 (when (off-line-spot (car (args frag)))
+			   (convert-to-reducer (car (args frag))))
+			 (if (contains-p end (body frag))
+		     (cl:let ((ended (new-var 'ended))
+			      (more (new-var 'more)))
+		       (add-literal-aux frag ended 'boolean nil)
+		       `(tagbody (if ,ended (go ,end))
+				 ,@(body frag)
+				 (go ,more)
+			  ,end   (setq ,ended t)
+			  ,more))
+			     `(tagbody ,@(body frag))))))
 	   (ecode `(progn ,@(epilog frag)))
 	   (wrps (wrappers frag)))
    (setq ecode (apply-wrappers wrps ecode #'epilog-wrapper-p))
@@ -66,8 +116,10 @@
    (codify-1 (aux frag)
 	     (prolog frag)
 	     `((function (lambda (,(var (car (args frag))) result-p)
-			     (cond ((null result-p) ,code)
-				   (t ,ecode ,(var (car (rets frag)))))))))))
+			     ,@(if with-ends
+				   `(,code (when result-p ,ecode ,(var (car (rets frag)))))
+				 `((cond ((null result-p) ,code)
+					 (t ,ecode ,(var (car (rets frag)))))))))))))
 
 (cl:defun frag-for-collector (collector *env*)
   (cl:let ((frag

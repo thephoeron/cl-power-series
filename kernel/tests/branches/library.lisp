@@ -1,6 +1,6 @@
 ;;;; kernel/tests/branches/library.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; The branches of the module library that no other test reaches.
@@ -46,24 +46,111 @@
 
 (deftest collect-types-with-faults
     (:suite library-branches
-     :claim "COLLECT fails for some types of sequence that it ought to take"
+     :claim "COLLECT and SCAN take a type of any length or rank, also a computed one, but not SEQUENCE"
      :tags (collect))
-  (known-fault nil '(1 0 1) '(coerce (collect 'sequence #Z(1 0 1)) 'list)
-               "COLLECT with the type SEQUENCE")
+  (fixed-fault nil '(1 0 1) '(coerce (collect 'sequence #Z(1 0 1)) 'list)
+               "COLLECT with the type SEQUENCE" :error 80)
   (dolist (type '(simple-vector (simple-vector) (simple-vector *)))
-    (known-fault nil '(1 0 1) `(coerce (collect ',type #Z(1 0 1)) 'list)
+    (fixed-fault nil '(1 0 1) `(coerce (collect ',type #Z(1 0 1)) 'list)
                  "COLLECT with the type SIMPLE-VECTOR" :lisps '(:sbcl :cmu :ccl :ecl)))
-  (known-fault nil '(1 0 1) '(coerce (collect '(array t 1) #Z(1 0 1)) 'list)
+  (fixed-fault nil '(1 0 1) '(coerce (collect '(array t 1) #Z(1 0 1)) 'list)
                "COLLECT with an array type of rank 1")
   ;; The expression (VECTOR T 3) reads like a type, and it's a vector.  CMUCL goes by the first.
   #-cmu
   (expect-equal 'refused
                 (handler-case (optimized '(collect (vector t 3) #Z(1 0 1))) (error () 'refused)))
-  (known-fault nil '(1 2) '(let ((v (collect (list 'vector t) #Z(1 2))))
+  (fixed-fault nil '(1 2) '(let ((v (collect (list 'vector t) #Z(1 2))))
                             (and (vectorp v) (coerce v 'list)))
                "a sequence type that a call of LIST computes")
-  (known-fault nil '(1 2) '(collect (scan (list 'vector t) (vector 1 2)))
-               "a sequence type that a call of LIST computes"))
+  (fixed-fault nil '(1 2) '(collect (scan (list 'vector t) (vector 1 2)))
+               "a sequence type that a call of LIST computes")
+  (fixed-fault nil '(1 2) '(let* ((list 'vector) (v (collect list #Z(1 2))))
+                            (and (vectorp v) (coerce v 'list)))
+               "a sequence type that a call of LIST computes")
+  (fixed-fault nil '(1 0 1) '(coerce (collect '(simple-array t 1) #Z(1 0 1)) 'list)
+               "COLLECT with an array type of rank 1")
+  (fixed-fault nil '(1 0 1) '(collect (scan '(array t 1) (vector 1 0 1)))
+               "COLLECT with an array type of rank 1")
+  (fixed-fault nil '(1 0 1) '(coerce (collect-append 'sequence #Z((1 0) (1))) 'list)
+               "COLLECT with the type SEQUENCE" :error 80))
+
+(deftest range-of-a-narrow-type
+    (:suite library-branches
+     :claim "a SCAN-RANGE needs only the numbers that it gives to be of its type"
+     :tags (scan-range wider-number-type narrow-range-frag))
+  (dolist (example '(((0 1 2) :upto 2 :type '(unsigned-byte 8))
+                     ((0 1) :below 2 :type 'bit)
+                     ((0 1 2) :below 3 :type '(mod 3))
+                     ((254 255) :from 254 :upto 255 :type '(unsigned-byte 8))
+                     ((2 1 0) :from 2 :downto 0 :by -1 :type '(unsigned-byte 8))
+                     ((2 1) :from 2 :above 0 :by -1 :type '(integer 1 2))
+                     ((0 1 2) :length 3 :type '(unsigned-byte 8))
+                     ((255) :from 255 :length 1 :type '(unsigned-byte 8))
+                     (() :length 0 :type '(unsigned-byte 8))
+                     ((0 1) :upto 1 :type 'unsigned-byte)
+                     ((0 1) :upto 1 :type '(unsigned-byte 64))
+                     ((0.5 1.0) :from 0.5 :by 0.5 :upto 1.0 :type '(single-float 0.5 1.0))
+                     ((0.5d0 1.0d0) :from 0.5d0 :by 0.5d0 :below 1.5d0 :type '(double-float 0.5d0))
+                     ((1/2 3/2) :from 1/2 :upto 2 :type 'ratio)
+                     ((1/2 1) :from 1/2 :by 1/2 :upto 1 :type '(rational 1/2 1))
+                     ((0 1) :upto 1 :type '(real 0 1))))
+    (destructuring-bind (value . arguments) example
+      (fixed-fault nil value `(collect (scan-range ,@arguments))
+                   "a SCAN-RANGE whose type leaves out a number beside the range" :lisps '(:sbcl))))
+  (fixed-fault nil (list most-negative-fixnum (1+ most-negative-fixnum))
+               '(collect (scan-range :from most-negative-fixnum :length 2 :type 'fixnum))
+               "a SCAN-RANGE whose type leaves out a number beside the range" :lisps '(:sbcl))
+  (fixed-fault nil (list most-positive-fixnum)
+               '(collect (scan-range :from most-positive-fixnum :upto most-positive-fixnum :type 'fixnum))
+               "a SCAN-RANGE whose type leaves out a number beside the range" :lisps '(:sbcl))
+  (fixed-fault nil '(0 1)
+               '(collect (subseries (scan-range :type '(unsigned-byte 8)) 0 2))
+               "a SCAN-RANGE whose type leaves out a number beside the range" :lisps '(:sbcl))
+  (fixed-fault nil (list most-positive-fixnum)
+               `(collect (scan-range :from most-positive-fixnum :length 1
+                                     :type '(integer 0 ,most-positive-fixnum)))
+               "a SCAN-RANGE whose type leaves out a number beside the range" :lisps '(:sbcl)))
+
+(deftest range-of-floats-from-an-integer
+    (:suite library-branches
+     :claim "a SCAN-RANGE gives numbers of its type also from the integer 0 that it starts from by default"
+     :tags (scan-range number-of-type))
+  (dolist (example '(((0.0 1.0 2.0) :upto 2 :type 'single-float)
+                     ((0.0d0 1.0d0) :below 2 :type 'double-float)
+                     ((1.0 0.0) :from 1 :by -1 :downto 0 :type '(single-float 0.0 1.0))
+                     ((#c(0.0 0.0) #c(1.0 0.0)) :length 2 :type '(complex single-float))))
+    (destructuring-bind (value . arguments) example
+      (fixed-fault nil value `(collect (scan-range ,@arguments))
+                   "a SCAN-RANGE of floats from an integer")))
+  (dolist (example '(((0.0 1.0 2.0) single-float) ((0.0d0 1.0d0 2.0d0) double-float)))
+    (destructuring-bind (value type) example
+      (fixed-fault nil value
+                   `(let ((type ',type)) (collect (scan-range :upto 2 :type type)))
+                   "a SCAN-RANGE of floats from an integer")))
+  (dolist (type '(fixnum integer rational real number (unsigned-byte 8)))
+    (expect-equal (list type '(0 1 2))
+                  (list type (both-ways `(let ((type ',type)) (collect (scan-range :upto 2 :type type)))))))
+  (expect-equal '(1/2 3/2) (both-ways '(let ((type 'ratio)) (collect (scan-range :from 1/2 :upto 2 :type type)))))
+  (fixed-fault nil '(0.0 1.0) '(collect (scan-range :upto 1 :type 'float))
+               "a SCAN-RANGE of floats from an integer")
+  (fixed-fault nil '(0.0 1.0) '(collect (scan-range :upto 1 :type '(float 0.0 1.0)))
+               "a SCAN-RANGE of floats from an integer")
+  ;; The first number is of the format, and that it's out of range doesn't matter here.
+  (fixed-fault nil '() '(collect (scan-range :from 2 :upto 1 :type '(single-float 0.0 1.0)))
+               "a SCAN-RANGE of floats from an integer" :lisps '(:sbcl)))
+
+(deftest compiling-an-unoptimized-collect
+    (:suite library-branches
+     :claim "an unoptimized COLLECT compiles without a full warning"
+     :tags (collect))
+  (dolist (type '(() ('list) ('bag) ('set) ('ordered-set) ('vector)))
+    (fixed-fault nil '(nil (1))
+                 `(let ((*error-output* (make-broadcast-stream)))
+                    (multiple-value-bind (function warnings failure)
+                        (compile nil '(lambda () (collect ,@type #Z(1))))
+                      (declare (ignore warnings))
+                      (list failure (coerce (funcall function) 'list))))
+                 "a warning for each unoptimized COLLECT" :lisps '(:sbcl))))
 
 ;;; library/special-forms
 
@@ -142,7 +229,7 @@
 
 (deftest funcall-shapes
     (:suite library-branches
-     :claim "FUNCALL works with a LAMBDA expression, a named function and a variable"
+     :claim "FUNCALL works with a LAMBDA expression, a named function, a collector and a variable"
      :tags (funcall))
   (expect-equal 3 (both-ways '(funcall (lambda (x) (collect-sum x)) #Z(1 2))))
   (expect-equal 3 (both-ways '(funcall #'(lambda (x) (collect-sum x)) #Z(1 2))))
@@ -151,7 +238,13 @@
                 (both-ways '(let ((f #'list) (x #Z(1 2))) (list (funcall f 1 2) (collect-sum x)))))
   (expect-equal t (both-ways '(let ((x (funcall (car (list #'list)) (scan '(1))))) (consp x))))
   (expect-equal 67 (error-number-when-optimized '(funcall (lambda (x y) (list (collect x) y)) #Z(1 2))))
-  (known-fault nil 3 '(funcall #'collect-sum #Z(1 2)) "FUNCALL of a collector by name"))
+  (fixed-fault nil 3 '(funcall #'collect-sum #Z(1 2)) "FUNCALL of a collector by name")
+  (fixed-fault nil '((1 2) 3 2) '(list (funcall #'collect 'list #Z(1 2))
+                                       (funcall #'collect-last #Z(1 3))
+                                       (funcall #'(lambda (x) (funcall #'collect-length x)) #Z(a b)))
+               "FUNCALL of a collector by name")
+  ;; Another macro stays with Common Lisp's FUNCALL.  To run that is undefined: ECL crashes.
+  (expect-equal '(cl:funcall #'and 1 2) (unoptimized '(macroexpand '(funcall #'and 1 2)))))
 
 ;;; library/mapping
 
@@ -261,12 +354,64 @@
   (expect-equal '(1 2)
                 (both-ways '(let ((v (make-array 3 :fill-pointer 2 :initial-contents '(1 2 3))))
                              (collect (scan 'vector v)))))
-  (known-fault nil '(1 2)
+  (fixed-fault nil '(1 2)
                '(let ((v (make-array 3 :fill-pointer 2 :initial-contents '(1 2 3))))
                  (collect (scan v)))
                "SCAN of a vector with a fill pointer"))
 
 ;;; library/gatherers
+
+(deftest gatherer-that-goes-on-after-its-input
+    (:suite library-branches
+     :claim "a gatherer also does what its collector does before the first element and after the last"
+     :tags (gatherer gathererify gatherer-with-ends goes-beyond-input-p))
+  (dolist (example '(((1 2 5) (1 2) (catenate x #Z(5)))
+                     ((5) () (catenate x #Z(5)))
+                     ((4 1 2 5 6) (1 2) (catenate #Z(4) x #Z(5 6)))
+                     ((4 5 6) () (catenate #Z(4) x #Z(5 6)))
+                     ((4) () (catenate #Z(4) x))
+                     ((1 2 5 6 9) (2 6) (mingle x #Z(1 5 9) #'<))))
+    (destructuring-bind (value elements series) example
+      (fixed-fault nil value
+                   `(let ((g (gatherer (lambda (x) (collect ,series)))))
+                      ,@(mapcar #'(lambda (element) `(next-out g ,element)) elements)
+                      (result-of g))
+                   "a gatherer of a collector that goes on after its input")))
+  (expect-equal '(4 1 2)
+                (both-ways '(let ((g (gatherer (lambda (x) (collect (catenate #Z(4) x))))))
+                             (next-out g 1) (next-out g 2)
+                             (result-of g))))
+  (fixed-fault nil 1
+               '(let ((g (gatherer (lambda (x) (collect-nth 1 (catenate #Z(4) x #Z(5)))))))
+                 (next-out g 1) (next-out g 2)
+                 (result-of g))
+               "gatherers of collectors that end early")
+  (fixed-fault nil '((4 1 2 5) 3 (4 5))
+               '(multiple-value-list
+                 (fgathering ((a (lambda (x) (collect (catenate #Z(4) x #Z(5)))))
+                              (b collect-sum)
+                              (c (lambda (x) (collect (catenate #Z(4) x #Z(5))))))
+                   (dolist (i '(1 2)) (fgather-next a i) (fgather-next b i))))
+               "a gatherer of a collector that goes on after its input"))
+
+(deftest gatherers-that-end-early
+    (:suite library-branches
+     :claim "a gatherer ignores what it gets once its collector has its result"
+     :tags (gatherer gathering gathererify))
+  (dolist (example '((nil (collect (subseries x 0 0))) ((2) (collect (subseries x 1 2)))
+                     ((1) (collect (until-if #'evenp x)))
+                     (((1 . 4) (2 . 5)) (collect (map-fn t #'cons x #Z(4 5))))))
+    (fixed-fault nil (first example)
+                 `(let ((g (gatherer (lambda (x) ,(second example)))))
+                    (next-out g 1) (next-out g 2) (next-out g 3)
+                    (result-of g))
+                 "gatherers of collectors that end early"))
+  (fixed-fault nil '(1 (1 2 3) (1))
+               '(multiple-value-list
+                 (gathering ((a collect-first) (b collect)
+                             (c (lambda (x) (collect (until-if #'evenp x)))))
+                   (dolist (i '(1 2 3)) (next-out a i) (next-out b i) (next-out c i))))
+               "gatherers of collectors that end early"))
 
 (deftest gatherers-with-local-declarations
     (:suite library-branches
@@ -364,7 +509,7 @@
 
 (deftest producing-declarations
     (:suite library-branches
-     :claim "PRODUCING takes declarations of its outputs"
+     :claim "PRODUCING takes declarations of its outputs, and refuses alterability from no series input"
      :tags (producing non-opt-producing))
   (dolist (declaration '((type (series integer) out)
                          (type (or (series integer) (series symbol)) out)
@@ -377,13 +522,27 @@
                                                (loop (tagbody
                                                         (setq x (next-in in (terminate-producing)))
                                                         (next-out out x)))))))))
-  (known-fault nil '(1 2 3)
+  (fixed-fault nil '(1 2 3)
                '(collect (producing (out) ((in #Z(1 2 3)) x)
                           (declare (propagate-alterability other out))
                           (loop (tagbody
                                    (setq x (next-in in (terminate-producing)))
                                    (next-out out x)))))
-               "PRODUCING that passes on the alterability of no input"))
+               "PRODUCING that passes on the alterability of no input" :error 81)
+  (fixed-fault nil '(1 2 3)
+               '(collect (producing (out) ((in #Z(1 2 3)) x)
+                          (declare (propagate-alterability x out))
+                          (loop (tagbody
+                                   (setq x (next-in in (terminate-producing)))
+                                   (next-out out x)))))
+               "PRODUCING that passes on the alterability of no input" :error 81)
+  ;; An output that isn't there is ignored.
+  (expect-equal '(1 2 3)
+                (both-ways '(collect (producing (out) ((in #Z(1 2 3)) x)
+                                       (declare (propagate-alterability in other))
+                                       (loop (tagbody
+                                                (setq x (next-in in (terminate-producing)))
+                                                (next-out out x))))))))
 
 (deftest producing-malformed
     (:suite library-branches

@@ -52,7 +52,7 @@
        ,@(when else
 	   `(,(if (cdr else)
 		  `(progn ,@else)
-		else))))))
+		(car else)))))))
 
 ;; DEBUG
   (defmacro definline (&rest args) `(cl:defun ,@args))

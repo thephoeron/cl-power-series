@@ -1,6 +1,6 @@
 ;;;; kernel/definers/defun.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -41,6 +41,7 @@
                         arglist))
               (*graph* nil)
               (last-form (car (last forms)))
+              (outputs nil)
               (frag (progn (mapc #'(lambda (f) (fragify f '(values)))
                                  (butlast forms))
                            (if (not (eq-car last-form 'values))
@@ -49,10 +50,13 @@
                                             (cons 'values
                                                   (make-list outs
                                                              :initial-element t))))
-			     (mapc #'(lambda (f) (fragify f '(values t)))
-				   (cdr last-form)))
+			     (dolist (f (cdr last-form))
+			       (setq outputs (append outputs (copy-list (rets (fragify f '(values t))))))))
                            (mergify *graph*)))
               (input-info nil))
+    (when (subsetp (rets frag) outputs) ;merging can change the order of the values
+      (setf (rets frag)
+            (remove-if-not #'(lambda (ret) (member ret (rets frag))) outputs)))
     (setf (args frag)  ;get into the right order.  Discard unused args.
           (mapcan #'(lambda (ret a)
                       (cl:let ((arg (car (nxts ret))))
@@ -130,7 +134,11 @@
                    "~%OPTIMIZABLE-SERIES-FUNCTION neither uses nor returns a series."))
             `(,name ,(reverse rev-arglist)
                ,(if (not dcls) doc (cons doc `(declare . ,dcls)))
-               ,(frag->physical frag used-vars)
+	       ;; DEFS takes a symbol there for the name of a function.
+               ,(cl:let ((code (frag->physical frag used-vars)))
+		  (if (symbolp code)
+		      `(progn ,code)
+		    code))
                :optimizer
                (apply-frag (list->frag1 ',frag-list) (list ,@ used-vars))
                :trigger ,(not series-p)))))

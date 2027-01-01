@@ -77,6 +77,16 @@
              (push (cadr f) visited-outputs))))
     (values visited-inputs visited-outputs)))
 
+;; CHECKER
+(cl:defun check-propagations (propagations series-inputs output-list)
+  "Report error 81 if an output is to get the alterability of something that isn't a series input.
+PROPAGATIONS are the pairs of input and output that the declarations name."
+  (dolist (pair propagations)
+    (when (and (member (cadr pair) output-list)
+	       (not (member (car pair) series-inputs)))
+      (ers 81 "~%PRODUCING can't pass on the alterability of what isn't a series input: "
+	   (cons 'propagate-alterability pair)))))
+
 ;; TRANSLATOR
 (cl:defun basic-prod-form->frag-body (forms input-alist series-output-alist)
   (setq forms  ;this is dangerous, should be done more safely.
@@ -143,6 +153,7 @@
   (cl:let ((series-ins (validate-producing output-list input-list body)))
     (cl:multiple-value-bind (bod type-alist propagations)
         (decode-dcls body '(types props))
+      (check-propagations propagations series-ins output-list)
       ;;#+:cmu
       (cl:let* ((forms (cdadar bod))
                 (frag (make-frag :impure t))
@@ -288,6 +299,7 @@ valid way to use the variable in the body is in a call on NEXT-IN.
 (defmacro non-opt-producing (output-list input-list &body body)
   (cl:let ((series-inputs (validate-producing output-list input-list body)))
     (cl:multiple-value-bind (bod props) (decode-dcls body '(props no-complaints))
+      (check-propagations props series-inputs output-list)
       (setq input-list
             (mapcar #'(lambda (p)
 			(if (consp p)

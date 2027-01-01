@@ -1,6 +1,6 @@
 ;;;; kernel/library/collectors.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -31,6 +31,26 @@
 ;; We put this SERIES function here so the compiler doesn't think it's
 ;; a function while compiling gatherers.
 
+;; CHECKER
+(cl:defun check-collected-type (type name)
+  "Report error 80 for the collector NAME if TYPE, a quoted type, is SEQUENCE itself.
+SEQUENCE doesn't say what to make, and only a proper subtype of it is allowed."
+  (when (equal type '(quote sequence))
+    (ers 80 "~%The type SEQUENCE doesn't say what to make. Give a proper subtype of it, such as LIST, to "
+	 name ".")))
+
+;; HELPER
+(cl:defun any-type (type)
+  "Give TYPE itself, without letting the compiler know which type it is."
+  type)
+
+;; CODEGEN
+(cl:defun make-sequence-form (length)
+  "The form for a loop that makes a sequence of the type SEQ-TYPE and the length LENGTH.
+Unoptimized, this is also in the code for a list or a set, in a place that never runs. There it
+mustn't show the type, or SBCL gives a full warning."
+  `(make-sequence ,(optif 'seq-type '(any-type seq-type)) ,length))
+
 ;; seq-type must be a subtype of SEQUENCE or BAG.
 
 ;; API
@@ -44,6 +64,7 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
     (unless items-p ;it is actually seq-type that is optional
       (setq items seq-type)
       (setq seq-type (optq 'list)))
+    (check-collected-type (non-optq seq-type) 'collect)
     (multiple-value-setq (*type* limit el-type)
       (decode-seq-type (non-optq seq-type)))
     (cond ((eq *type* 'list)
@@ -98,7 +119,8 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
           (limit
            ;; It's good to have the type exactly right so CMUCL can
            ;; optimize better.
-	   (setq *type* (if (consp (cadr seq-type))
+	   ;; Unoptimized, SEQ-TYPE isn't quoted, and can be a symbol.
+	   (setq *type* (if (and (consp seq-type) (consp (cadr seq-type)))
 			    (cadr seq-type)
 			  seq-type))
 	   (efragl
@@ -108,7 +130,7 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
 		  (index vector-index+ 0))
 		 ()              
 		 (#-cmu
-		  (setq seq (make-sequence seq-type limit))
+		  (setq seq ,(make-sequence-form 'limit))
 		  ;; For some reason seq isn't initialized when
 		  ;; *optimize-series-expressions* is nil and this
 		  ;; errors out in CMUCL.  This makes sure seq is
@@ -116,7 +138,7 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
 		  #+cmu
 		  (setq seq (if seq
 				seq
-			      (make-sequence seq-type limit)))
+			      ,(make-sequence-form 'limit)))
 		  )
 		 ((setf (aref seq (the vector-index index)) items) (incf index))
 		 ()
@@ -126,9 +148,11 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
           ((not (eq *type* 'sequence)) ;some kind of array with no dimension
             ;; It's good to have the type exactly right so CMUCL can
 	   ;; optimize better.
-	   (setq *type* (if (eq *type* 'simple-array)
-			    (list *type* el-type '(*))
-			  (list *type* el-type)))
+	   (setq *type* (case *type*
+			  (simple-array (list *type* el-type '(*)))
+			  ;; Its elements have no type of their own.
+			  (simple-vector *type*)
+			  (t (list *type* el-type))))
 	   (bind-if* (l (matching-scan-p items #'lister-p))
 		     (apply-literal-frag
 		       `((()
@@ -157,7 +181,7 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
 		       ((setq lst (cons items lst)))
 		       ((cl:let ((num (length lst)))
 				(declare (type nonnegative-integer num))
-				(setq seq (make-sequence seq-type num))
+				(setq seq ,(make-sequence-form 'num))
 				(do ((i (1- num) (1- i))) ((minusp i))
 				  (setf (aref seq i) (pop lst)))))
 		       ()
@@ -165,7 +189,8 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
 		       ))))
 	  
           (t
-	     (fragl ((seq-type) (items t)) ((seq))
+	     (efragl ((seq-type) (items t))
+	            `(((seq))
                     ((seq t)
 		     (limit (null-or nonnegative-integer)
 			    (cl:multiple-value-bind (x y)
@@ -178,12 +203,12 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
                     ((setq lst (cons items lst)))
                     ((cl:let ((num (length lst)))
 		       (declare (type nonnegative-integer num))    
-                       (setq seq (make-sequence seq-type (or limit num)))
+                       (setq seq ,(make-sequence-form '(or limit num)))
                        (do ((i (1- num) (1- i))) ((minusp i))
                          (setf (elt seq i) (pop lst)))))
 		    ()
 		    nil
-		    ))))
+		    )))))
   :trigger t)
 
 ;; API
@@ -201,6 +226,7 @@ example:
     (when (not items-p) ;it is actually seq-type that is optional
       (setq items seq-type)
       (setq seq-type (optq 'list)))
+    (check-collected-type (non-optq seq-type) 'collect-append)
     (cond ((equal seq-type (optq 'list))
            (fragl ((items t)) ((lst))
 		  ((lst list nil) (list-end list nil))
@@ -360,7 +386,7 @@ Combines a series of indicators and a series of values together into a plist."
 Returns the last element of the series ITEMS.  If ITEMS has no
 elements, DEFAULT is returned."
   (fragl ((items t) (default)) ((item))
-         ((item (null-or (series-element-type items)) default))
+         ((item (null-or (series-element-type items default)) default))
 	 ()
          ()
          ((setq item items))
@@ -374,7 +400,7 @@ elements, DEFAULT is returned."
 Returns the first element of the series ITEMS.  If ITEMS has no
 elements, DEFAULT is returned."
   (fragl ((items t) (default)) ((item))
-	 ((item (null-or (series-element-type items)) default))
+	 ((item (null-or (series-element-type items default)) default))
 	 ()
          ()
          ((setq item items) (go end))
@@ -389,7 +415,7 @@ Returns the Nth element of the series ITEMS.  If ITEMS has no Nth
 element, DEFAULT is returned."
   (fragl ((n) (items t) (default)) ((item))
          ((counter fixnum n)
-          (item (null-or (series-element-type items)) default))
+          (item (null-or (series-element-type items default)) default))
 	 ()
          ()
          ((when (zerop counter) (setq item items) (go end))
@@ -485,7 +511,7 @@ has zero length."
   (if items-p
       (fragl ((numbers t) (items t) (default)) ((result))
              ((number t nil)
-              (result (null-or (series-element-type items))))
+              (result (null-or (series-element-type items default))))
 	     ()
              ()
              ((if (or (null number) (< number numbers))
@@ -514,7 +540,7 @@ has zero length."
   (if items-p
       (fragl ((numbers t) (items t) (default)) ((result))
              ((number t nil) 
-              (result (null-or (series-element-type items))))
+              (result (null-or (series-element-type items default))))
 	     ()
              ()
              ((if (or (null number) (> number numbers))

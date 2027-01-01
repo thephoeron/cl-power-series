@@ -4,12 +4,11 @@ A planned portable library of formal power series for Common Lisp: series that
 compute and remember their own coefficients, over any coefficient ring. It is
 to stand on a modernized SERIES, split into modules and rewritten with CLOS.
 
-**Status: 0.0.3, the kernel with the tests that it lacked.** The kernel is SERIES 2.2.11
-with its whole history, in a package of its own and in 12 ASDF modules. The code for
-Lisps and switches that are gone is out, and every other form is the original's,
-unchanged. All of its tests are ported to
-[cl-falsify](https://github.com/thephoeron/cl-falsify), and 177 more reach what those
-leave out. There are no power series yet.
+**Status: 0.0.4, the kernel with 31 faults fixed.** The kernel is SERIES 2.2.11 with its
+whole history, in a package of its own and in 12 ASDF modules. The code for Lisps and
+switches that are gone is out, and only what the fixes need differs from the original. All
+of its tests are ported to [cl-falsify](https://github.com/thephoeron/cl-falsify), and 193
+more reach what those leave out. There are no power series yet.
 
 - [PITCH.md](PITCH.md): the approved pitch, with the design, the trials, the
   premises checked, and the sources.
@@ -70,38 +69,41 @@ A module stands above those it uses. The
 ```
 
 They are the 567 tests of SERIES, one for one, two that compare each with the original
-from SERIES's release, and 177 more. The added tests use every exported name in each
+from SERIES's release, and 193 more. The added tests use every exported name in each
 situation that applies to it, cause every numbered message, and reach every branch in
 SBCL that can be reached. [MEASURES.md](kernel/tests/MEASURES.md) lists all of it.
 
 The same tests run on the classic SERIES as well, so they say what the original does. They
-show 20 faults in it, from refused declarations to wrong results.
-[FAULTS.md](kernel/FAULTS.md) describes each. None is fixed yet.
+show 31 faults in it, from refused declarations to wrong results. In the kernel all of them
+are fixed. [FAULTS.md](kernel/FAULTS.md) describes each, and
+[changes.sexp](kernel/changes.sexp) lists every definition and every result in the tests
+that a fix changes.
 
-These are the results of 2026-12-31 on Linux, in the most recent binary release of each
+These are the results of 2027-01-01 on Linux, in the most recent binary release of each
 Lisp. For ECL and CLISP that is Ubuntu 24.04's package.
 
 | Lisp | On the kernel | On the classic SERIES |
 |---|---|---|
-| SBCL 2.7.0 | All 746 pass | All 746 pass |
-| Clozure CL 1.14 | 745 pass, 1 skipped | 745 pass, 1 skipped |
-| CMUCL 21f | 745 pass, 1 skipped | 745 pass, 1 skipped |
-| ECL 21.2.1 | 745 pass, 1 skipped | 745 pass, 1 skipped |
-| CLISP 2.49.93+ | 745 pass, 1 skipped | 745 pass, 1 skipped |
+| SBCL 2.7.0 | All 762 pass | All 762 pass |
+| Clozure CL 1.14 | All 762 pass | 757 pass, 5 skipped |
+| CMUCL 21f | All 762 pass | 757 pass, 5 skipped |
+| ECL 21.2.1 | All 762 pass | 757 pass, 5 skipped |
+| CLISP 2.49.93+ | All 762 pass | 757 pass, 5 skipped |
 | ABCL 1.10.0 | The tests don't load | The tests don't load |
 | Clasp 3.0.1-432, nightly | The tests don't load | The tests don't load |
 
-The test that others skip is of a loop that never ends, and it needs SBCL's time limit.
+The tests that others skip are of loops that never end in the classic SERIES, and those need
+SBCL's time limit.
 LispWorks and Allegro CL haven't been tried.
 
 - **On ABCL** its compiler is at fault. Compiled there,
   `(defun f (n) (if (= n 0) (values 1 2) (multiple-value-call #'list (f (- n 1)) nil)))`
   returns `(1 2 1 2)` for `(f 1)` and not `(1 2 nil)`, tried in ABCL 1.9.2. The function
   `destarrify-1` of SERIES makes such calls. The library itself loads, and with
-  that one function interpreted, the 569 tests of 0.0.2 pass in ABCL 1.9.2. M4 of the
+  that one function interpreted, the 569 tests of 0.0.2 pass in ABCL 1.9.2. M5 of the
   build plan goes round the fault.
 - **On Clasp** there is no `compiler-let`, which SERIES uses and the ANSI standard
-  dropped. M4 replaces it.
+  dropped. M5 replaces it.
 
 Five tools check the kernel and its tests, and CI runs them all. The first three need
 SERIES's release in Quicklisp:

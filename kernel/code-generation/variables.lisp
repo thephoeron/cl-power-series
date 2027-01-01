@@ -1,6 +1,6 @@
 ;;;; kernel/code-generation/variables.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -99,6 +99,19 @@
 	    (setq unfinished goes)
 	    (setq aux (delete-aux-if #'(lambda (v) (member (car v) goes)) aux))))))))
 
+;; The type of a variable that gets elements of TYPE, and DEFAULT where there is
+;; none.  DEFAULT is the code for a value, and needn't be of that type.
+(cl:defun padded-type (type default aux)
+  (when (eq-car type 'quote)
+    (setq type (cadr type)))
+  (cond ((eq type t) t)
+	((null default) `(null-or ,type))
+	((if (constantp default)
+	     (typep (eval default) type)
+	   (subtypep (or (cadr (find-aux default aux)) t) type))
+	 type)
+	(t t)))
+
 (cl:defun propagate-types (expr aux &optional (input-info nil))
   (do ((tt expr (cdr tt)))
       ((not (consp tt)) nil)
@@ -106,10 +119,16 @@
       (when-bind (info (cdr (assoc (cadar tt) input-info)))
         (rplaca tt info)
         (return nil))
-      (setf (car tt)
-	    (cond ((cadr (find-aux (cadar tt) aux)))
-		  (t t))))
-    (when (consp (car tt)) (propagate-types (car tt) aux))))
+      (cl:let ((type (or (cadr (find-aux (cadar tt) aux)) t)))
+	(when (cddar tt) ; the element type and a default
+	  (setq type (list (copy-tree type)))
+	  (propagate-types type aux)
+	  (setq type (padded-type (car type) (caddar tt) aux)))
+	(setf (car tt) type)))
+    (when (consp (car tt))
+      (propagate-types (car tt) aux)
+      (when (and (eq-car (car tt) 'null-or) (eq-car (cadar tt) 'null-or))
+	(setf (car tt) (cadar tt))))))
 
 (cl:defun compute-binds-and-decls (aux)
   (doaux (v aux)
@@ -214,7 +233,14 @@
   ;;
   ;; We return an alist of the variable and the initializer from the
   ;; setq expression.
+  ;;
+  ;; A setq stays where it is when its variable already has a value
+  ;; that something before it uses, or when it uses a variable that
+  ;; doesn't have its value yet in the bindings.
   (do ((inits nil)
+       (unlifted nil)
+       (names (mapcar #'(lambda (b) (if (consp b) (car b) b)) (second code)))
+       (used (mapcar #'(lambda (b) (when (consp b) (cdr b))) (second code)))
        (list (cddr code) (rest list)))
       ((not (and (listp (first list))
 		 (member (first (first list)) '(setq cl:setq declare cl:declare))))
@@ -222,12 +248,21 @@
        ;; declare expressions
        inits)
     ;;(format t "setq = ~A~%" (first list))
-    (cl:let ((name (find (second (first list)) vars-to-init)))
+    (cl:let* ((setq-p (member (first (first list)) '(setq cl:setq)))
+	      (var (second (first list)))
+	      (name (when setq-p (find var vars-to-init)))
+	      (init (third (first list))))
       ;;(format t "name = ~A~%" name)
-      (when name
-	;;(format t "init = ~%" (third (first list)))
-	(push (list name (third (first list)))
-	      inits)))))
+      (cond ((not setq-p))
+	    ((and name
+		  (not (assoc name inits))
+		  (not (contains-p name used))
+		  (not (contains-any unlifted (list name init)))
+		  (not (contains-any (member name names) init)))
+	     ;;(format t "init = ~%" (third (first list)))
+	     (push (list name init) inits))
+	    (t (push var unlifted)))
+      (when setq-p (push init used)))))
 
 (cl:defun remove-initializers (inits code)
   (do ((new-code '())
@@ -237,9 +272,11 @@
        (append new-code list))
     ;;(format t "looking at ~A~%" (first list))
     ;;(format t "new-code = ~A~%" new-code)
-    (unless (member (second (first list)) inits :key #'first)
-      ;;(format t "saving ~A~%" (first list))
-      (setf new-code (append new-code (list (first list)))))))
+    (cl:let ((init (find (second (first list)) inits :key #'first)))
+      (if (and init (member (first (first list)) '(setq cl:setq)))
+	  (setq inits (remove init inits))
+	;;(format t "saving ~A~%" (first list))
+	(setf new-code (append new-code (list (first list))))))))
 
 ;; Try to lift the initialization of out vars to the let.  This is a
 ;; heuristic that I (toy@rtp.ericsson.se) hope works.
