@@ -313,7 +313,8 @@
    ("range-of-a-narrow-type" 16 :value :loop)
    ("range-of-a-narrow-type" 17 :value :loop)
    ("range-of-a-narrow-type" 18 :value :loop)
-   ("range-of-a-narrow-type" 19 :value :loop)))
+   ("range-of-a-narrow-type" 19 :value :loop)
+   ("range-of-a-narrow-type" 20 :value :loop)))
 
  ("a SCAN-RANGE of floats from an integer"
   :added

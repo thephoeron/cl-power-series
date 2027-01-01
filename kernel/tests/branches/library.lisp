@@ -105,6 +105,10 @@
                "a SCAN-RANGE whose type leaves out a number beside the range" :lisps '(:sbcl))
   (fixed-fault nil '(0 1)
                '(collect (subseries (scan-range :type '(unsigned-byte 8)) 0 2))
+               "a SCAN-RANGE whose type leaves out a number beside the range" :lisps '(:sbcl))
+  (fixed-fault nil (list most-positive-fixnum)
+               `(collect (scan-range :from most-positive-fixnum :length 1
+                                     :type '(integer 0 ,most-positive-fixnum)))
                "a SCAN-RANGE whose type leaves out a number beside the range" :lisps '(:sbcl)))
 
 (deftest range-of-floats-from-an-integer
