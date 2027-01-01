@@ -85,6 +85,17 @@ elements optimized and three unoptimized. With `(scan 'vector v)` it's two both 
 
 *Fixed*: it's two both ways, as Common Lisp's sequence functions have it.
 
+### a gatherer of a collector that goes on after its input
+
+A gatherer of `(lambda (x) (collect (catenate x #Z(5))))` that gets 1 and 2 gives `(1 2)`,
+optimized or not. It should be `(1 2 5)`. When `result-of` ends the input, only the code for
+after the loop ran, and not what the loop still had to do. In the same way, a gatherer of
+`(lambda (x) (collect (catenate #Z(4) x)))` that gets nothing gave `()` and not `(4)`.
+
+*Fixed*: `gathererify` (`library/gatherers`) makes other code for a collector that does something
+before its first element or after its last one. That code also runs for the result, with the
+input at its end. The gatherers of other collectors keep their code.
+
 ## A loop that never ends
 
 ### a choice from two series that others read too
@@ -255,7 +266,7 @@ other form or several, it works. Nothing in the kernel uses it with one.
 
 ## Still in the kernel
 
-The work on 0.0.4 found these three. Their tests call `known-fault`, and each fails once its
+The work on 0.0.4 found these two. Their tests call `known-fault`, and each fails once its
 fault is gone.
 
 ### a SCAN-RANGE whose type leaves out the number before the first
@@ -265,14 +276,6 @@ starts from one step before the first number, here -1, and that isn't of the typ
 
 *A fix* starts from the first number and steps after each one, or gives that variable a wider
 type. Either changes the loops of all `scan-range`s.
-
-### a gatherer of a collector that goes on after its input
-
-A gatherer of `(lambda (x) (collect (catenate x #Z(5))))` that gets 1 and 2 gives `(1 2)`,
-optimized or not. It should be `(1 2 5)`. When `result-of` ends the input, only the code for
-after the loop runs, and not what the loop still has to do.
-
-*A fix* lets the gatherer run its loop once more at the end, with the input ended.
 
 ### a warning for each unoptimized COLLECT
 

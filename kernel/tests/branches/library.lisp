@@ -304,12 +304,35 @@
 
 (deftest gatherer-that-goes-on-after-its-input
     (:suite library-branches
-     :claim "a gatherer leaves out what its collector does after the last element"
-     :tags (gatherer gathererify))
-  (known-fault nil '(1 2 5)
-               '(let ((g (gatherer (lambda (x) (collect (catenate x #Z(5)))))))
+     :claim "a gatherer also does what its collector does before the first element and after the last"
+     :tags (gatherer gathererify gatherer-with-ends goes-beyond-input-p))
+  (dolist (example '(((1 2 5) (1 2) (catenate x #Z(5)))
+                     ((5) () (catenate x #Z(5)))
+                     ((4 1 2 5 6) (1 2) (catenate #Z(4) x #Z(5 6)))
+                     ((4 5 6) () (catenate #Z(4) x #Z(5 6)))
+                     ((4) () (catenate #Z(4) x))
+                     ((1 2 5 6 9) (2 6) (mingle x #Z(1 5 9) #'<))))
+    (destructuring-bind (value elements series) example
+      (fixed-fault nil value
+                   `(let ((g (gatherer (lambda (x) (collect ,series)))))
+                      ,@(mapcar #'(lambda (element) `(next-out g ,element)) elements)
+                      (result-of g))
+                   "a gatherer of a collector that goes on after its input")))
+  (expect-equal '(4 1 2)
+                (both-ways '(let ((g (gatherer (lambda (x) (collect (catenate #Z(4) x))))))
+                             (next-out g 1) (next-out g 2)
+                             (result-of g))))
+  (fixed-fault nil 1
+               '(let ((g (gatherer (lambda (x) (collect-nth 1 (catenate #Z(4) x #Z(5)))))))
                  (next-out g 1) (next-out g 2)
                  (result-of g))
+               "gatherers of collectors that end early")
+  (fixed-fault nil '((4 1 2 5) 3 (4 5))
+               '(multiple-value-list
+                 (fgathering ((a (lambda (x) (collect (catenate #Z(4) x #Z(5)))))
+                              (b collect-sum)
+                              (c (lambda (x) (collect (catenate #Z(4) x #Z(5))))))
+                   (dolist (i '(1 2)) (fgather-next a i) (fgather-next b i))))
                "a gatherer of a collector that goes on after its input"))
 
 (deftest gatherers-that-end-early

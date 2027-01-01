@@ -264,4 +264,18 @@
    ("readers-with-elements-before-a-series" 5 :value :loop)
    ("readers-with-elements-before-a-series" 6 :loop)
    ("readers-with-elements-before-a-series" 7 :loop)
-   ("readers-with-elements-before-a-series" 8 :loop))))
+   ("readers-with-elements-before-a-series" 8 :loop)))
+
+ ("a gatherer of a collector that goes on after its input"
+  :added
+  (("library/gatherers" "goes-beyond-input-p")
+   ("library/gatherers" "gatherer-with-ends"))
+  :results
+  (("gatherer-that-goes-on-after-its-input" 1 :value)
+   ("gatherer-that-goes-on-after-its-input" 2 :value)
+   ("gatherer-that-goes-on-after-its-input" 3 :value)
+   ("gatherer-that-goes-on-after-its-input" 4 :value)
+   ("gatherer-that-goes-on-after-its-input" 5 :value)
+   ("gatherer-that-goes-on-after-its-input" 6 :value)
+   ("gatherer-that-goes-on-after-its-input" 8 :value)
+   ("gatherer-that-goes-on-after-its-input" 9 :value))))
