@@ -1,10 +1,10 @@
 # Faults of the original
 
-The tests of 0.0.3 found 20 of these, and the work on those found the other eight. SERIES 2.2.11
-has all 28: the same tests run on it in CI. Since 0.0.4 the kernel is mended, and each entry
-says how. A test calls `fixed-fault` with
-the name below. It expects the fault in SERIES, and the right result in the kernel.
-[changes.sexp](changes.sexp) lists the definitions and the results that each fix changes.
+The tests of 0.0.3 found 20 of these. The work on those found eight more, and random
+expressions, compared with the same on plain lists, found the last three. SERIES 2.2.11 has all
+31: the same tests run on it in CI. Since 0.0.4 the kernel is mended, and each entry says how.
+A test calls `fixed-fault` with the name below. It expects the fault in SERIES, and the right
+result in the kernel. [changes.sexp](changes.sexp) lists the definitions and the results that each fix changes.
 
 *Optimized* is the loop that SERIES makes of an expression. *Unoptimized* is what the
 expression does when it can't be made into a loop, or when

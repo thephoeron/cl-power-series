@@ -702,12 +702,14 @@ lie in how loops are merged. A fix there changes loops, and may touch some that 
 
 - Fix the 20 faults of 0.0.3, one cause in each commit, and turn its tests from expected
   faults into ordinary ones.
-- Fix the eight faults that came to light on the way in the same release. Colin had the four
-  that were left put here on 2027-01-01, and the work on those showed four more.
+- Fix the eleven faults that came to light on the way in the same release. Colin had the four
+  that were left put here on 2027-01-01. The work on those showed four more, and the review of
+  it the last three.
 - Follow SERIES's documentation where it settles what is right. Where it doesn't, the choice
   goes to Colin.
 - Run each fix on all of the tests, and on random expressions made up for it: series of any
-  length with several readers, gatherers, and series functions.
+  length with several readers, gatherers, and series functions. Compare the values with a
+  separate model on plain lists too, and count how many of the expressions become loops.
 - Pass the speed gate.
 
 ### F4.3 What stays

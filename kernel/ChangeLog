@@ -2,7 +2,7 @@ _____________________________________________________________________________
 
 The kernel of cl-power-series 0.0.4, 2027:
 
-   - The 28 faults of SERIES 2.2.11 that FAULTS.md describes are fixed. It
+   - The 31 faults of SERIES 2.2.11 that FAULTS.md describes are fixed. It
      says how, and changes.sexp lists the definitions and the results that
      each fix changes. All other loops are the same as before.
    - COLLECT and COLLECT-APPEND with the type SEQUENCE are error 80, and
@@ -16,6 +16,9 @@ The kernel of cl-power-series 0.0.4, 2027:
      isn't optimized, or when its type isn't quoted.
    - A gatherer also does what its collector does before the first element and
      after the last one.
+   - A loop that declares a type for the elements of a series has room for the
+     default of PREVIOUS, EXPAND, SPREAD, COLLECT-FIRST, COLLECT-LAST,
+     COLLECT-NTH, COLLECT-MAX and COLLECT-MIN when that is of another type.
    - An optimizable series function whose last form is VALUES returns them in
      their order. Code that relies on the old order has to change.
 _____________________________________________________________________________

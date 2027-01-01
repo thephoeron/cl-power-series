@@ -65,13 +65,16 @@
     (expect-equal '(((type integer b) (type integer c) nil)) declarations))
   ;; The type of B, with room for a default, which SERIES doesn't have.
   (unless (classic-p)
-    (expect-equal '(((type integer a) (type integer b) (type (null-or integer) c) nil nil))
+    (expect-equal '(((type integer a) (type integer b) (type (null-or integer) c) nil nil nil
+                      (type integer g)))
                   (nth-value 1 (compute-binds-and-decls
                                 (list (list (list 'a '(series-element-type b 7) 1)
                                             (list 'b ''integer 1)
                                             (list 'c '(series-element-type b nil) 1)
                                             (list 'd '(series-element-type b 'x) 1)
-                                            (list 'e '(series-element-type b f) 1))))))))
+                                            (list 'e '(series-element-type b f) 1)
+                                            (list 'f '(series-element-type g 'x) 1)
+                                            (list 'g '(series-element-type b) 1))))))))
 
 (deftest output-variables-lifted
     (:suite code-generation-branches
@@ -93,6 +96,8 @@
                             (list (list 'setq 'x a) (list 'setq a 1) 5)
                             (list (list 'setq a (list 'print b)) (list 'setq a 1) 5)))
           (expect-equal (list (list a b) body) (apply #'bindings-and-body (list a b) body)))
+        (expect-equal (list (list (list a '(print 1)) b) (list (list 'setq a 2) 5))
+                      (bindings-and-body (list a b) (list 'setq a '(print 1)) (list 'setq a 2) 5))
         (expect-equal (list (list (list a 1) b) (list (list 'setq a (list '1+ a)) 5))
                       (bindings-and-body (list a b) (list 'setq a 1) (list 'setq a (list '1+ a)) 5))))))
 
@@ -171,7 +176,9 @@
                        (a (collect-max (scan '()) x 'a))
                        (2 (collect-min #Z(1 2) x))
                        (a (collect-min (scan '()) x 'a))))
-      (check example nil)))
+      (check example nil))
+    (mapc #'check '((a (collect-max (choose-if #'evenp #Z(1 3)) x 'a))
+                    (a (collect-min (choose-if #'evenp #Z(1 3)) x 'a)))))
   (fixed-fault nil '((a 1) (nil b 1) (c nil 2))
                '(progn
                  (defun shifted (x d)

@@ -398,4 +398,6 @@
    ("defaults-of-another-type" 12 :value :loop)
    ("defaults-of-another-type" 13 :value :loop)
    ("defaults-of-another-type" 16 :loop)
-   ("defaults-of-another-type" 20 :value :loop))))
+   ("defaults-of-another-type" 20 :value :loop)
+   ("defaults-of-another-type" 21 :value :loop)
+   ("defaults-of-another-type" 22 :value :loop))))
