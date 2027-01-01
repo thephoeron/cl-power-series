@@ -73,3 +73,27 @@
   (let ((*optimize-series-expressions* nil))
     (expect-equal t (consp (*fragl-1 (copy-tree '(((a)) ((b)) ((b (series-element-type a)))
                                                   () () () () nil)))))))
+
+(deftest order-of-values
+    (:suite definers-branches
+     :claim "an optimizable series function returns its values in their order"
+     :tags (defun preprocess-body))
+  (dolist (example '((((6) 5) (collect (choose-if #'evenp x)) (collect-first x))
+                     (((6) (5)) (collect (choose-if #'evenp x)) (collect (choose-if #'oddp x)))
+                     (((6) 5 7) (collect (choose-if #'evenp x)) (collect-first x) 7)
+                     (((6) 11 (5)) (collect (choose-if #'evenp x)) (collect-sum x)
+                      (collect (choose-if #'oddp x)))))
+    (destructuring-bind (values . forms) example
+      (fixed-fault nil values
+                   `(progn
+                      (defun values-in-order (x)
+                        (declare (optimizable-series-function ,(length values)))
+                        (values ,@forms))
+                      (multiple-value-list (values-in-order (scan '(5 6)))))
+                   "the order of the values of a series function")))
+  (expect-equal '(11 2 5)
+                (both-ways '(progn
+                             (defun values-in-order (x)
+                               (declare (optimizable-series-function 3))
+                               (values (collect-sum x) (collect-length x) (collect-first x)))
+                             (multiple-value-list (values-in-order (scan '(5 6))))))))

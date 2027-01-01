@@ -68,6 +68,20 @@ either way.
 
 *Fixed*: it is `(0.0 1.0 2.0)` in each case.
 
+### the order of the values of a series function
+
+```lisp
+(defun evens-and-odds (x)
+  (declare (optimizable-series-function 2))
+  (values (collect (choose-if #'evenp x)) (collect (choose-if #'oddp x))))
+```
+
+For the series of 5 and 6, this gives `(5)` and `(6)`, and it should give `(6)` and `(5)`. The
+values come in the order in which the parts of the loop were merged. With a LET around the
+VALUES, the order is right.
+
+*Fixed*: the function returns them as written. Only the order changes, and not the loop.
+
 ### SCAN of what COLLECT gives
 
 `(collect (scan (collect 'vector #Z(1 2))))` is `#(1 2)` optimized. It should be `(1 2)`.

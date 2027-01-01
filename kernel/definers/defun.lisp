@@ -41,6 +41,7 @@
                         arglist))
               (*graph* nil)
               (last-form (car (last forms)))
+              (outputs nil)
               (frag (progn (mapc #'(lambda (f) (fragify f '(values)))
                                  (butlast forms))
                            (if (not (eq-car last-form 'values))
@@ -49,10 +50,13 @@
                                             (cons 'values
                                                   (make-list outs
                                                              :initial-element t))))
-			     (mapc #'(lambda (f) (fragify f '(values t)))
-				   (cdr last-form)))
+			     (dolist (f (cdr last-form))
+			       (setq outputs (append outputs (copy-list (rets (fragify f '(values t))))))))
                            (mergify *graph*)))
               (input-info nil))
+    (when (subsetp (rets frag) outputs) ;merging can change the order of the values
+      (setf (rets frag)
+            (remove-if-not #'(lambda (ret) (member ret (rets frag))) outputs)))
     (setf (args frag)  ;get into the right order.  Discard unused args.
           (mapcan #'(lambda (ret a)
                       (cl:let ((arg (car (nxts ret))))
