@@ -255,6 +255,15 @@ input is ignored optimized, and an error unoptimized.
 
 *Fixed*: it's error 81 of SERIES's own both ways, also for an input that isn't a series.
 
+### a warning for each unoptimized COLLECT
+
+SBCL gives a full warning when it compiles an unoptimized `collect` without a type, or with a
+symbol as its type, so `compile-file` reports a failure, though the code works. It contains
+`(cadr 'list)`, and `aref` of what `make-sequence` makes for the type `list`, in places that
+never run.
+
+*Fixed*: the first place checks for a list, and the unoptimized code has `elt` and not `aref`.
+
 ## Inside the kernel
 
 ### BIND-IF* with one other form
@@ -266,8 +275,8 @@ other form or several, it works. Nothing in the kernel uses it with one.
 
 ## Still in the kernel
 
-The work on 0.0.4 found these two. Their tests call `known-fault`, and each fails once its
-fault is gone.
+The work on 0.0.4 found this one. Its test calls `known-fault`, and fails once the fault is
+gone.
 
 ### a SCAN-RANGE whose type leaves out the number before the first
 
@@ -276,13 +285,6 @@ starts from one step before the first number, here -1, and that isn't of the typ
 
 *A fix* starts from the first number and steps after each one, or gives that variable a wider
 type. Either changes the loops of all `scan-range`s.
-
-### a warning for each unoptimized COLLECT
-
-SBCL gives a full warning when it compiles an unoptimized `collect` without a type, so
-`compile-file` reports a failure. The code takes `(cadr 'list)` in a place that never runs.
-
-*A fix* leaves that place out of the unoptimized code.
 
 ## Without a test
 

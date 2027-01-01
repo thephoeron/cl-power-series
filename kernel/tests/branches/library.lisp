@@ -83,15 +83,17 @@
 
 (deftest compiling-an-unoptimized-collect
     (:suite library-branches
-     :claim "SBCL warns when it compiles an unoptimized COLLECT"
+     :claim "an unoptimized COLLECT compiles without a full warning"
      :tags (collect))
-  (known-fault nil '(nil (1 2))
-               '(let ((*error-output* (make-broadcast-stream)))
-                 (multiple-value-bind (function warnings failure)
-                     (compile nil '(lambda () (collect #Z(1 2))))
-                   (declare (ignore warnings))
-                   (list failure (funcall function))))
-               "a warning for each unoptimized COLLECT" :lisps '(:sbcl)))
+  (dolist (example '(((1 2)) ((1 2) 'list) ((2 1) 'bag) ((1 2) 'ordered-set) ((1 2) 'vector)))
+    (destructuring-bind (value . type) example
+      (fixed-fault nil (list nil value)
+                   `(let ((*error-output* (make-broadcast-stream)))
+                      (multiple-value-bind (function warnings failure)
+                          (compile nil '(lambda () (collect ,@type #Z(1 2))))
+                        (declare (ignore warnings))
+                        (list failure (coerce (funcall function) 'list))))
+                   "a warning for each unoptimized COLLECT" :lisps '(:sbcl)))))
 
 ;;; library/special-forms
 

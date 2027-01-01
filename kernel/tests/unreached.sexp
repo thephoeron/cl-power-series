@@ -15,7 +15,9 @@
   "The clause before this one has taken every symbol.")
  ("definers/defs" "defs-1" :else "(not (symbolp body-code))"
   "The clause before this one has taken every symbol.")
- ("library/collectors" "collect" :else "(consp (cadr seq-type))"
+ ("library/collectors" "collect" :else "(and (consp seq-type) (consp (cadr seq-type)))"
+  "The optimizer gets a quoted type here, or else it wouldn't know the length. Unoptimized calls take it, but their function is a copy that SB-COVER doesn't count.")
+ ("library/collectors" "collect" :else "(consp seq-type)"
   "The optimizer gets a quoted type here, or else it wouldn't know the length. Unoptimized calls take it, but their function is a copy that SB-COVER doesn't count.")
  ("library/gatherers" "gatherlet-1" :else "(listp f)"
   "GATHERERIFY always ends in a list, a FUNCTION or a LOCALLY form.")

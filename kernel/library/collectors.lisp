@@ -107,7 +107,8 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
           (limit
            ;; It's good to have the type exactly right so CMUCL can
            ;; optimize better.
-	   (setq *type* (if (consp (cadr seq-type))
+	   ;; Unoptimized, SEQ-TYPE isn't quoted, and can be a symbol.
+	   (setq *type* (if (and (consp seq-type) (consp (cadr seq-type)))
 			    (cadr seq-type)
 			  seq-type))
 	   (efragl
@@ -127,7 +128,9 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
 				seq
 			      (make-sequence seq-type limit)))
 		  )
-		 ((setf (aref seq (the vector-index index)) items) (incf index))
+		 ;; Unoptimized, this is also in code for a list, where it never runs, and
+		 ;; AREF gives a warning there.
+		 ((setf (,(optif 'aref 'elt) seq (the vector-index index)) items) (incf index))
 		 ()
 		 ()
 		 nil
@@ -170,7 +173,7 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
 				(declare (type nonnegative-integer num))
 				(setq seq (make-sequence seq-type num))
 				(do ((i (1- num) (1- i))) ((minusp i))
-				  (setf (aref seq i) (pop lst)))))
+				  (setf (,(optif 'aref 'elt) seq i) (pop lst)))))
 		       ()
 		       nil
 		       ))))
