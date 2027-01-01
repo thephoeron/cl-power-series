@@ -196,4 +196,11 @@
   (("split-parts-with-whole" 1 :loop)
    ("endless-choice-between-readers" 1 :value :loop)
    ("endless-choice-between-readers" 2 :value :loop)
-   ("endless-choice-between-readers" 3 :value :loop))))
+   ("endless-choice-between-readers" 3 :value :loop)))
+
+ ("several readers that end together"
+  :changed
+  (("merging/on-line" "make-test"))
+  :results
+  (("readers-that-end-together" 1 :value :loop)
+   ("readers-that-end-together" 2 :value :loop))))

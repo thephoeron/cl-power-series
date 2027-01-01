@@ -104,6 +104,27 @@
                  `(let ((x (map-fn t #'identity #Z(1 2 3 4 5)))) (list ,@(rest example)))
                  "a series whose readers end at different times")))
 
+(deftest readers-that-end-together
+    (:suite merging-branches
+     :claim "a loop goes on while several readers that end together still need it"
+     :tags (check-termination make-test))
+  (fixed-fault nil '((1 2 3) 6 1)
+               '(let* ((x (map-fn t #'identity #Z(1 2 3 -1 5))) (y (until-if #'minusp x)))
+                 (list (collect y) (collect-sum y) (collect-first x)))
+               "several readers that end together")
+  (fixed-fault nil '((1 2 3) 6 (1) 1 1)
+               '(let* ((x (map-fn t #'identity #Z(1 2 3 -1 5)))
+                       (y (until-if #'minusp x))
+                       (z (until-if #'evenp x)))
+                 (list (collect y) (collect-sum y) (collect z) (collect-sum z) (collect-first x)))
+               "several readers that end together")
+  ;; With a reader of all elements nothing was wrong.
+  (expect-equal '((1 2 3) 6 1 5)
+                (both-ways '(let* ((x (map-fn t #'identity #Z(1 2 3 -1 5)))
+                                   (y (until-if #'minusp x)))
+                             (list (collect y) (collect-sum y) (collect-first x)
+                                   (collect-last x))))))
+
 (deftest endless-choice-between-readers
     (:suite merging-branches
      :claim "a loop ends when a choice from two series is joined to another, and both are read as well"

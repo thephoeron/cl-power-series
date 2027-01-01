@@ -30,6 +30,21 @@ The mark of `x`, which the other reader needs, went on to the first reader as we
 needed that. So nothing stopped the first reader. The loops of such expressions change, and no
 others.
 
+### several readers that end together
+
+```lisp
+(let* ((x (map-fn t #'identity #Z(1 2 3 -1 5)))
+       (y (until-if #'minusp x)))
+  (list (collect y) (collect-sum y) (collect-first x)))
+```
+
+Optimized, this is `((1) 1 1)`. It should be `((1 2 3) 6 1)`. Two readers end together here,
+where `y` ends, and another has ended earlier. The loop stops with the earlier one.
+
+*Fixed*: `make-test` (`merging/on-line`) makes the test for the end of such a loop from the
+conditions of its outputs, and leaves out a condition that another one covers. Of two equal
+conditions it left out both. Now it keeps one of them.
+
 ### SCAN of what COLLECT gives
 
 `(collect (scan (collect 'vector #Z(1 2))))` is `#(1 2)` optimized. It should be `(1 2)`.

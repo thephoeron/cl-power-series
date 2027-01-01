@@ -327,6 +327,11 @@
   (if (null and-of-ors)
       t
     (cl:let ((top-level-or nil) (residual-and-of-ors nil))
+      ;; Each of two equal ors would drop the other below.
+      (setq and-of-ors
+            (remove-duplicates and-of-ors
+                               :test #'(lambda (x y) (and (subsetp x y) (subsetp y x)))
+                               :from-end t))
       (dolist (f (car and-of-ors))
         (when (every #'(lambda (or) (member f or)) (cdr and-of-ors))
           (push f top-level-or)
