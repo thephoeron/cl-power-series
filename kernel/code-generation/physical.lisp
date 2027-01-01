@@ -31,13 +31,13 @@
   (cl:defun do-alter-prop (value gen)
     (if (alter-fn (gen-base gen))
         (cons value (current-alter-info gen))
-       value))
+        value))
 
   ;; alter-info has priority
   (cl:defun out-value (ret alter-prop flag-off-line?)
     (cl:let* ((var (var ret))
               (alter-info (cdr (assoc var (alterable (fr ret))))))
-      (values (cond (alter-info `(list ,var ,@ (cdr alter-info)))
+      (values (cond (alter-info `(list ,var ,@(cdr alter-info)))
                     (alter-prop `(do-alter-prop ,var ,(cdr alter-prop)))
                     ((and flag-off-line? (off-line-spot ret)) `(list ,var))
                     (t var))
@@ -64,11 +64,11 @@
       (add-nonliteral-aux frag generator 'generator `(generator ,series))
       (if (not off-line-spot)
           (push `(setq ,var (next-in ,generator (go ,end))) (body frag))
-        (setf (body frag)
-              (nsubst-inline
-               `((setq ,var (next-in ,generator
-                                     (go ,(cond (off-line-exit) (t end))))))
-               off-line-spot (body frag))))
+          (setf (body frag)
+                (nsubst-inline
+                 `((setq ,var (next-in ,generator
+                                (go ,(cond (off-line-exit) (t end))))))
+                 off-line-spot (body frag))))
       generator))
 
   ;; This turns a series output into a non-series output returning a
@@ -90,12 +90,12 @@
           (setf (var ret) new-out)
           (setf (series-var-p ret) nil)
           (setf (off-line-spot ret) nil)
-	  (add-literal-aux frag new-list 'list '())
- 	  (add-aux frag new-out 'series)
+          (add-literal-aux frag new-list 'list '())
+          (add-aux frag new-out 'series)
           (if (not off-line-spot)
               (setf (body frag) (nconc (body frag) new-body-code))
-            (setf (body frag)
-                  (nsubst-inline new-body-code off-line-spot (body frag))))
+              (setf (body frag)
+                    (nsubst-inline new-body-code off-line-spot (body frag))))
           (push new-epilog-code (epilog frag))
           frag))))
 
@@ -107,7 +107,7 @@
   ;; out.)
   ;;
   ;; It assumes that actual-args must be a list of variables.
-  
+
   ;; This is only called from frag->physical
   (cl:defun precompute-frag->physical (frag alter-prop-alist)
     (dolist (r (rets frag))
@@ -123,10 +123,10 @@
               (off-line-spot (off-line-spot ret))
               (restart (new-var 'restart))
               (out-value (if (null (cdr out-values))
-			     (car out-values)
-                           `(list ,@(mapcar #'(lambda (r o)
-                                                (when (eq r ret) o))
-                                            (rets frag) out-values))))
+                             (car out-values)
+                             `(list ,@(mapcar #'(lambda (r o)
+                                                  (when (eq r ret) o))
+                                              (rets frag) out-values))))
               (new-body-code `((setq ,new-out (cons ,out-value t))
                                (setq ,flag ,i)
                                (go ,done)
@@ -137,27 +137,27 @@
   ;; This is only called from series-frag->physical
   (cl:defun f->p-on-line (frag new-out out-values done flag)
     (cl:let* ((out-value (if (null (cdr out-values))
-			     (car out-values)
-                           `(list ,@(mapcar #'(lambda (r o)
-                                                (when (not (off-line-spot r)) o))
-                                            (rets frag) out-values))))
+                             (car out-values)
+                             `(list ,@(mapcar #'(lambda (r o)
+                                                  (when (not (off-line-spot r)) o))
+                                              (rets frag) out-values))))
               (new-body-code `((setq ,new-out (cons ,out-value t))
                                ,@(when flag
-				   `((setq ,flag -1)))
+                                   `((setq ,flag -1)))
                                (go ,done))))
       (setf (body frag) (nconc (body frag) new-body-code))))
 
   (cl:defun image-of-non-null-datum-th (g datum)
     (cl:let (item)
       (loop (setq item (nth datum (basic-do-next-in g)))
-        (when (or (null (gen-state g)) (not (null item)))
-	  (return item)))))
+            (when (or (null (gen-state g)) (not (null item)))
+              (return item)))))
 
   (cl:defun car-image-of-non-null-datum-th (g datum)
     (car (image-of-non-null-datum-th g datum)))
 
-;; This is only called from frag->physical
-(cl:defun series-frag->physical (frag alter-prop-alist)
+  ;; This is only called from frag->physical
+  (cl:defun series-frag->physical (frag alter-prop-alist)
     (cl:let* ((out-values nil)
               (alterers nil)
               (done-on-line nil)
@@ -166,16 +166,16 @@
               (done (new-var 'done))
               (rts (rets frag))
               (flag (when (some #'off-line-spot rts)
-		      (new-var 'flag)))
+                      (new-var 'flag)))
               (label (when flag
-		       (new-var 'l))))
+                       (new-var 'l))))
       (dolist (r (reverse rts))
         (cl:multiple-value-bind (out-value alterer)
-          (out-value r (cdr (assoc (var r) alter-prop-alist)) (not (= n 1)))
+            (out-value r (cdr (assoc (var r) alter-prop-alist)) (not (= n 1)))
           (push out-value out-values)
           (push alterer alterers)))
       (when flag
-	(add-literal-aux frag flag 'fixnum -1)
+        (add-literal-aux frag flag 'fixnum -1)
         (push label (body frag)))
       (dotimes (i n)
         (cond ((off-line-spot (nth i (rets frag)))
@@ -190,12 +190,12 @@
                                     (cl:let (,new-out)
                                       (tagbody ,@(body frag)
                                                ,@(when (and flag (not done-on-line))
-						   `((go ,label)))
+                                                   `((go ,label)))
                                                ,@(when (branches-to end (body frag)) `(,end))
-					       ,@(epilog frag)
+                                               ,@(epilog frag)
                                                (setq ,new-out nil)
-                                               ,done)
-                                            ,new-out)))))
+                                       ,done)
+                                      ,new-out)))))
         (when (not (= n 1))
           (setq code
                 `(cl:let ((,basic-out ,code))
@@ -226,6 +226,4 @@
       (if (or force-precompute? (wrappers frag)
               (some #'(lambda (r) (not (series-var-p r))) (rets frag)))
           (precompute-frag->physical frag alter-prop-alist)
-        (series-frag->physical frag alter-prop-alist))))
-
-) ; end of eval-when
+          (series-frag->physical frag alter-prop-alist)))))

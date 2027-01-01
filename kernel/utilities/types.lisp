@@ -37,13 +37,13 @@
   (deftype positive-integer ()
     `(integer 1))
 
-  (deftype -integer  (m &optional (n nil) (under 1))
+  (deftype -integer (m &optional (n nil) (under 1))
     `(integer ,(- m under) ,@(when n `(,n))))
 
-  (deftype integer+  (m &optional (n nil) (over 1))
+  (deftype integer+ (m &optional (n nil) (over 1))
     `(integer ,m ,@(when n `(,(+ n over)))))
 
-  (deftype integer-  (m &optional (n nil) (over 1))
+  (deftype integer- (m &optional (n nil) (over 1))
     `(integer ,m ,@(when n `(,(- n over)))))
 
   (deftype -integer- (m &optional (n nil) (over 1) (under 1))
@@ -61,16 +61,14 @@
   (deftype defaulted (typ)
     `(null-or ,typ))
 
-  (deftype -vector-index  ()
+  (deftype -vector-index ()
     `(-integer- 0 ,array-total-size-limit))
 
-  (deftype vector-index   ()
-    `(integer-  0 ,array-total-size-limit))
+  (deftype vector-index ()
+    `(integer- 0 ,array-total-size-limit))
 
-  (deftype vector-index+  ()
-    `(integer   0 ,array-total-size-limit))
+  (deftype vector-index+ ()
+    `(integer 0 ,array-total-size-limit))
 
   (deftype -vector-index+ ()
-    `(-integer  0 ,array-total-size-limit))
-
-) ; end of eval-when
+    `(-integer 0 ,array-total-size-limit)))

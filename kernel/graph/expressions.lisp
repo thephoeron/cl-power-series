@@ -36,18 +36,18 @@
 
 (defmacro starting-series-expr (call body)
   `(cl:let ((*renames* nil)
-	    (*user-names* nil)
-	    (*not-straight-line-code* nil)
-	    (*in-series-expr* ,call))
+            (*user-names* nil)
+            (*not-straight-line-code* nil)
+            (*in-series-expr* ,call))
      ,body))
 
 ;; assumes opt result cannot be NIL
 (defmacro top-starting-series-expr (call opt non-opt)
   (cl:let ((res (gensym)))
-  `(cl:let ((,res (catch :series-restriction-violation (starting-series-expr ,call ,opt))))
-     (if ,res
-	 (values ,res t)
-       (values ,non-opt nil)))))
+    `(cl:let ((,res (catch :series-restriction-violation (starting-series-expr ,call ,opt))))
+       (if ,res
+           (values ,res t)
+           (values ,non-opt nil)))))
 
 ;; FRAGMENTATION
 ;; Main fragmentation function
@@ -65,16 +65,16 @@
     (if (off-line-spot (car args))
         (when (not (member (car vars) off-line-ports))
           (wrs 40 t "~%The input " (car vars) " unexpectedly off-line."))
-      (when (member (car vars) off-line-ports)
-	(wrs 41 t "~%The input " (car vars) " unexpectedly on-line."))))
+        (when (member (car vars) off-line-ports)
+          (wrs 41 t "~%The input " (car vars) " unexpectedly on-line."))))
   (do ((i 0 (1+ i))
        (rets (rets frag) (cdr rets)))
       ((null rets))
     (if (off-line-spot (car rets))
         (when (not (member i off-line-ports))
           (wrs 42 t "~%The " i "th output unexpectedly off-line."))
-      (when (member i off-line-ports)
-	(wrs 43 t "~%The " i "th output unexpectedly on-line.")))))
+        (when (member i off-line-ports)
+          (wrs 43 t "~%The " i "th output unexpectedly on-line.")))))
 
 ;; Important that this allows extra args and doesn't check.
 (cl:defun apply-frag (frag values)
@@ -85,7 +85,7 @@
   (apply-frag frag values))
 
 ;; Macroexpansion may result in unexpected arcana we should let through.
-(defconst-once /allowed-generic-opts/ 
-  '(optimize 
+(defconst-once /allowed-generic-opts/
+  '(optimize
     #+:lispworks (CLOS::VARIABLE-REBINDING)
     #+:clisp system::read-only))

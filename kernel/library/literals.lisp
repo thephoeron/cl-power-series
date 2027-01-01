@@ -35,18 +35,17 @@ the order given."
   (cond ((null expr-list)
          (fragl ((expr)) ((expr t)) () () () () () () :args))
         (t (cl:let ((full-expr-list
-                        (optif `(,expr ,@ expr-list)
-				(cons expr (copy-list expr-list)))))
+                     (optif `(,expr ,@expr-list)
+                            (cons expr (copy-list expr-list)))))
              (fragl ((full-expr-list)) ((items t))
-		    ((items t)
-		     (lst list (copy-list full-expr-list)))
-		    ()
+                    ((items t)
+                     (lst list (copy-list full-expr-list)))
+                    ()
                     ((setq lst (nconc lst lst)))
                     ((setq items (car lst)) (setq lst (cdr lst)))
-		    ()
-		    ()
-		    :args
-		    ))))
+                    ()
+                    ()
+                    :args))))
   :optimizer
   ;; This is essentially identical to the above code except that
   ;; FULL-EXPR-LIST is (LIST <items>).  Not 100% sure about this, but
@@ -64,18 +63,17 @@ the order given."
   (cond ((null expr-list)
          (fragl ((expr)) ((expr t)) () () () () () () :args))
         (t (cl:let ((full-expr-list
-                        (optif `(list ,expr ,@ expr-list)
-				(cons expr (copy-list expr-list)))))
+                     (optif `(list ,expr ,@expr-list)
+                            (cons expr (copy-list expr-list)))))
              (fragl ((full-expr-list)) ((items t))
-		    ((items t)
-		     (lst list (copy-list full-expr-list)))
-		    ()
+                    ((items t)
+                     (lst list (copy-list full-expr-list)))
+                    ()
                     ((setq lst (nconc lst lst)))
                     ((setq items (car lst)) (setq lst (cdr lst)))
-		    ()
-		    ()
-		    :args
-		    )))))
+                    ()
+                    ()
+                    :args)))))
 
 ;; API
 (defS literal-series (seq) ""
@@ -83,13 +81,13 @@ the order given."
   :optimizer
   (+frag
    (cl:let ((frag (literal-frag
-                      '(() ((elements t)) ((listptr list) (elements t)) ()
-                        () ((if (endp listptr) (go end))
-                            (setq elements (car listptr))
-                            (setq listptr (cdr listptr)))
-			()
-			()
-			nil)))) ; pure because seq is literal
+                   '(() ((elements t)) ((listptr list) (elements t)) ()
+                     () ((if (endp listptr) (go end))
+                         (setq elements (car listptr))
+                         (setq listptr (cdr listptr)))
+                     ()
+                     ()
+                     nil)))) ; pure because seq is literal
      (add-prolog frag `(setq ,(car (first-aux (aux frag))) ,seq))
      frag)))
 
@@ -105,7 +103,7 @@ the order given."
 
 ;; API
 (defS make-series (item &rest item-list)
-    "Creates a series of the items."
+  "Creates a series of the items."
   (make-phys :data-list (cons item (copy-list item-list)))
   :optimizer
-    (macroexpand `(scan (list ,item ,@ (copy-list item-list)))))
+  (macroexpand `(scan (list ,item ,@(copy-list item-list)))))

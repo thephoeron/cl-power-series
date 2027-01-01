@@ -38,25 +38,23 @@ discarding AMOUNT elements from the end of ITEMS."
          (fragl ((items t) (default)) ((shifted-items t))
                 ((shifted-items (series-element-type items default))
                  (state (series-element-type items default) default))
-		()
+                ()
                 ()
                 ((setq shifted-items state) (setq state items))
-		()
-		()
-		nil ; series dataflow constraint takes care
-		))
+                ()
+                ()
+                nil)) ; series dataflow constraint takes care
         (t (fragl ((items t) (default) (amount)) ((shifted-items t))
                   ((shifted-items (series-element-type items default))
-		   (ring list (make-list (1+ amount) :initial-element default)))
-		  ()
+                   (ring list (make-list (1+ amount) :initial-element default)))
+                  ()
                   ((nconc ring ring))
                   ((rplaca ring items)
-		   (setq ring (cdr ring))
+                   (setq ring (cdr ring))
                    (setq shifted-items (car ring)))
-		  ()
-		  ()
-		  nil ; series dataflow constraint takes care
-		  ))))
+                  ()
+                  ()
+                  nil)))) ; series dataflow constraint takes care
 
 ;; API
 (defS latch (items &key (after nil) (before nil) (pre nil pre-p) (post nil post-p))
@@ -81,27 +79,26 @@ is assumed."
   (progn (when (and after before)
            (ers 79 "~%:AFTER and :BEFORE both specified in a call on LATCH."))
          (when (not (or before after))
-	   (setq after 1))
+           (setq after 1))
          (when (null pre-p)
-	   (setq post-p t))
+           (setq post-p t))
          (cond (after
                 (fragl ((items t) (after) (pre) (pre-p) (post) (post-p))
                        ((masked-items t))
-		       ((masked-items t)
-			(state fixnum after))
-		       ()
+                       ((masked-items t)
+                        (state fixnum after))
+                       ()
                        ()
                        ((cond ((plusp state) (if items (decf state))
                                (setq masked-items (if pre-p pre items)))
-                              (t (setq masked-items (if post-p post items)))))()
-			      ()
-			      nil ; series dataflow constraint takes care
-			      ))
+                              (t (setq masked-items (if post-p post items))))) ()
+                       ()
+                       nil)) ; series dataflow constraint takes care
                (t (fragl ((items t) (before) (pre) (pre-p) (post) (post-p))
                          ((masked-items t))
                          ((masked-items t)
-			  (state fixnum before))
-			 ()
+                          (state fixnum before))
+                         ()
                          ()
                          ((cond ((and (plusp state)
                                       (or (null items)
@@ -109,20 +106,18 @@ is assumed."
                                  (setq masked-items (if pre-p pre items)))
                                 (t (setq masked-items
                                          (if post-p post items)))))
-			 ()
-			 ()
-			 nil ; series dataflow constraint takes care
-			 )))))
+                         ()
+                         ()
+                         nil))))) ; series dataflow constraint takes care
 
 (defS until1 (bools items)
-    "Returns ITEMS up to, but not including, the first non-null element of BOOLS."
+  "Returns ITEMS up to, but not including, the first non-null element of BOOLS."
   (fragl ((bools t) (items t)) ((items t)) () ()
          ()
-	 ((if bools (go end)))
-	 ()
-	 ()
-	 nil
-	 ))
+         ((if bools (go end)))
+         ()
+         ()
+         nil))
 
 ;; API
 (defS until (bools items-1 &rest items-i)
@@ -131,18 +126,18 @@ is assumed."
 Returns ITEMS-I up to, but not including, the first non-null element of BOOLS."
   (if (null items-i)
       (until1 bools items-1)
-    (apply #'cotruncate
-	   (mapcar #'(lambda (i) (until1 bools i)) (cons items-1 items-i))))
- :optimizer
+      (apply #'cotruncate
+             (mapcar #'(lambda (i) (until1 bools i)) (cons items-1 items-i))))
+  :optimizer
   (cl:let ((extra-ins (mapcar #'(lambda (x) (declare (ignore x))
-                                          (list (gensym "ITEMS") t))
-                                items-i)))
+                                  (list (gensym "ITEMS") t))
+                              items-i)))
     (apply-literal-frag
-      (list* `(((bools t) (items t) ,@ extra-ins)
-               ((items t) ,@(copy-tree extra-ins))
-               () ()
-               () ((if bools (go end))) () () nil)
-             bools items-1 items-i))))
+     (list* `(((bools t) (items t) ,@extra-ins)
+              ((items t) ,@(copy-tree extra-ins))
+              () ()
+              () ((if bools (go end))) () () nil)
+            bools items-1 items-i))))
 
 (defS until-if1 (pred items other-items)
   "Returns ITEMS up to, but not including, the first element which satisfies PRED."
@@ -157,14 +152,14 @@ Returns ITEMS-i up to, but not including, the first element which
 satisfies PRED."
   (if (null items-i)
       (until-if1 pred items-1 items-1)
-    (apply #'cotruncate
-	   (mapcar #'(lambda (i) (until-if1 pred items-1 i))
-		   (cons items-1 items-i))))
- :optimizer
+      (apply #'cotruncate
+             (mapcar #'(lambda (i) (until-if1 pred items-1 i))
+                     (cons items-1 items-i))))
+  :optimizer
   (cl:let* ((params nil)
-              (frag (make-frag :impure nil))
-              (item-vars (n-gensyms (1+ (length items-i)) (symbol-name '#:items-)))
-              (*state* nil))
+            (frag (make-frag :impure nil))
+            (item-vars (n-gensyms (1+ (length items-i)) (symbol-name '#:items-)))
+            (*state* nil))
     (multiple-value-setq (pred params) (handle-fn-arg frag pred params))
     (setq params (mapcar #'retify (nconc params (cons items-1 items-i))))
     (dolist (var item-vars)
@@ -182,7 +177,7 @@ satisfies PRED."
 Returns a series of the positions of non-null elements in bools.
 Positions are counted from 0."
   (fragl ((bools t -X-)) ((index t)) ((index fixnum -1))
-	 ()
+         ()
          ()
          (L -X- (incf index) (if (not bools) (go L))) () () nil))
 
@@ -195,14 +190,14 @@ elsewhere.  The positions must be a strictly increasing series of
 non-negative integers."
   (fragl ((monotonic-indices t -x- d)) ((bools t))
          ((bools boolean t) (index fixnum 0))
-	 ()
          ()
-         (  (if (not bools) (go f))
+         ()
+         ((if (not bools) (go f))
           -x- (go f) d (setq index -1)
           f (setq bools (and (not (minusp index))
                              (= (prog1 index (incf index))
                                 monotonic-indices))))
-	 () () nil))
+         () () nil))
 
 ;; API
 (defS choose (bools &optional (items nil items-p))
@@ -224,18 +219,18 @@ returned"
 Chooses the elements of ITEMS for which PRED is non-null."
   (cl:flet ((gen-unopt ()
               (fragl ((pred) (items t -X-)) ((items t)) () ()
-		     () (L -X- (if (not (cl:funcall pred items)) (go L))) () () nil)))
+                     () (L -X- (if (not (cl:funcall pred items)) (go L))) () () nil)))
     (eoptif-q
-	(funcase (fun pred)
-          ((name anonymous)
-	   (efragl ((items t -X-))
-		   `(((items t)) () ()
-		     ()
-		     (L -X- (if (not (,(if (symbolp fun) fun (process-fn fun)) items))
-				(go L)))
-		     () () nil)))
-	  (t
-	   (gen-unopt)))
+      (funcase (fun pred)
+        ((name anonymous)
+         (efragl ((items t -X-))
+                 `(((items t)) () ()
+                   ()
+                   (L -X- (if (not (,(if (symbolp fun) fun (process-fn fun)) items))
+                              (go L)))
+                   () () nil)))
+        (t
+         (gen-unopt)))
       (gen-unopt))))
 
 ;; API
@@ -251,12 +246,12 @@ element in BOOLS is encountered for which there is no corresponding
 element in ITEMS."
   (fragl ((bools t) (items t -X-) (default)) ((expanded t))
          ((expanded (series-element-type items default)))
-	 ()
-	 ()
+         ()
+         ()
          ((when (not bools) (setq expanded default) (go F))
           -X- (setq expanded items)
           F)
-	 () () nil))
+         () () nil))
 
 ;; API
 (defS spread (gaps items &optional (default nil))
@@ -268,13 +263,13 @@ apart the items should be.  A gap of 0 means the items will be
 adjacent."
   (fragl ((gaps t) (items t) (default)) ((expanded t -X-))
          ((expanded (series-element-type items default)) (count fixnum))
-	 ()
-	 ()
+         ()
+         ()
          ((setq count gaps)
           L (setq expanded (if (zerop count) items default))
-            -X-
-            (when (plusp count) (decf count) (go L)))
-	 () () nil))
+          -X-
+          (when (plusp count) (decf count) (go L)))
+         () () nil))
 
 ;; API
 (defS subseries (items start &optional (below nil below-p))
@@ -286,24 +281,24 @@ including, BELOW.  If BELOW is omitted or greater than the length of ITEMS,
 the output goes all of the way to the end of ITEMS."
   (cond (below-p
          (fragl ((items t -X-) (start) (below)) ((items t))
-		((index (integer -1) -1))
-		()
+                ((index (integer -1) -1))
+                ()
                 ()
                 (LP -X-
                     (incf index)
-		    (locally
-		      (declare (type nonnegative-integer index))
-		      (if (>= index below) (go end))
-		      (if (< index start) (go LP))))
-		() () nil))
+                    (locally
+                      (declare (type nonnegative-integer index))
+                      (if (>= index below) (go end))
+                      (if (< index start) (go LP))))
+                () () nil))
         (t (fragl ((items t -X-) (start)) ((items t))
-		  ((index integer (- -1 start)))
-		  ()
+                  ((index integer (- -1 start)))
+                  ()
                   ()
                   (LP -X-
                       (incf index)
                       (if (minusp index) (go LP)))
-		  () () nil))))
+                  () () nil))))
 
 ;; API
 (defS mingle (items1 items2 comparator)
@@ -323,7 +318,7 @@ output element comes from ITEMS1. "
          ((items (or (series-element-type items1)
                      (series-element-type items2)))
           (need1 fixnum 1) (need2 fixnum 1))
-	 ()
+         ()
          ()
          ((if (not (plusp need1)) (go F1))
           (setq need1 -1)
@@ -339,20 +334,20 @@ output element comes from ITEMS1. "
                    ((not (cl:funcall comparator items2 items1))
                     (setq items items1) (setq need1 1))
                    (t (setq items items2) (setq need2 1))))
-	 () () nil))
+         () () nil))
 
 ;;; Concatenation
 
 (defS catenate2 (items1 items2) ""
   (fragl ((items1 t -X- F) (items2 t -Y-)) ((items t))
          ((items t) (flag boolean nil))
-	 ()
          ()
-         (  (if flag (go B))
+         ()
+         ((if flag (go B))
           -X- (setq items items1) (go D)
           F (setq flag t)
           B -Y- (setq items items2) D)
-	 () () nil))
+         () () nil))
 
 ;; API
 (defS catenate (items1 items2 &rest more-items)
@@ -361,11 +356,11 @@ output element comes from ITEMS1. "
 Concatenates two or more series end to end."
   (if more-items
       (catenate2 items1 (apply #'catenate items2 more-items))
-    (catenate2 items1 items2))
- :optimizer
+      (catenate2 items1 items2))
+  :optimizer
   (if more-items
-      `(catenate2 ,items1 (catenate ,items2 ,@ more-items))
-    `(catenate2 ,items1 ,items2)))
+      `(catenate2 ,items1 (catenate ,items2 ,@more-items))
+      `(catenate2 ,items1 ,items2)))
 
 #|
 (defS collect-union (&rest items)
@@ -393,32 +388,32 @@ Concatenates two or more series end to end."
   (cl:let (item)
     (loop (setq item (basic-do-next-in g))
           (when (or (null (gen-state g))
-		    (eql (car item) datum))
-	    (return (cdr item))))))
+                    (eql (car item) datum))
+            (return (cdr item))))))
 
 ;; OPTIMIZER
 (cl:defun do-split (items stuff bools-p)
   (cl:let ((frag (make-frag :impure nil))
-	   (ivar (new-var 'splititems))
-	   (D (new-var 'dne)))
+           (ivar (new-var 'splititems))
+           (D (new-var 'dne)))
     (+arg (make-sym :var ivar :series-var-p t) frag)
     (dotimes (i (length stuff) i)
       (cl:let ((var (new-var 'h))
-                 (-X- (new-var '-z-))
-                 (S (new-var 'ss)))
+               (-X- (new-var '-z-))
+               (S (new-var 'ss)))
         (+arg (make-sym :var var :series-var-p bools-p) frag)
         (+ret (make-sym :var ivar :series-var-p t :off-line-spot -X-) frag)
         (setf (body frag)
               `(,@(body frag)
-                  (if (not ,(if bools-p var `(cl:funcall ,var ,ivar))) (go ,S))
-                  ,-X-
-                  (go ,D)
-               ,S ))))
+                (if (not ,(if bools-p var `(cl:funcall ,var ,ivar))) (go ,S))
+                ,-X-
+                (go ,D)
+                ,S))))
     (cl:let ((-X- (new-var '-Y-)))
       (+ret (make-sym :var ivar :series-var-p t :off-line-spot -X-) frag)
       (setf (body frag)
             `(,@(body frag)
-               ,-X- ,D)))
+              ,-X- ,D)))
     (apply-frag frag (cons items stuff))))
 
 ;; API
@@ -434,19 +429,19 @@ If ITEMS[j] fails every test, it is placed in the last output.  In
 addition, all output stops as soon as any series input runs out of
 elements."
   (cl:let* ((pos-lists
-	     (apply #'map-fn t
-		    #'(lambda (item &rest bools)
-			(cons (apply #'pos bools) item))
-		    (promote-series items)
-		    (list* bools (copy-list more-bools)))))
+             (apply #'map-fn t
+                    #'(lambda (item &rest bools)
+                        (cons (apply #'pos bools) item))
+                    (promote-series items)
+                    (list* bools (copy-list more-bools)))))
     (values-list
-      (mapcar #'(lambda (i)
-                  (make-image-series :alter-fn (alter-fn items)
-                                     :image-fn #'image-of-with-datum
-                                     :image-datum i
-                                     :image-base pos-lists))
-            (n-integers (+ 2 (length more-bools))))))
- :optimizer
+     (mapcar #'(lambda (i)
+                 (make-image-series :alter-fn (alter-fn items)
+                                    :image-fn #'image-of-with-datum
+                                    :image-datum i
+                                    :image-base pos-lists))
+             (n-integers (+ 2 (length more-bools))))))
+  :optimizer
   (do-split items (cons bools (copy-list more-bools)) t))
 
 ;; API
@@ -470,7 +465,7 @@ runs out of elements."
     ;;
     ;; (split-if (scan '(1 2 1 2 3)) (lambda (item) (evenp item)))
     ;;
-    ;; What happens is something like '(1 (1 2 1 2 3) ..) 
+    ;; What happens is something like '(1 (1 2 1 2 3) ..)
     ;; gets passed to pos-if, which is not expecting a list.
     ;;
     ;; However the obvious fix of just taking the car then fails for
@@ -487,31 +482,31 @@ runs out of elements."
     ;; If I (rtoy) were smarter I'd fix this better, but I'm
     ;; too stupid.
     (multiple-value-bind (ps altered)
-	(promote-series items)
+        (promote-series items)
       (let ((pos-lists
-	     (map-fn t
-		     #'(lambda (item)
-			 (let ((it (if altered
-				       (car item)
-				       item)))
-			   (cons (apply #'pos-if it preds) item)))
-		     ps)))
-	(values-list
-	 (mapcar #'(lambda (i)
-		     (make-image-series :alter-fn (alter-fn items)
-					:image-fn #'image-of-with-datum
-					:image-datum i
-					:image-base pos-lists))
-		 (n-integers (+ 2 (length more-pred))))))))
- :optimizer
+             (map-fn t
+                     #'(lambda (item)
+                         (let ((it (if altered
+                                       (car item)
+                                       item)))
+                           (cons (apply #'pos-if it preds) item)))
+                     ps)))
+        (values-list
+         (mapcar #'(lambda (i)
+                     (make-image-series :alter-fn (alter-fn items)
+                                        :image-fn #'image-of-with-datum
+                                        :image-datum i
+                                        :image-base pos-lists))
+                 (n-integers (+ 2 (length more-pred))))))))
+  :optimizer
   (do-split items (cons pred (copy-list more-pred)) nil))
 
 ;; API
 (defS every-nth (m n items)
-    "Returns a series of every Nth element of ITEMS, after skipping M elements."
+  "Returns a series of every Nth element of ITEMS, after skipping M elements."
   (fragl ((m) (n) (items t -X-)) ((items t))
-	 ((count fixnum (1- m)))
-	 ()
+         ((count fixnum (1- m)))
+         ()
          ()
          (L -X- (cond ((plusp count) (decf count) (go L))
                       (t (setq count (1- n))))) () () :args))
@@ -530,7 +525,7 @@ The length of each output is the floor of 1+(L-M)/N.  The ith element
 of the kth output is the (i*n+k)th element of ITEMS (i and k counting
 from zero)."
   (progn
-    (when (not items-p)        ;it is actually n that is optional
+    (when (not items-p) ; it is actually n that is optional
       (setq items n)
       (setq n 1))
     (cond ((not (typep m 'positive-integer))
@@ -538,34 +533,34 @@ from zero)."
           ((not (typep n 'positive-integer))
            (ers 64 "~%N argument " n " to CHUNK fails to be a positive integer."))
           (t (values-list
-               (mapcar #'(lambda (i)
-                           (every-nth m n
-                                      (if (zerop i)
-					  items
-					(previous items nil i))))
-                       (nreverse (n-integers m)))))))
- :optimizer
- (progn
-   (when (not items-p)        ;it is actually n that is optional
-     (setq items n)
-     (setq n 1))
-   (cond ((not (typep m 'positive-integer))
-          (rrs 3 "~%M argument " m " to CHUNK fails to be a positive integer."))
-         ((not (typep n 'positive-integer))
-          (rrs 4 "~%N argument " n " to CHUNK fails to be a positive integer."))
-         (t (cl:let* ((vars (n-gensyms m (symbol-name '#:chunk-)))
-                        (outs (mapcar #'(lambda (v) (list v t)) vars))
-                        (auxes (mapcar #'(lambda (v)
-                                           `(,v ,(copy-list
-                                                   '(series-element-type in))))
-                                       vars))
-                        (setqs (mapcar #'(lambda (u v) (list 'setq u v))
-                                       vars (cdr vars))))
-              (apply-frag
-               (literal-frag
-                `(((in t -X-)) ,outs ((count fixnum) ,@ auxes) ()
-                  ((setq count ,(1- m)))
-                  (L -X- ,@ setqs (setq ,(car (last vars)) in)
-                     (cond ((plusp count) (decf count) (go L))
-                           (t (setq count ,(1- n))))) () () :args))
-               (list items)))))))
+              (mapcar #'(lambda (i)
+                          (every-nth m n
+                                     (if (zerop i)
+                                         items
+                                         (previous items nil i))))
+                      (nreverse (n-integers m)))))))
+  :optimizer
+  (progn
+    (when (not items-p) ; it is actually n that is optional
+      (setq items n)
+      (setq n 1))
+    (cond ((not (typep m 'positive-integer))
+           (rrs 3 "~%M argument " m " to CHUNK fails to be a positive integer."))
+          ((not (typep n 'positive-integer))
+           (rrs 4 "~%N argument " n " to CHUNK fails to be a positive integer."))
+          (t (cl:let* ((vars (n-gensyms m (symbol-name '#:chunk-)))
+                       (outs (mapcar #'(lambda (v) (list v t)) vars))
+                       (auxes (mapcar #'(lambda (v)
+                                          `(,v ,(copy-list
+                                                 '(series-element-type in))))
+                                      vars))
+                       (setqs (mapcar #'(lambda (u v) (list 'setq u v))
+                                      vars (cdr vars))))
+               (apply-frag
+                (literal-frag
+                 `(((in t -X-)) ,outs ((count fixnum) ,@auxes) ()
+                   ((setq count ,(1- m)))
+                   (L -X- ,@setqs (setq ,(car (last vars)) in)
+                      (cond ((plusp count) (decf count) (go L))
+                            (t (setq count ,(1- n))))) () () :args))
+                (list items)))))))

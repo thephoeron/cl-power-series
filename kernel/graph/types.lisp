@@ -42,42 +42,42 @@
 (cl:defun deserialize-type (type)
   (cl:let ((cartyp (car type)))
     (cl:flet ((upgrade-type (typ)
-                  (if (eq-car typ 'series)
-                      (cadr typ)
+                (if (eq-car typ 'series)
+                    (cadr typ)
                     typ)))
       (declare (dynamic-extent #'upgrade-type))
       (if (eq cartyp 'series)
           (cadr type)
-        (case cartyp
-          (or (cons cartyp (mapcar #'upgrade-type (cdr type))))
-          ;; The other parts are about the series, not its elements.
-          (and (cl:let ((types (mapcar #'cadr
-				       (remove-if-not #'(lambda (part) (eq-car part 'series))
-						      (cdr type)))))
-		 (if (cdr types)
-		     (cons cartyp types)
-		   (car types))))
-          (t type))))))
+          (case cartyp
+            (or (cons cartyp (mapcar #'upgrade-type (cdr type))))
+            ;; The other parts are about the series, not its elements.
+            (and (cl:let ((types (mapcar #'cadr
+                                         (remove-if-not #'(lambda (part) (eq-car part 'series))
+                                                        (cdr type)))))
+                   (if (cdr types)
+                       (cons cartyp types)
+                       (car types))))
+            (t type))))))
 
 ;; TYPING
 (cl:defun truefy-type (type)
   (cl:flet ((star2t (typ)
-                (if (eq typ '*)
-                    t
+              (if (eq typ '*)
+                  t
                   typ)))
-      (declare (dynamic-extent #'star2t))
-      (typecase type
-        (list (cl:let ((cartyp (car type)))
-                (if (or (eq cartyp 'or) 
-                        (eq cartyp 'and))
-                    (cons cartyp (mapcar #'star2t (cdr type)))
+    (declare (dynamic-extent #'star2t))
+    (typecase type
+      (list (cl:let ((cartyp (car type)))
+              (if (or (eq cartyp 'or)
+                      (eq cartyp 'and))
+                  (cons cartyp (mapcar #'star2t (cdr type)))
                   type)))
-        (t (star2t type)))))
+      (t (star2t type)))))
 
 ;; TYPING
 ;; this is also used by PROTECT-FROM-SETQ in an odd way.
 (cl:defun coerce-to-type (type ret)
-  (when (eq type 'series) 
+  (when (eq type 'series)
     (setq type '(series t)))
   (when (not (eq type t))
     (when (and (not (some-series-type-p type))
@@ -85,24 +85,24 @@
       (wrs 30 t "~%Series encountered where not expected."))
     (when (some-series-type-p type)
       (when (not (series-var-p ret))
-	(wrs 31 t "~%Non-series value encountered where series expected."))
+        (wrs 31 t "~%Non-series value encountered where series expected."))
       (setq type (deserialize-type type))
       (setq type (truefy-type type)))
     (cl:let ((aux (find-aux (var ret) (aux (fr ret)))))
       (when (and aux (not (subtypep (cadr aux) type)))
-	(setf (cadr aux) type)))))
+        (setf (cadr aux) type)))))
 
 ;; This is only used by fragify
 (cl:defun coerce-to-types (types frag)
   (when (not (eq types '*))
     (cl:let ((n (length types))
-	     (current-n (length (rets frag))))
+             (current-n (length (rets frag))))
       (cond ((= n current-n))
             ((< n current-n)
              (mapc #'(lambda (r) (when (not (free-out r)) (kill-ret r)))
                    (nthcdr n (rets frag))))
             (t (dolist (v (n-gensyms (- n current-n) (symbol-name '#:xtra-)))
                  (+ret (make-sym :var v) frag)
-		 (add-literal-aux frag v t nil))))
+                 (add-literal-aux frag v t nil))))
       (mapc #'coerce-to-type types (rets frag))))
   frag)

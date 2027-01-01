@@ -32,10 +32,10 @@
 ;;;  (1) check for series/non-series type conflicts.  This operates in
 ;;;      one of two different ways depending on the value of
 ;;;      *SERIES-IMPLICIT-MAP*.  If this control variable is non-nil then:
-;;;      (a) If a frag that does not process any series at all 
+;;;      (a) If a frag that does not process any series at all
 ;;;          (i.e., came from totally non-series stuff in the source) receives
 ;;;          a series for any of its inputs, then it was implicitly mapped
-;;;          by isolate-non-series. (Note, if the output is not connected to 
+;;;          by isolate-non-series. (Note, if the output is not connected to
 ;;;          anything, it is marked as being forced to run.)
 ;;;      (b) If a non-series is supplied where a series is expected, we
 ;;;          coerce it into an infinite series of the single value.
@@ -127,4 +127,4 @@
   (do-substitution)
   (kill-dead-code)
   (cl:let ((splits (do-splitting *graph*)) (*goals* nil))
- (eval splits)))
+    (eval splits)))

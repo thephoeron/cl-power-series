@@ -88,184 +88,182 @@
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
-(defmacro make-phys (&key (gen-fn nil) (alter-fn nil) (data-list t))
-  `(make-basic-series :gen-fn ,gen-fn :alter-fn ,alter-fn
-                      :data-so-far (cons nil ,data-list)))
+  (defmacro make-phys (&key (gen-fn nil) (alter-fn nil) (data-list t))
+    `(make-basic-series :gen-fn ,gen-fn :alter-fn ,alter-fn
+                        :data-so-far (cons nil ,data-list)))
 
-(cl:defun series-p (x)
-  (or (basic-series-p x) (image-series-p x)))
+  (cl:defun series-p (x)
+    (or (basic-series-p x) (image-series-p x)))
 
-(deftype series (&rest type)
-  (declare (ignore type))
-  `(satisfies series-p))
+  (deftype series (&rest type)
+    (declare (ignore type))
+    `(satisfies series-p))
 
-(deftype series-element-type (var &optional default)
-  (declare (ignore var default))
-  t)
+  (deftype series-element-type (var &optional default)
+    (declare (ignore var default))
+    t)
 
-;;; A generator is a data structure with the following parts.  For
-;;; speed in symbolics lisp, it is implement as a list.
-;;;
-;;; GEN-BASE is the series the generator is generating the elements
-;;; of.
-;;;
-;;; GEN-BASE is one of two things depending on what kind of series the
-;;; GEN-BASE is.
-;;;
-;;;   For basic-series, it starts out as the data-so-far and is cdr'ed
-;;;   down as the elemnts are used.  Also additional elements are
-;;;   tagged on to the end as needed.  Sharing is used so that when
-;;;   elements are added here, they are automaticaly added onto the
-;;;   data-so-far of the series itself and to any other generators for
-;;;   this series as well.
-;;;
-;;;   For image-series, it is a generator for the the IMAGE-BASE.
-;;;
-;;;   In either of the cases above, the GEN-BASE becomes NIL when the
-;;;   generator is exhausted.
-;;;
-;;; CURRENT-ALTER-INFO is the list of information that is needed to
-;;; alter the last element generated.  (If the base has no alter-fn,
-;;; then this is nil.)
+  ;; A generator is a data structure with the following parts.  For
+  ;; speed in symbolics lisp, it is implement as a list.
+  ;;
+  ;; GEN-BASE is the series the generator is generating the elements
+  ;; of.
+  ;;
+  ;; GEN-BASE is one of two things depending on what kind of series the
+  ;; GEN-BASE is.
+  ;;
+  ;;   For basic-series, it starts out as the data-so-far and is cdr'ed
+  ;;   down as the elemnts are used.  Also additional elements are
+  ;;   tagged on to the end as needed.  Sharing is used so that when
+  ;;   elements are added here, they are automaticaly added onto the
+  ;;   data-so-far of the series itself and to any other generators for
+  ;;   this series as well.
+  ;;
+  ;;   For image-series, it is a generator for the the IMAGE-BASE.
+  ;;
+  ;;   In either of the cases above, the GEN-BASE becomes NIL when the
+  ;;   generator is exhausted.
+  ;;
+  ;; CURRENT-ALTER-INFO is the list of information that is needed to
+  ;; alter the last element generated.  (If the base has no alter-fn,
+  ;; then this is nil.)
 
-(defstruct (generator (:conc-name nil) (:type list))
-  gen-state gen-base (current-alter-info nil))
+  (defstruct (generator (:conc-name nil) (:type list))
+    gen-state gen-base (current-alter-info nil))
 
-#+(or lispworks cmu excl sbcl ccl)
-(deftype generator () 'cons)
+  #+ (or lispworks cmu excl sbcl ccl)
+  (deftype generator () 'cons)
 
-(cl:defun generator (s)
-  (make-generator
-    :gen-base s
-    :gen-state
+  (cl:defun generator (s)
+    (make-generator
+     :gen-base s
+     :gen-state
      (cond ((image-series-p s) (generator (image-base s)))
            ((basic-series-p s) (data-so-far s))
            (t (ers 60 "~%GENERATOR applied to something that is not a series.")))))
 
-(cl:defun generator-check (form)
-  (when *in-series-expr*
-    (rrs 24 "~%Using GENERATOR blocks optimization " form))
-  (cons 'generator0 (cdr form)))
+  (cl:defun generator-check (form)
+    (when *in-series-expr*
+      (rrs 24 "~%Using GENERATOR blocks optimization " form))
+    (cons 'generator0 (cdr form)))
 
-(setf (get 'generator 'series-optimizer) #'generator-check)
+  (setf (get 'generator 'series-optimizer) #'generator-check)
 
-(setf (get 'generator 'returns-series) #'no)
+  (setf (get 'generator 'returns-series) #'no)
 
-(cl:defun generator0 (s)
-  (make-generator
-    :gen-base s
-    :gen-state
+  (cl:defun generator0 (s)
+    (make-generator
+     :gen-base s
+     :gen-state
      (cond ((image-series-p s) (generator (image-base s)))
            ((basic-series-p s) (data-so-far s))
            (t (ers 60 "~%GENERATOR applied to something that is not a series.")))))
 
-;; This function interfaces to generators.  No optimization ever
-;; happens to generators except in the function PRODUCING.  The next
-;; element of the generator is returned each time DO-NEXT-IN is
-;; called.  If there are no more elements, the functional argument is
-;; funcalled.  It is an error to call DO-NEXT-IN again later.
+  ;; This function interfaces to generators.  No optimization ever
+  ;; happens to generators except in the function PRODUCING.  The next
+  ;; element of the generator is returned each time DO-NEXT-IN is
+  ;; called.  If there are no more elements, the functional argument is
+  ;; funcalled.  It is an error to call DO-NEXT-IN again later.
 
-;; This returns the next full entry in a generator, or sets the
-;; gen-state to NIL indicating the generator is exhausted.
-(cl:defun basic-do-next-in (g)
-  (when (gen-state g)
-    (cl:let ((full-current
-                 (cond ((image-series-p (gen-base g))
-                        (prog1 (cl:funcall (image-fn (gen-base g))
-                                             (gen-state g)
-                                             (image-datum (gen-base g)))
-                               (when (null (gen-state (gen-state g)))
-                                 (setf (gen-state g) nil))))
-                       (t (when (eq (cdr (gen-state g)) t)
-                            (setf (cdr (gen-state g))
-                                  (cl:funcall (gen-fn (gen-base g)))))
-                          (pop (gen-state g))
-                          (car (gen-state g))))))
-      (cond ((alter-fn (gen-base g))
-             (setf (current-alter-info g) (cdr full-current))
-             (car full-current))
-            (t full-current)))))
+  ;; This returns the next full entry in a generator, or sets the
+  ;; gen-state to NIL indicating the generator is exhausted.
+  (cl:defun basic-do-next-in (g)
+    (when (gen-state g)
+      (cl:let ((full-current
+                (cond ((image-series-p (gen-base g))
+                       (prog1 (cl:funcall (image-fn (gen-base g))
+                                          (gen-state g)
+                                          (image-datum (gen-base g)))
+                         (when (null (gen-state (gen-state g)))
+                           (setf (gen-state g) nil))))
+                      (t (when (eq (cdr (gen-state g)) t)
+                           (setf (cdr (gen-state g))
+                                 (cl:funcall (gen-fn (gen-base g)))))
+                       (pop (gen-state g))
+                       (car (gen-state g))))))
+        (cond ((alter-fn (gen-base g))
+               (setf (current-alter-info g) (cdr full-current))
+               (car full-current))
+              (t full-current)))))
 
-(cl:defun do-next-in (g at-end &optional (alter nil alterp))
-  (cl:let ((current (basic-do-next-in g)))
-    (cond ((null (gen-state g)) (cl:funcall at-end))
-          (alterp
-           (apply (cond ((alter-fn (gen-base g)))
-                        (t (ers 65 "~%Alter applied to an unalterable form.")))
-                  alter (current-alter-info g)))
-          (t current))))
+  (cl:defun do-next-in (g at-end &optional (alter nil alterp))
+    (cl:let ((current (basic-do-next-in g)))
+      (cond ((null (gen-state g)) (cl:funcall at-end))
+            (alterp
+             (apply (cond ((alter-fn (gen-base g)))
+                          (t (ers 65 "~%Alter applied to an unalterable form.")))
+                    alter (current-alter-info g)))
+            (t current))))
 
-(defmacro next-in (generator &rest actions)
-  `(do-next-in ,generator #'(lambda () ,@ actions)))
+  (defmacro next-in (generator &rest actions)
+    `(do-next-in ,generator #'(lambda () ,@actions)))
 
-;; The following is an example of an image function.  It selects the
-;; datum-th part of the full item of the base series as the item of
-;; the image series.
-(cl:defun image-of-datum-th (g datum)
-  (nth datum (basic-do-next-in g)))
+  ;; The following is an example of an image function.  It selects the
+  ;; datum-th part of the full item of the base series as the item of
+  ;; the image series.
+  (cl:defun image-of-datum-th (g datum)
+    (nth datum (basic-do-next-in g)))
 
   (cl:defun values-lists (n series-of-lists &optional (alterers nil))
     (multiple-value-polycall
-      #'(lambda (i)
-	  (make-image-series :alter-fn (pop alterers)
-			     :image-fn #'image-of-datum-th
-			     :image-datum i
-			     :image-base series-of-lists))
-      (n-integer-values n)))
+     #'(lambda (i)
+         (make-image-series :alter-fn (pop alterers)
+                            :image-fn #'image-of-datum-th
+                            :image-datum i
+                            :image-base series-of-lists))
+     (n-integer-values n)))
 
-#-cmu
-(cl:defun print-series (series stream depth)
-  (cl:let ((generator (generator series)))
-    (write-string "#Z(" stream)
-    (do ((first-p t nil)
-         (i (cond (*print-length*) (t -1)) (1- i)))
-        (nil)
-      (cl:let ((element (next-in generator (return nil))))
-        (when (not first-p)
-	  (write-char #\space stream))
-        (when (zerop i)
-	  (write-string "..." stream) (return nil))
-        (write element :stream stream
-               :level (when *print-level*
-			(- *print-level* depth)))))
-    (write-char #\) stream)))
+  #-cmu
+  (cl:defun print-series (series stream depth)
+    (cl:let ((generator (generator series)))
+      (write-string "#Z(" stream)
+      (do ((first-p t nil)
+           (i (cond (*print-length*) (t -1)) (1- i)))
+          (nil)
+        (cl:let ((element (next-in generator (return nil))))
+          (when (not first-p)
+            (write-char #\space stream))
+          (when (zerop i)
+            (write-string "..." stream) (return nil))
+          (write element :stream stream
+                 :level (when *print-level*
+                          (- *print-level* depth)))))
+      (write-char #\) stream)))
 
-;; If we have a Common Lisp pretty-printer, we should use that to
-;; print out series because that probably does a better job than this
-;; routine would.  We basically print out series as if it were a list
-;; of items.
-#+cmu
-(cl:defun print-series (series stream depth)
-  (cl:let ((generator (generator series))
-	   (first-p t)
-	   (items 0))
-    (pprint-logical-block (stream nil :prefix "#Z(" :suffix ")")
-      (loop
-	  (cl:let ((element (next-in generator (return nil))))
-	    (if first-p
-		(setf first-p nil)
-		(write-char #\Space stream))
-	    (if (and *print-length*
-		     (>= items *print-length*))
-		(progn
-		  (princ "..." stream)
-		  (pprint-newline :fill stream)
-		  (return))
-		(progn
-		  (write element :stream stream
-			 :level (when *print-level*
-				  (- *print-level* depth)))
-		  (incf items)
-		  (pprint-newline :fill stream))))))))
-
-) ; end of eval-when
+  ;; If we have a Common Lisp pretty-printer, we should use that to
+  ;; print out series because that probably does a better job than this
+  ;; routine would.  We basically print out series as if it were a list
+  ;; of items.
+  #+cmu
+  (cl:defun print-series (series stream depth)
+    (cl:let ((generator (generator series))
+             (first-p t)
+             (items 0))
+      (pprint-logical-block (stream nil :prefix "#Z(" :suffix ")")
+                            (loop
+                             (cl:let ((element (next-in generator (return nil))))
+                               (if first-p
+                                   (setf first-p nil)
+                                   (write-char #\Space stream))
+                               (if (and *print-length*
+                                        (>= items *print-length*))
+                                   (progn
+                                     (princ "..." stream)
+                                     (pprint-newline :fill stream)
+                                     (return))
+                                   (progn
+                                     (write element :stream stream
+                                            :level (when *print-level*
+                                                     (- *print-level* depth)))
+                                     (incf items)
+                                     (pprint-newline :fill stream)))))))))
 
 ;; HELPER
 (cl:defun promote-series (series)
   (cond ((not (alter-fn series))
-	 (values series nil))
+         (values series nil))
         (t (setq series (if (image-series-p series)
                             (copy-image-series series)
-			  (copy-basic-series series)))
-           (setf (alter-fn series) nil)
-           (values series t))))
+                            (copy-basic-series series)))
+         (setf (alter-fn series) nil)
+         (values series t))))

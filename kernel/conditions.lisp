@@ -28,53 +28,51 @@
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
-;;;;                         ---- ERROR REPORTING ----
+  ;;                         ---- ERROR REPORTING ----
 
-;; HELPER
-(cl:defun report-error (type info)
-  (setq *last-series-error* info)
-  (cl:let ((message 
-	    (with-output-to-string (*error-output*)
-	      (loop (unless info (return nil))
-		 (if (stringp (car info))
-		     (format *error-output* (pop info))
-		     (write (pop info) :stream *error-output* :escape t :pretty t
-			    :level nil :length nil :case :upcase))))))
-    (ecase type
-      (error (error "~a" message))
-      (warning (warn "~a" message))
-      (restriction (warn "~a" message)))))
+  ;; HELPER
+  (cl:defun report-error (type info)
+    (setq *last-series-error* info)
+    (cl:let ((message
+              (with-output-to-string (*error-output*)
+                (loop (unless info (return nil))
+                      (if (stringp (car info))
+                          (format *error-output* (pop info))
+                          (write (pop info) :stream *error-output* :escape t :pretty t
+                                 :level nil :length nil :case :upcase))))))
+      (ecase type
+        (error (error "~a" message))
+        (warning (warn "~a" message))
+        (restriction (warn "~a" message)))))
 
-(cl:defun ers (id &rest args)  ;Fatal errors.
-  (when *testing-errors*
-    (throw :testing-errors id))
-  (report-error 'error 
-		(if *in-series-expr*
-		    (list* "Error " id " in series expression:~%"
-			   *in-series-expr* (copy-list args))
-		    (list* "Error " id (copy-list args)))))
+  (cl:defun ers (id &rest args) ; Fatal errors.
+    (when *testing-errors*
+      (throw :testing-errors id))
+    (report-error 'error
+                  (if *in-series-expr*
+                      (list* "Error " id " in series expression:~%"
+                             *in-series-expr* (copy-list args))
+                      (list* "Error " id (copy-list args)))))
 
-(cl:defun wrs (id always-report-p &rest args) ;Warnings.
-  (when (or always-report-p (not *suppress-series-warnings*))
-    (report-error 'warning
-		  (list* "Warning " id
-                         " in series expression:~%"
-                         (or *in-series-expr*
-                             (and (boundp '*not-straight-line-code*)
-                                  *not-straight-line-code*))
-                         (copy-list args)))))
+  (cl:defun wrs (id always-report-p &rest args) ; Warnings.
+    (when (or always-report-p (not *suppress-series-warnings*))
+      (report-error 'warning
+                    (list* "Warning " id
+                           " in series expression:~%"
+                           (or *in-series-expr*
+                               (and (boundp '*not-straight-line-code*)
+                                    *not-straight-line-code*))
+                           (copy-list args)))))
 
-;; HELPER
-(cl:defun rrs (id &rest args) ;Restriction violations.
-  (when (not *suppress-series-warnings*)
-    (report-error 'restriction
-		  (list* "Restriction violation " id
-                         " in series expression:~%"
-                         (or *in-series-expr* *not-straight-line-code*)
-                         (copy-list args))))
-  (throw :series-restriction-violation nil))
-
-) ; end of eval-when
+  ;; HELPER
+  (cl:defun rrs (id &rest args) ; Restriction violations.
+    (when (not *suppress-series-warnings*)
+      (report-error 'restriction
+                    (list* "Restriction violation " id
+                           " in series expression:~%"
+                           (or *in-series-expr* *not-straight-line-code*)
+                           (copy-list args))))
+    (throw :series-restriction-violation nil)))
 
 ;; HELPER
 (cl:defun must-be-quoted (type)

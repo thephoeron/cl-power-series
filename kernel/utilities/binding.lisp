@@ -28,33 +28,31 @@
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
-(defmacro when-bind ((symbol predicate) &body body)
-  "Binds the symbol to predicate and executes body only if predicate
+  (defmacro when-bind ((symbol predicate) &body body)
+    "Binds the symbol to predicate and executes body only if predicate
    is non-nil."
-  `(cl:let ((,symbol ,predicate))
-     (when ,symbol
-       ,@body)))
+    `(cl:let ((,symbol ,predicate))
+       (when ,symbol
+         ,@body)))
 
-(defmacro bind-if ((symbol predicate) then &optional else)
-  "Binds the symbol to predicate and executes body only if predicate
+  (defmacro bind-if ((symbol predicate) then &optional else)
+    "Binds the symbol to predicate and executes body only if predicate
    is non-nil."
-  `(cl:let ((,symbol ,predicate))
-     (if ,symbol
-	 ,then
-       ,@(when else `(,else)))))
+    `(cl:let ((,symbol ,predicate))
+       (if ,symbol
+           ,then
+           ,@(when else `(,else)))))
 
-(defmacro bind-if* ((symbol predicate) then &body else)
-  "Binds the symbol to predicate and executes body only if predicate
+  (defmacro bind-if* ((symbol predicate) then &body else)
+    "Binds the symbol to predicate and executes body only if predicate
    is non-nil."
-  `(cl:let ((,symbol ,predicate))
-     (if ,symbol
-	 ,then
-       ,@(when else
-	   `(,(if (cdr else)
-		  `(progn ,@else)
-		(car else)))))))
+    `(cl:let ((,symbol ,predicate))
+       (if ,symbol
+           ,then
+           ,@(when else
+               `(,(if (cdr else)
+                      `(progn ,@else)
+                      (car else)))))))
 
-;; DEBUG
-  (defmacro definline (&rest args) `(cl:defun ,@args))
-
-) ; end of eval-when
+  ;; DEBUG
+  (defmacro definline (&rest args) `(cl:defun ,@args)))

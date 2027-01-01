@@ -37,28 +37,28 @@
 ;; be necessary.
 (cl:defun my-multi-setq (vars value form)
   (cl:let* ((type (if (null (cdr vars))
-		      t
-		    `(values ,@(make-list (length vars) :initial-element t))))
-	    (frag (fragify value type)))
+                      t
+                      `(values ,@(make-list (length vars) :initial-element t))))
+            (frag (fragify value type)))
     (dolist (out (rets frag))
       (cl:let* ((v (pop vars))
-		(entry (assoc v *renames*)))
+                (entry (assoc v *renames*)))
         (cond (entry
                (rplacd entry out)
                (setf (free-out out) v)
                (when (eq out (car (rets frag)))
                  (cl:let* ((v (new-var 'copy))
-			   (ret (make-sym :var v :series-var-p (series-var-p out)))
-			   (assignment `((setq ,v ,(var out)))))
+                           (ret (make-sym :var v :series-var-p (series-var-p out)))
+                           (assignment `((setq ,v ,(var out)))))
                    (setf (fr ret) frag)
                    (push ret (rets frag))
-		   (add-aux frag v t)
+                   (add-aux frag v t)
                    (cond ((off-line-spot out)
                           (setf (off-line-spot ret) (new-var '-C-))
                           (setf (body frag)
-                                (nsubst-inline `(,@ assignment
-                                                    ,(off-line-spot ret)
-                                                    ,(off-line-spot out))
+                                (nsubst-inline `(,@assignment
+                                                 ,(off-line-spot ret)
+                                                 ,(off-line-spot out))
                                                (off-line-spot out) (body frag))))
                          ((series-var-p out)
                           (setf (body frag) (append (body frag) assignment)))
@@ -68,11 +68,11 @@
               ((series-var-p out)
                (rrs 11 "~%series value assigned to free variable~%" form))
               (t (if (or (body frag) (epilog frag))
-		     (setf (epilog frag)
-			   (append (epilog frag) `((setq ,v ,(var out)))))
-                   (append-prolog frag `((setq ,v ,(var out)))))
-                 (when (not (eq out (car (rets frag))))
-                   (kill-ret out))))))
+                     (setf (epilog frag)
+                           (append (epilog frag) `((setq ,v ,(var out)))))
+                     (append-prolog frag `((setq ,v ,(var out)))))
+               (when (not (eq out (car (rets frag))))
+                 (kill-ret out))))))
     frag))
 
 (cl:defun setq-opt (var exp)
@@ -80,72 +80,72 @@
 
 (setf (get 'setq 'series-optimizer) #'setq-opt)
 
-(setf (get 'setq 'returns-series) #'no) ;here should be better than this
+(setf (get 'setq 'returns-series) #'no) ; here should be better than this
 
 (cl:defun multiple-value-setq-opt (vars exp)
   (my-multi-setq vars exp `(multiple-value-setq ,vars ,exp)))
 
 (setf (get 'multiple-value-setq 'series-optimizer) #'multiple-value-setq-opt)
 
-(setf (get 'multiple-value-setq 'returns-series) #'no)  ;here should be better than this
+(setf (get 'multiple-value-setq 'returns-series) #'no) ; here should be better than this
 
 (cl:defun produces-optimizable-series (original-code)
   (cl:let ((flag t) pred (code original-code))
     (loop
-      (cond ((not (and flag (consp code) (symbolp (car code))))
-	     (return nil))
-	    ((eq (car code) 'values)
-	     (return (some #'produces-optimizable-series (cdr code))))
-	    ((eq (car code) 'the)
-	     (return (produces-optimizable-series (caddr code))))
-	    (t
-	     (setq pred (get (car code) 'returns-series))
-	     (cond (pred
-		    (return (cl:funcall pred code)))
-		   ((not-expr-like-special-form-p (car code))
-		    (return nil))
-		   ((not (macro-function (car code))) 
-		    (return (some #'produces-optimizable-series (cdr code))))
-		   (t
-		    (when (eq code original-code)
-		      (setq code (iterative-copy-tree code)))
-		    (multiple-value-setq (code flag) (macroexpand-1 code *env*)))))))))
+     (cond ((not (and flag (consp code) (symbolp (car code))))
+            (return nil))
+           ((eq (car code) 'values)
+            (return (some #'produces-optimizable-series (cdr code))))
+           ((eq (car code) 'the)
+            (return (produces-optimizable-series (caddr code))))
+           (t
+            (setq pred (get (car code) 'returns-series))
+            (cond (pred
+                   (return (cl:funcall pred code)))
+                  ((not-expr-like-special-form-p (car code))
+                   (return nil))
+                  ((not (macro-function (car code)))
+                   (return (some #'produces-optimizable-series (cdr code))))
+                  (t
+                   (when (eq code original-code)
+                     (setq code (iterative-copy-tree code)))
+                   (multiple-value-setq (code flag) (macroexpand-1 code *env*)))))))))
 
 ;; What an unoptimized FUNCALL is.  Collectors are macros, so nothing can call one.
 (defmacro funcall-by-name (function &rest expr-list)
   "Call FUNCTION on the values of EXPR-LIST, also when it's the name of a collector."
   (if (and (eq-car function 'function) (symbolp (cadr function))
-	   (get (cadr function) 'series-optimizer))
+           (get (cadr function) 'series-optimizer))
       (cons (cadr function) expr-list)
-    `(cl:funcall ,function ,@expr-list)))
+      `(cl:funcall ,function ,@expr-list)))
 
 ;; EXTENSION
 (defS funcall (function &rest expr-list) "" funcall-by-name
- :optimizer
+  :optimizer
   (cond ((and (eq-car function 'function) (symbolp (cadr function))
               (get (cadr function) 'series-optimizer))
          (cons (cadr function) expr-list))
         ((not (simple-quoted-lambda function))
          (list* 'cl:funcall function expr-list))
         ((not (= (length expr-list)
-		 (length (simple-quoted-lambda-arguments function))))
+                 (length (simple-quoted-lambda-arguments function))))
          (ers 67 "~%Wrong number of args to funcall:~%" (cons function expr-list)))
         (t `(let ,(mapcar #'list (simple-quoted-lambda-arguments function) expr-list)
-	      ,@(simple-quoted-lambda-body function))))
- :trigger
+              ,@(simple-quoted-lambda-body function))))
+  :trigger
   (cl:let* ((function (my-macroexpand (cadr call)))
-              (expr-list (cddr call)))
+            (expr-list (cddr call)))
     (or (and (eq-car function 'function) (symbolp (cadr function))
              (get (cadr function) 'series-optimizer))
         (and (simple-quoted-lambda function)
              (some #'produces-optimizable-series expr-list))))
- :discriminator
+  :discriminator
   (cl:let* ((function (my-macroexpand (cadr call))))
     (or (and (eq-car function 'function) (symbolp (cadr function))
              (get (cadr function) 'series-optimizer))
         (and (simple-quoted-lambda function)
              (produces-optimizable-series
-	      (car (last (simple-quoted-lambda-body function))))))))
+              (car (last (simple-quoted-lambda-body function))))))))
 
 ; Binding forms processing
 
@@ -158,8 +158,8 @@
         ((and (consp p) (variable-p (car p)) (= (length p) 1))
          (list (list (car p)) nil))
         ((and allow-multiple-vars (consp p)
-	      (or (consp (car p))
-		  (and (null (car p)) (eq allow-multiple-vars :or-none)))
+              (or (consp (car p))
+                  (and (null (car p)) (eq allow-multiple-vars :or-none)))
               (every #'variable-p (car p))
               (= (length p) 2)) p)
         (t (ers 66 "~%Malformed binding pair " p "."))))
@@ -167,12 +167,12 @@
 (cl:defun process-let-series-pair (p type-alist allow-multiple-vars)
   (setq p (normalize-pair p allow-multiple-vars))
   (cl:let* ((vars (car p))
-              (types (mapcar #'(lambda (v) (or (cdr (assoc v type-alist)) t))
-                             vars))
-              (rets
-                (if (= (length vars) 1)
-                    (list (retify (cadr p) (car types)))
-		  (rets (fragify (cadr p) `(values ,@ types))))))
+            (types (mapcar #'(lambda (v) (or (cdr (assoc v type-alist)) t))
+                           vars))
+            (rets
+             (if (= (length vars) 1)
+                 (list (retify (cadr p) (car types)))
+                 (rets (fragify (cadr p) `(values ,@types))))))
     (mapcar #'(lambda (v r)
                 (push (cons (var r) v) *user-names*)
                 (setf (free-out r) v)
@@ -181,14 +181,14 @@
 
 (cl:defun process-let-forms (forms)
   (mapc #'(lambda (f) (fragify f '(values))) (butlast forms))
-  (fragify (car (last forms)) '*)) ;forces NIL if no forms.
+  (fragify (car (last forms)) '*)) ; forces NIL if no forms.
 
 (cl:defun process-let-series-body (ignore-vars forms alist)
   (cl:let* ((initial-alist (mapcar #'(lambda (e) (cons (car e) (cdr e))) alist))
-              (frag (process-let-forms forms)))
+            (frag (process-let-forms forms)))
     (mapc #'(lambda (old new)
-              (cond ((and (eq (cdr old) (cdr new))   ;not setqed.
-                          (null (nxts (cdr new))))   ;current value not used.
+              (cond ((and (eq (cdr old) (cdr new)) ; not setqed.
+                          (null (nxts (cdr new)))) ; current value not used.
                      (if (not (member (car old) ignore-vars))
                          nil #| ;HERE can get false positives.
                          (wrs 52 t "~%The variable "
@@ -201,16 +201,16 @@
 
 ;; EXTENSION
 (defS multiple-value-bind (vars values &rest body) "" cl:multiple-value-bind
- :optimizer
+  :optimizer
   (cl:multiple-value-bind (forms type-alist ignore-vars opt-decls)
       (decode-dcls body '(types ignores generic-opts))
-    (declare (ignore opt-decls)) 
+    (declare (ignore opt-decls))
     (cl:let* ((bindings (process-let-series-pair (list vars values)
-                                                        type-alist :or-none))
-                (*renames* (revappend bindings *renames*)))
+                                                 type-alist :or-none))
+              (*renames* (revappend bindings *renames*)))
       (process-let-series-body ignore-vars forms bindings)))
- :trigger (produces-optimizable-series (caddr call))
- :discriminator (produces-optimizable-series (car (last call))))
+  :trigger (produces-optimizable-series (caddr call))
+  :discriminator (produces-optimizable-series (car (last call))))
 
 (setf (get 'cl:multiple-value-bind 'series-optimizer)
       (get 'multiple-value-bind 'series-optimizer))
@@ -220,20 +220,20 @@
 
 ;; EXTENSION
 (defS let (pairs &rest body) "" cl:let
- :optimizer
+  :optimizer
   (cl:multiple-value-bind (forms type-alist ignore-vars opt-decls)
       (decode-dcls body '(types ignores generic-opts))
     (declare (ignore opt-decls))
     (cl:let* ((bindings (mapcan #'(lambda (p)
-                                      (process-let-series-pair p type-alist nil))
-                                  pairs))
-                (*renames* (revappend bindings *renames*)))
+                                    (process-let-series-pair p type-alist nil))
+                                pairs))
+              (*renames* (revappend bindings *renames*)))
       (process-let-series-body ignore-vars forms bindings)))
- :trigger
+  :trigger
   (dolist (pair (cadr call) nil)
     (when (and (consp pair) (cdr pair) (produces-optimizable-series (cadr pair)))
       (return t)))
- :discriminator (produces-optimizable-series (car (last call))))
+  :discriminator (produces-optimizable-series (car (last call))))
 
 (setf (get 'cl:let 'series-optimizer) (get 'let 'series-optimizer))
 
@@ -241,21 +241,21 @@
 
 ;; EXTENSION
 (defS let* (pairs &rest body) "" cl:let*
- :optimizer
+  :optimizer
   (cl:multiple-value-bind (forms type-alist ignore-vars opt-decls)
       (decode-dcls body '(types ignores generic-opts))
     (declare (ignore opt-decls))
     (cl:let* ((old-top *renames*)
-	      (*renames* *renames*))
+              (*renames* *renames*))
       (dolist (p pairs)
         (setq *renames*
               (nconc (process-let-series-pair p type-alist nil) *renames*)))
       (process-let-series-body ignore-vars forms (ldiff *renames* old-top))))
- :trigger
+  :trigger
   (dolist (pair (cadr call) nil)
     (when (and (consp pair) (cdr pair) (produces-optimizable-series (cadr pair)))
       (return t)))
- :discriminator (produces-optimizable-series (car (last call))))
+  :discriminator (produces-optimizable-series (car (last call))))
 
 (setf (get 'cl:let* 'series-optimizer) (get 'let* 'series-optimizer))
 

@@ -37,13 +37,13 @@
 ;; This is only called from do-coercion
 (cl:defun add-dummy-source-frag (frag)
   (cl:let* ((ret (car (rets frag)))
-              (args (nxts ret))
-              (new-ret (car (rets (pass-through-frag (rets frag))))))
+            (args (nxts ret))
+            (new-ret (car (rets (pass-through-frag (rets frag))))))
     (dolist (a args)
       (-dflow ret a)
       (+dflow new-ret a))
     (annotate (code frag) (fr new-ret))
-    (setq *graph*  ;frag was stuck on wrong end
+    (setq *graph* ; frag was stuck on wrong end
           (cons (fr new-ret) (delete (fr new-ret) *graph*)))))
 
 ;; This is only called from mergify
@@ -55,7 +55,7 @@
         (cl:let ((ret (prv a)))
           (when (and (series-var-p ret) (not (series-var-p a)))
             (rrs 13 "~%Series to non-series data flow from:~%" (code (fr ret))
-                    "~%to:~%" (code (fr a))))
+                 "~%to:~%" (code (fr a))))
           (when (not (marked-p 1 (fr ret)))
             (push (fr ret) lambda-arg-frags)
             (when (and (not (series-var-p ret)) (series-var-p a))
@@ -71,9 +71,9 @@
             (cond (*series-implicit-map* (series-coerce a))
                   (t (wrs 28 nil "~%Non-series to series data flow from:~%"
                           (code (fr ret)) "~%to:~%" (code (fr a)))
-                     (add-physical-interface a))))))
-      ;;might have to de-series if a physical interface was required for
-      ;;every series input.
+                   (add-physical-interface a))))))
+      ;; might have to de-series if a physical interface was required for
+      ;; every series input.
       (maybe-de-series f))
     (dolist (f lambda-arg-frags)
       (when (and (series-var-p (car (rets f)))

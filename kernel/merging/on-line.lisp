@@ -138,7 +138,6 @@
 ;;; the off-line ports created are isolated, because they are on the
 ;;; outside of the expression as a whole.)
 
-
 ;; This is used for the variable renaming part of all kinds of dflow.
 ;; Rets must be saved either if they have no dflow from them (they are
 ;; outputs of the whole top level expression) or if there is a dflow
@@ -147,30 +146,29 @@
 
 (cl:defun handle-dflow (source handle-this-dflow &optional (kill-dflow t))
   (cl:let ((killable nil)
-	   (deadargs nil)
-	   (deadflows nil))	  
+           (deadargs nil)
+           (deadflows nil))
     (dolist (ret (rets source))
       (cl:let ((ret-killable (not (null (nxts ret)))))
         (dolist (arg (nxts ret))
-	  (cond ((not (cl:funcall handle-this-dflow ret arg))
-		 (setq ret-killable nil))
-		(t (nsubst (var ret) (var arg) (fr arg))
-		   (if kill-dflow
-		       (-dflow ret arg)
-		     (push (cons ret arg) deadflows))
-		   (-arg arg)
-		   (push arg deadargs)
-		   )))
-	(when ret-killable 
+          (cond ((not (cl:funcall handle-this-dflow ret arg))
+                 (setq ret-killable nil))
+                (t (nsubst (var ret) (var arg) (fr arg))
+                 (if kill-dflow
+                     (-dflow ret arg)
+                     (push (cons ret arg) deadflows))
+                 (-arg arg)
+                 (push arg deadargs))))
+        (when ret-killable
           (if kill-dflow
-	      (-ret ret))
-	  (push ret killable))))
+              (-ret ret))
+          (push ret killable))))
     (values killable deadargs deadflows)))
 
 ;; This is only called from non-series-merge
 (cl:defun implicit-epilog (frag)
   (setf (epilog frag) (flatten-prolog (merge-prologs (aux->prolog (aux frag))
-						     (prolog frag))))
+                                                     (prolog frag))))
   (setf (prolog frag) nil)
   (setf (aux frag) (simplify-aux (aux frag)))
   frag)
@@ -178,9 +176,9 @@
 ;; This is only called from non-series-merge
 (cl:defun eval-on-first-cycle (frag arg-frag)
   (cl:let ((b (new-var 'b))
-	   (c (new-var 'c))
-	   (lab (new-var 's))
-	   (flag (new-var 'terminate)))
+           (c (new-var 'c))
+           (lab (new-var 's))
+           (flag (new-var 'terminate)))
     (make-ports-off-line frag nil)
     (dolist (a (args frag))
       (when (and (series-var-p a) (null (off-line-exit a)))
@@ -188,15 +186,15 @@
     (make-inputs-off-line arg-frag nil)
     (nsubst b end frag)
     (setf (body frag)
-	  `((if ,flag (go ,c))
-	    ,@(flatten-prolog (merge-prologs (aux->prolog (aux frag)) (prolog frag)))
-	    ,lab ,@(body frag) (go ,lab)
-	    ,b ,@(epilog frag) (setq ,flag t)
-	    ,@(flatten-prolog (merge-prologs (aux->prolog (aux arg-frag))
-					     (prolog arg-frag)))
-	    ,c))
+          `((if ,flag (go ,c))
+            ,@(flatten-prolog (merge-prologs (aux->prolog (aux frag)) (prolog frag)))
+            ,lab ,@(body frag) (go ,lab)
+            ,b ,@(epilog frag) (setq ,flag t)
+            ,@(flatten-prolog (merge-prologs (aux->prolog (aux arg-frag))
+                                             (prolog arg-frag)))
+            ,c))
     (setf (aux arg-frag) (simplify-aux (aux arg-frag)))
-    (setf (aux frag)     (simplify-aux (aux frag)))
+    (setf (aux frag) (simplify-aux (aux frag)))
     (add-aux frag flag 'boolean nil)
 
     (setf (prolog frag) nil)
@@ -206,29 +204,29 @@
 ;; This is only called from non-series-merge-list
 (cl:defun non-series-merge (ret-frag arg-frag)
   (cl:multiple-value-bind (killable deadargs deadflows)
-	    (handle-dflow ret-frag
-			  #'(lambda (r a) (declare (ignore r)) (eq (fr a) arg-frag))
-			  nil) ; We'll kill rets after merging
+      (handle-dflow ret-frag
+                    #'(lambda (r a) (declare (ignore r)) (eq (fr a) arg-frag))
+                    nil) ; We'll kill rets after merging
     (when (not (non-series-p ret-frag))
       (if (non-series-p arg-frag)
-	  (implicit-epilog arg-frag)
-	(eval-on-first-cycle ret-frag arg-frag)))
+          (implicit-epilog arg-frag)
+          (eval-on-first-cycle ret-frag arg-frag)))
     (dolist (a deadargs)
       (pusharg a (fr a)))
     (cl:let ((result (merge-frags ret-frag arg-frag)))
       (dolist (r killable)
-	(-ret r))
+        (-ret r))
       (dolist (f deadflows)
-	(-dflow (car f) (cdr f)))
+        (-dflow (car f) (cdr f)))
       (dolist (a deadargs)
-	(-arg a))
+        (-arg a))
       result)))
 
 (cl:defun non-series-merge-list (&rest frags)
-  (declare (dynamic-extent frags))	  
+  (declare (dynamic-extent frags))
   (cl:let ((frag (pop frags)))
     (loop (when (null frags)
-	    (return frag))
+            (return frag))
           (setq frag (non-series-merge frag (pop frags))))))
 
 ;;; A graph of many frags is connected solely by on-line data
@@ -311,8 +309,8 @@
 ;; This is only called from check-termination
 (cl:defun make-set-flag-rather-than-terminate (frag)
   (cl:let* ((B (new-var 'bb))
-	    (C (new-var 'cc))
-	    (flag (new-var 'terminated)))
+            (C (new-var 'cc))
+            (flag (new-var 'terminated)))
     (make-ports-off-line frag nil)
     (dolist (a (args frag))
       (when (and (series-var-p a) (not (off-line-exit a)))
@@ -326,33 +324,33 @@
 (cl:defun make-test (and-of-ors)
   (if (null and-of-ors)
       t
-    (cl:let ((top-level-or nil) (residual-and-of-ors nil))
-      ;; Each of two equal ors would drop the other below.
-      (setq and-of-ors
-            (remove-duplicates and-of-ors
-                               :test #'(lambda (x y) (and (subsetp x y) (subsetp y x)))
-                               :from-end t))
-      (dolist (f (car and-of-ors))
-        (when (every #'(lambda (or) (member f or)) (cdr and-of-ors))
-          (push f top-level-or)
-          (setq and-of-ors (mapcar #'(lambda (or) (remove f or)) and-of-ors))))
-      (when (member nil and-of-ors) (setq and-of-ors nil))
-      (dolist (or and-of-ors)
-        (when (notany #'(lambda (other-or)
-                          (and (not (eq or other-or)) (subsetp other-or or)))
-                      and-of-ors)
-          (push or residual-and-of-ors)))
-      (setq residual-and-of-ors
-            (mapcar #'(lambda (or)
-                        (if (cdr or)
-			    `(or . ,or)
-			  (car or)))
-                    residual-and-of-ors))
-      (when residual-and-of-ors
-        (push `(and . ,(nreverse residual-and-of-ors)) top-level-or))
-      (cond ((null top-level-or) nil)
-            ((null (cdr top-level-or)) (car top-level-or))
-            (t `(or . ,(nreverse top-level-or)))))))
+      (cl:let ((top-level-or nil) (residual-and-of-ors nil))
+        ;; Each of two equal ors would drop the other below.
+        (setq and-of-ors
+              (remove-duplicates and-of-ors
+                                 :test #'(lambda (x y) (and (subsetp x y) (subsetp y x)))
+                                 :from-end t))
+        (dolist (f (car and-of-ors))
+          (when (every #'(lambda (or) (member f or)) (cdr and-of-ors))
+            (push f top-level-or)
+            (setq and-of-ors (mapcar #'(lambda (or) (remove f or)) and-of-ors))))
+        (when (member nil and-of-ors) (setq and-of-ors nil))
+        (dolist (or and-of-ors)
+          (when (notany #'(lambda (other-or)
+                            (and (not (eq or other-or)) (subsetp other-or or)))
+                        and-of-ors)
+            (push or residual-and-of-ors)))
+        (setq residual-and-of-ors
+              (mapcar #'(lambda (or)
+                          (if (cdr or)
+                              `(or . ,or)
+                              (car or)))
+                      residual-and-of-ors))
+        (when residual-and-of-ors
+          (push `(and . ,(nreverse residual-and-of-ors)) top-level-or))
+        (cond ((null top-level-or) nil)
+              ((null (cdr top-level-or)) (car top-level-or))
+              (t `(or . ,(nreverse top-level-or)))))))
 
 ;;; What a loop is still needed for.
 ;;;
@@ -390,7 +388,7 @@
   (cl:let ((entry (assoc frag *goals* :test #'eq)))
     (if entry
         (cdr entry)
-      (list (cons end (graph-needs (list frag) nil))))))
+        (list (cons end (graph-needs (list frag) nil))))))
 
 (cl:defun can-be-met-p (needs)
   "True if there is a flag for each of NEEDS."
@@ -443,8 +441,8 @@
 (cl:defun check-termination (*graph*)
   (block nil
     (cl:let ((counter 8.) (all-term-counters 0) (all-output-counters 0)
-	     (outputs nil) (terminations nil)
-	     (problem-terminations nil) all-terminated conditions current-label)
+             (outputs nil) (terminations nil)
+             (problem-terminations nil) all-terminated conditions current-label)
       (dofrags (f 1)
         (when (or (must-run f)
                   (some #'(lambda (r)
@@ -467,48 +465,48 @@
           (setq all-term-counters (+ all-term-counters counter))
           (setq counter (* 2 counter))))
 
-;;; first sweep to test connection of terms to outputs.
-;;; An output point can have dflow to other frags here, which don't
-;;; feed into it.  So its own mark must not go along with the dflow.
-      (dofrags (f 5)                                ; 5 = 1+4
-        (cl:let ((current-marks (logandc1 (+ 2 all-output-counters) ;strips out 2 bit
-					  (marks f))))
+      ;; first sweep to test connection of terms to outputs.
+      ;; An output point can have dflow to other frags here, which don't
+      ;; feed into it.  So its own mark must not go along with the dflow.
+      (dofrags (f 5) ; 5 = 1+4
+        (cl:let ((current-marks (logandc1 (+ 2 all-output-counters) ; strips out 2 bit
+                                          (marks f))))
           (dolist (a (all-nxts f))
             (when (marked-p 1 (fr a))
               (mark current-marks (fr a))))))
       (dolist (oentry outputs)
         (when (not (marked-p all-term-counters
-                             (cadr oentry))) ;99% of time will be marked
+                             (cadr oentry))) ; 99% of time will be marked
           (dolist (tentry terminations)
             (when (not (marked-p (car tentry) (cadr oentry)))
               (pushnew tentry problem-terminations)))))
       (when (null problem-terminations)
-	(return nil))
+        (return nil))
 
-;;; make the flags and get them initialized
-     (dolist (tentry problem-terminations)
-       (cl:let ((flag (make-set-flag-rather-than-terminate (cadr tentry))))
-         (dolist (oentry outputs)
-           (when (marked-p (car tentry) (cadr oentry))
-             (push flag (cddr oentry))))))
+      ;; make the flags and get them initialized
+      (dolist (tentry problem-terminations)
+        (cl:let ((flag (make-set-flag-rather-than-terminate (cadr tentry))))
+          (dolist (oentry outputs)
+            (when (marked-p (car tentry) (cadr oentry))
+              (push flag (cddr oentry))))))
 
-;;; second sweep to test connection of everything to outputs.
+      ;; second sweep to test connection of everything to outputs.
       (cl:let ((*graph* (reverse *graph*)))
-        (dofrags (f 3)                                       ; 3 = 1+2
-          (cl:let ((current-marks (logandc1 4 (marks f)))) ;strips out 4 bit
+        (dofrags (f 3) ; 3 = 1+2
+          (cl:let ((current-marks (logandc1 4 (marks f)))) ; strips out 4 bit
             (dolist (a (all-prvs f))
               (when (marked-p 1 (fr a))
                 (mark current-marks (fr a)))))))
       (setq all-terminated (make-test (mapcar #'cddr outputs)))
 
-;;; add conditionalization to each frag
+      ;; add conditionalization to each frag
       (setq conditions
             (mapcar #'(lambda (f)
                         (make-test
-                          (mapcar #'cddr
-                                  (remove-if-not #'(lambda (e)
-                                                     (marked-p (car e) f))
-                                                 outputs))))
+                         (mapcar #'cddr
+                                 (remove-if-not #'(lambda (e)
+                                                    (marked-p (car e) f))
+                                                outputs))))
                     *graph*))
       ;; could do some sorting here based on similarity between
       ;; conditions.
@@ -517,7 +515,7 @@
                  (frag (elt *graph* i)))
           (when (not (equal condition all-terminated))
             (make-outputs-off-line frag)
-            ;inputs are termination points and are already off-line if need be.
+            ;; inputs are termination points and are already off-line if need be.
             (when (or (= i 0) (not (equal condition (elt conditions (1- i))))
                       (find (elt *graph* (1- i)) problem-terminations :key #'cadr))
               (setq current-label (new-var 'skip))
@@ -526,9 +524,9 @@
                       (not (equal condition (elt conditions (1+ i))))
                       (find frag problem-terminations :key #'cadr))
               (setf (body frag) (nconc (body frag) `(,current-label)))))))
-;;; If all elements come from frags of this graph, a test at the start of each cycle is
-;;; enough.  It comes first of all, before the one that can skip the first frag.  If not,
-;;; the next element may never come.  So the test has to follow each setting of a flag.
+      ;; If all elements come from frags of this graph, a test at the start of each cycle is
+      ;; enough.  It comes first of all, before the one that can skip the first frag.  If not,
+      ;; the next element may never come.  So the test has to follow each setting of a flag.
       (when all-terminated
         (if (some #'(lambda (f)
                       (some #'(lambda (a)
@@ -536,21 +534,21 @@
                             (args f)))
                   *graph*)
             (go-when-needs-are-met *graph* (cons end (mapcar #'cdr outputs)))
-          (push `(if ,all-terminated (go ,end)) (body (car *graph*)))))
+            (push `(if ,all-terminated (go ,end)) (body (car *graph*)))))
       outputs)))
 
-(cl:defun on-line-merge (*graph*) ;merge everything, all dflow is on-line.
+(cl:defun on-line-merge (*graph*) ; merge everything, all dflow is on-line.
   (if (null (cdr *graph*))
       (car *graph*)
-    (cl:let ((frag nil) (needs nil))
-      (reset-marks 1)
-      (setq needs (graph-needs *graph* (check-termination *graph*)))
-      (dofrags (f)
-	(handle-dflow f
-          #'(lambda (r a) (declare (ignore r)) (marked-p 1 (fr a))))
-	(if (null frag)
-	    (setq frag f)
-	  (setq frag (merge-frags frag f))))
-      (reset-marks 0)
-      (push (list frag (cons end needs)) *goals*)
-      (maybe-de-series frag))))
+      (cl:let ((frag nil) (needs nil))
+        (reset-marks 1)
+        (setq needs (graph-needs *graph* (check-termination *graph*)))
+        (dofrags (f)
+          (handle-dflow f
+                        #'(lambda (r a) (declare (ignore r)) (marked-p 1 (fr a))))
+          (if (null frag)
+              (setq frag f)
+              (setq frag (merge-frags frag f))))
+        (reset-marks 0)
+        (push (list frag (cons end needs)) *goals*)
+        (maybe-de-series frag))))

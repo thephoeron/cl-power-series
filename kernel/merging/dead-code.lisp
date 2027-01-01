@@ -42,7 +42,7 @@
   (dofrags (f)
     (dolist (r (rets f))
       (when (and (free-out r) (null (nxts r)))
-	(kill-ret r)))
+        (kill-ret r)))
     (when (not (or (rets f) (must-run f)))
       (reap-frag f)))
   (setq *graph* (nreverse *graph*)))

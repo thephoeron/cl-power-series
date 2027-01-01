@@ -42,9 +42,7 @@
     `(cl:funcall ,gatherer ,item nil))
 
   (defmacro gather-result (gatherer)
-    `(cl:funcall ,gatherer nil t))
-
-) ; end of eval-when
+    `(cl:funcall ,gatherer nil t)))
 
 (cl:defun next-out (gatherer item)
   (gather-next gatherer item)
@@ -80,14 +78,14 @@
     (add-literal-aux frag ended 'boolean nil)
     `(tagbody (if ,ended (go ,end))
               (if (null ,started) (go ,next))
-       ,read  (if result-p (go ,at-end))
+      ,read (if result-p (go ,at-end))
               ,@(cdr tail)
-       ,next  ,@(ldiff (body frag) tail)
+      ,next ,@(ldiff (body frag) tail)
               (when (null ,started) (setq ,started t) (go ,read))
               (if result-p (go ,at-end))
               (go ,more)
-       ,end   (setq ,ended t)
-       ,more)))
+      ,end (setq ,ended t)
+      ,more)))
 
 ;; this assumes the frag is a one-in one-out collector and that if
 ;; there are wrappers, they are only relevant to the epilog.
@@ -95,51 +93,51 @@
 ;; The gatherer notes that, and ignores the values that come after.
 (cl:defun gathererify (frag)
   (cl:let* ((with-ends (goes-beyond-input-p frag))
-	    (code (cond (with-ends (gatherer-with-ends frag))
-			(t
-			 (when (off-line-spot (car (args frag)))
-			   (convert-to-reducer (car (args frag))))
-			 (if (contains-p end (body frag))
-		     (cl:let ((ended (new-var 'ended))
-			      (more (new-var 'more)))
-		       (add-literal-aux frag ended 'boolean nil)
-		       `(tagbody (if ,ended (go ,end))
-				 ,@(body frag)
-				 (go ,more)
-			  ,end   (setq ,ended t)
-			  ,more))
-			     `(tagbody ,@(body frag))))))
-	   (ecode `(progn ,@(epilog frag)))
-	   (wrps (wrappers frag)))
-   (setq ecode (apply-wrappers wrps ecode #'epilog-wrapper-p))
-   (setf (wrappers frag) (delete-if #'epilog-wrapper-p wrps))
-   (codify-1 (aux frag)
-	     (prolog frag)
-	     `((function (lambda (,(var (car (args frag))) result-p)
-			     ,@(if with-ends
-				   `(,code (when result-p ,ecode ,(var (car (rets frag)))))
-				 `((cond ((null result-p) ,code)
-					 (t ,ecode ,(var (car (rets frag)))))))))))))
+            (code (cond (with-ends (gatherer-with-ends frag))
+                        (t
+                         (when (off-line-spot (car (args frag)))
+                           (convert-to-reducer (car (args frag))))
+                         (if (contains-p end (body frag))
+                             (cl:let ((ended (new-var 'ended))
+                                      (more (new-var 'more)))
+                               (add-literal-aux frag ended 'boolean nil)
+                               `(tagbody (if ,ended (go ,end))
+                                         ,@(body frag)
+                                         (go ,more)
+                                 ,end (setq ,ended t)
+                                 ,more))
+                             `(tagbody ,@(body frag))))))
+            (ecode `(progn ,@(epilog frag)))
+            (wrps (wrappers frag)))
+    (setq ecode (apply-wrappers wrps ecode #'epilog-wrapper-p))
+    (setf (wrappers frag) (delete-if #'epilog-wrapper-p wrps))
+    (codify-1 (aux frag)
+              (prolog frag)
+              `((function (lambda (,(var (car (args frag))) result-p)
+                            ,@(if with-ends
+                                  `(,code (when result-p ,ecode ,(var (car (rets frag)))))
+                                  `((cond ((null result-p) ,code)
+                                          (t ,ecode ,(var (car (rets frag)))))))))))))
 
 (cl:defun frag-for-collector (collector *env*)
   (cl:let ((frag
-               (top-starting-series-expr collector
-                 (progn
-                   (when (not (eq-car collector 'lambda))
-                     (cl:let ((x (new-var 'gatherer)))
-                       (setq collector `(lambda (,x) (,collector ,x)))))
-                   (cl:multiple-value-bind (forms type-alist ignore-vars outs)
-                       (decode-dcls (cddr collector) '(types ignores opts))
-                     (cl:let* ((series-vars
-                                   (mapcar #'car
-                                           (remove-if-not
-                                             #'(lambda (e)
-                                                 (or (eq (cdr e) 'series)
-                                                     (eq-car (cdr e) 'series)))
-                                             type-alist))))
-                       (preprocess-body (cadr collector) series-vars
-                                        type-alist ignore-vars forms outs))))
-                                         nil)))
+            (top-starting-series-expr collector
+              (progn
+                (when (not (eq-car collector 'lambda))
+                  (cl:let ((x (new-var 'gatherer)))
+                    (setq collector `(lambda (,x) (,collector ,x)))))
+                (cl:multiple-value-bind (forms type-alist ignore-vars outs)
+                    (decode-dcls (cddr collector) '(types ignores opts))
+                  (cl:let* ((series-vars
+                             (mapcar #'car
+                                     (remove-if-not
+                                      #'(lambda (e)
+                                          (or (eq (cdr e) 'series)
+                                              (eq-car (cdr e) 'series)))
+                                      type-alist))))
+                    (preprocess-body (cadr collector) series-vars
+                                     type-alist ignore-vars forms outs))))
+              nil)))
     (when (not (and (frag-p frag)
                     (= 1 (length (args frag)))
                     (series-var-p (car (args frag)))
@@ -154,36 +152,36 @@
 
 (cl:defun gatherlet-1 (binder bindifier decls var-collector-pairs *env* body)
   (cl:let* ((frags (mapcar #'(lambda (p) (frag-for-collector (cadr p) *env*))
-			   var-collector-pairs))
-	    (stuff (mapcar #'gathererify frags))
-	    (fns (mapcar #'(lambda (p s) (cons (car p) (cl:funcall bindifier
-								   (cl:let ((f (car (last s))))
-								     (if (and (listp f)
-									      (eq (car f) 'locally))
-									 (car (last f))
-								       f)))))
-			 var-collector-pairs stuff))
-	    (fullbody `(,binder ,fns ,@decls ,@body)))
+                           var-collector-pairs))
+            (stuff (mapcar #'gathererify frags))
+            (fns (mapcar #'(lambda (p s) (cons (car p) (cl:funcall bindifier
+                                                                   (cl:let ((f (car (last s))))
+                                                                     (if (and (listp f)
+                                                                              (eq (car f) 'locally))
+                                                                         (car (last f))
+                                                                         f)))))
+                         var-collector-pairs stuff))
+            (fullbody `(,binder ,fns ,@decls ,@body)))
     (dolist (s (reverse stuff))
       (cl:let ((f (car (last s))))
         (setq fullbody (nconc (butlast s)
-			      (list (if (and (listp f)
-					     (eq (car f) 'locally))
-					(nconc (butlast f) (list fullbody))
-				      fullbody))))))
+                              (list (if (and (listp f)
+                                             (eq (car f) 'locally))
+                                        (nconc (butlast f) (list fullbody))
+                                        fullbody))))))
     (cl:let ((wrps (mapcan #'(lambda (f)
-			       (prog1 (frag-wrappers f) (setf (wrappers f) nil)))
-			   frags)))
+                               (prog1 (frag-wrappers f) (setf (wrappers f) nil)))
+                           frags)))
       (setq fullbody (apply-wrappers wrps fullbody)))
     fullbody))
 
-(cl:defun gathering-1 (binder bindifier  result-op decls var-collector-pairs *env* body)
+(cl:defun gathering-1 (binder bindifier result-op decls var-collector-pairs *env* body)
   (cl:let ((returns (mapcar #'(lambda (p) `(,result-op ,(car p)))
-			     var-collector-pairs)))
+                            var-collector-pairs)))
     (gatherlet-1 binder bindifier decls var-collector-pairs *env*
-		  `(,@body ,(if (= (length returns) 1)
-				(car returns)
-			      `(values ,@returns))))))
+                 `(,@body ,(if (= (length returns) 1)
+                               (car returns)
+                               `(values ,@returns))))))
 
 (eval-when (:load-toplevel :execute)
 
@@ -195,40 +193,38 @@
 
   (defmacro gatherer (collector &environment *env*)
     (unless (or (eq-car collector 'function)
-		   (eq-car collector 'lambda))
-    (cl:let ((x (new-var 'gather)))
-      (setq collector
-            `#'(lambda (,x)
-                 (cl:funcall ,collector (cl:funcall #'scan (collect ,x)))))))
-    (cl:let ((frag (frag-for-collector (if (eq-car collector 'function)
-					   (cadr collector)
-					 collector) *env*)))
-    (when (wrappers frag)
+                (eq-car collector 'lambda))
       (cl:let ((x (new-var 'gather)))
-        (setq frag (frag-for-collector
-                     `(lambda (,x) (funcall ,collector (scan (collect ,x))))
-                     *env*))))
-    (gathererify frag)))
+        (setq collector
+              `#'(lambda (,x)
+                   (cl:funcall ,collector (cl:funcall #'scan (collect ,x)))))))
+    (cl:let ((frag (frag-for-collector (if (eq-car collector 'function)
+                                           (cadr collector)
+                                           collector) *env*)))
+      (when (wrappers frag)
+        (cl:let ((x (new-var 'gather)))
+          (setq frag (frag-for-collector
+                      `(lambda (,x) (funcall ,collector (scan (collect ,x))))
+                      *env*))))
+      (gathererify frag)))
 
-(defmacro gatherlet (var-collector-pairs &environment *env* &body body)
-  (gatherlet-1 'cl:let #'list nil var-collector-pairs *env* body))
+  (defmacro gatherlet (var-collector-pairs &environment *env* &body body)
+    (gatherlet-1 'cl:let #'list nil var-collector-pairs *env* body))
 
-(defmacro fgatherlet (var-collector-pairs &environment *env* &body body)
-  (gatherlet-1 'cl:flet #'cdadr nil var-collector-pairs *env* body))
+  (defmacro fgatherlet (var-collector-pairs &environment *env* &body body)
+    (gatherlet-1 'cl:flet #'cdadr nil var-collector-pairs *env* body))
 
-(defmacro gathering (var-collector-pairs &environment *env* &body forms)
-  (cl:multiple-value-bind (decls body)
-      (dynamize-vars (mapcar #'car var-collector-pairs) forms #'eq)
-    (gathering-1 'cl:let #'list 'gather-result decls var-collector-pairs *env* body)))
+  (defmacro gathering (var-collector-pairs &environment *env* &body forms)
+    (cl:multiple-value-bind (decls body)
+        (dynamize-vars (mapcar #'car var-collector-pairs) forms #'eq)
+      (gathering-1 'cl:let #'list 'gather-result decls var-collector-pairs *env* body)))
 
-(defmacro fgathering (var-collector-pairs &environment *env* &body forms)
-  (cl:multiple-value-bind (decls body)
-      			  
-      (dynamize-vars (mapcar #'(lambda (x)
-						 `(function ,(car x)))
-						     var-collector-pairs)
-				     forms
-				     #'equal)
-    (gathering-1 'cl:flet #'cdadr 'fgather-result decls var-collector-pairs *env* body)))
+  (defmacro fgathering (var-collector-pairs &environment *env* &body forms)
+    (cl:multiple-value-bind (decls body)
 
-) ; end of eval-when
+        (dynamize-vars (mapcar #'(lambda (x)
+                                   `(function ,(car x)))
+                               var-collector-pairs)
+                       forms
+                       #'equal)
+      (gathering-1 'cl:flet #'cdadr 'fgather-result decls var-collector-pairs *env* body))))

@@ -30,25 +30,25 @@
   "Grab all the DECLARE expressions at the beginning of the list forms"
   (cl:let ((decls nil))
     (do* ((r forms (cdr r))
-	  (i (car r) (car r)))
-	 ((not (eq-car i 'declare)) (values decls r))
+          (i (car r) (car r)))
+         ((not (eq-car i 'declare)) (values decls r))
       (push i decls))))
 
 (cl:defun collect-decls (category decls)
   (mapcan #'(lambda (d)
-	      (remove-if-not #'(lambda (x)
-				 (string-equal (string-upcase (symbol-name (car x)))
-					       (string-upcase (symbol-name category))))
-			     (cdr d)))
-	  decls))
+              (remove-if-not #'(lambda (x)
+                                 (string-equal (string-upcase (symbol-name (car x)))
+                                               (string-upcase (symbol-name category))))
+                             (cdr d)))
+          decls))
 
 (cl:defun collect-other-decls (category decls)
   (mapcan #'(lambda (d)
-	      (remove-if #'(lambda (x)
-				 (string-equal (string-upcase (symbol-name (car x)))
-					       (string-upcase (symbol-name category))))
-			     (cdr d)))
-	  decls))
+              (remove-if #'(lambda (x)
+                             (string-equal (string-upcase (symbol-name (car x)))
+                                           (string-upcase (symbol-name category))))
+                         (cdr d)))
+          decls))
 
 (cl:defun merge-decs (decls)
   (when decls
@@ -61,15 +61,15 @@
 (cl:defun dynamize-vars (vars forms test)
   (cl:multiple-value-bind (declarations body) (extract-declarations forms)
     (cl:let ((indef (collect-declared 'indefinite-extent declarations))
-	     (notindecls (collect-other-decls 'indefinite-extent declarations)))
+             (notindecls (collect-other-decls 'indefinite-extent declarations)))
       (values
-        `(,@(when-bind (dynvars (set-difference vars indef :test test))			  
-	     `((declare ,(cons 'dynamic-extent dynvars))))
-	  ,@(when-bind (indefvars (set-difference indef vars :test test))
-	     `((declare ,(cons 'indefinite-extent indefvars))))	
-	  ,@(when notindecls
-	     `((declare ,@notindecls))))
-	body))))
+       `(,@(when-bind (dynvars (set-difference vars indef :test test))
+             `((declare ,(cons 'dynamic-extent dynvars))))
+         ,@(when-bind (indefvars (set-difference indef vars :test test))
+             `((declare ,(cons 'indefinite-extent indefvars))))
+         ,@(when notindecls
+             `((declare ,@notindecls))))
+       body))))
 
 (cl:defun variable-p (thing)
   "Return T if thing is a non-keyword symbol different from T and NIL"
@@ -77,10 +77,10 @@
 
 (cl:defun simple-quoted-lambda (form)
   (or (and (eq-car form 'cl:function)
-	   (eq-car (cadr form) 'cl:lambda)
-	   (every #'variable-p (cadr (cadr form))))
+           (eq-car (cadr form) 'cl:lambda)
+           (every #'variable-p (cadr (cadr form))))
       (and (eq-car form 'cl:lambda)
-	   (every #'variable-p (cadr form)))))
+           (every #'variable-p (cadr form)))))
 
 (cl:defun simple-quoted-lambda-arguments (form)
   (ecase (car form)
@@ -95,17 +95,17 @@
 (cl:defun nullable-p (typ)
   (or (member typ '(t null list boolean))
       (and (consp typ)
-	   (cl:let ((a (car typ)))
-	     (or (eq a 'null-or)
-		 (eq a 'list)
-		 (and (eq a 'or)
-		      (some #'nullable-p (cdr typ))))))))
+           (cl:let ((a (car typ)))
+             (or (eq a 'null-or)
+                 (eq a 'list)
+                 (and (eq a 'or)
+                      (some #'nullable-p (cdr typ))))))))
 
 (cl:defun make-nullable (typ)
   "Make a type specifier of the form: (or FOO NULL)"
   (if (nullable-p typ)
       typ
-    `(null-or ,typ)))
+      `(null-or ,typ)))
 
 (cl:defun type-or-list-of-type (typ)
   "Make a type specifier of the form: (or FOO (list FOO))"

@@ -33,10 +33,10 @@
 ;; Helping functions
 
 (cl:defun list-of-next (at-end list-of-generators)
- (mapcar #'(lambda (g) (do-next-in g at-end)) list-of-generators))
+  (mapcar #'(lambda (g) (do-next-in g at-end)) list-of-generators))
 
 (cl:defun values-of-next (at-end list-of-generators)
- (polyapply #'(lambda (g) (do-next-in g at-end)) list-of-generators))
+  (polyapply #'(lambda (g) (do-next-in g at-end)) list-of-generators))
 
 ;; HELPER
 ;;
@@ -45,17 +45,17 @@
 ;; the function will get processed right.
 (cl:defun handle-fn-arg (frag function params)
   (unless (or (and (eq-car function 'function)
-		   (or (symbolp (cadr function))
-		       (and (eq-car (cadr function) 'lambda)
-			    (every #'(lambda (a)
-				       (and (symbolp a)
-					    (not (member a lambda-list-keywords))))
-				   (cadr (cadr function))))))
-	      (and (eq-car function 'lambda)
-		   (every #'(lambda (a)
-			      (and (symbolp a)
-				   (not (member a lambda-list-keywords))))
-			  (cadr function))))
+                   (or (symbolp (cadr function))
+                       (and (eq-car (cadr function) 'lambda)
+                            (every #'(lambda (a)
+                                       (and (symbolp a)
+                                            (not (member a lambda-list-keywords))))
+                                   (cadr (cadr function))))))
+              (and (eq-car function 'lambda)
+                   (every #'(lambda (a)
+                              (and (symbolp a)
+                                   (not (member a lambda-list-keywords))))
+                          (cadr function))))
     (cl:let ((fn-var (new-var 'function)))
       (+arg (make-sym :var fn-var) frag)
       (setq params (nconc params (list function)))
@@ -76,7 +76,7 @@
   (declare (type list out-vars)
            (type list in-vars))
   (cl:let ((*in-series-expr* nil) (*not-straight-line-code* nil)
-	   (*user-names* nil) (*renames* *renames*) (fn-quoted? nil))
+           (*user-names* nil) (*renames* *renames*) (fn-quoted? nil))
     (when (eq-car fn 'lambda)
       (setq fn-quoted? t))
     (when (eq-car fn 'function)
@@ -93,23 +93,23 @@
             (+dflow (cdr entry) arg)))
         (dolist (entry free-outs)
           (cl:let ((new (make-sym :var (car entry)))
-                     (v (cdr entry)))
+                   (v (cdr entry)))
             (when (not (find (car entry) (args frag) :key #'var))
-	      (add-aux frag (car entry) t))
+              (add-aux frag (car entry) t))
             (setf (free-out new) v)
             (+ret new frag)
             (rplacd (assoc v *renames*) new))))
       (setq fn (if (not fn-quoted?)
-		   `(cl:funcall ,fn)
-		 `(,fn)))
-      (cond ((null out-vars) `((,@ fn ,@ in-vars)))
+                   `(cl:funcall ,fn)
+                   `(,fn)))
+      (cond ((null out-vars) `((,@fn ,@in-vars)))
             ((= (length out-vars) 1)
-             `((setq ,(car out-vars) (,@ fn ,@ in-vars))))
-            (t `((multiple-value-setq ,out-vars (,@ fn ,@ in-vars))))))))
+             `((setq ,(car out-vars) (,@fn ,@in-vars))))
+            (t `((multiple-value-setq ,out-vars (,@fn ,@in-vars))))))))
 
 ;; API
 (defS map-fn (type function &rest args)
-    "(map-fn type function &rest series-inputs)
+  "(map-fn type function &rest series-inputs)
 
 The higher-order function map-fn supports the general concept of
 mapping. The TYPE argument is a type specifier indicating the type of
@@ -123,34 +123,33 @@ function. The remaining arguments (if any) are all series. "
     (cond ((= n 1)
            (fragl ((function) (args)) ((items t))
                   ((items t)
-		   (list-of-generators list (mapcar #'generator args)))
-		  ()
-		  ()
+                   (list-of-generators list (mapcar #'generator args)))
+                  ()
+                  ()
                   ((setq items (cl:multiple-value-call function
-						       (values-of-next #'(lambda () (go end))
-								       list-of-generators))))
-		  ()
-		  ()
-		  :fun ; Assumes impure function for now
-		  ))
+                                                       (values-of-next #'(lambda () (go end))
+                                                                       list-of-generators))))
+                  ()
+                  ()
+                  :fun)) ; Assumes impure function for now
           (t (values-lists n (apply #'map-fn t
                                     #'(lambda (&rest vals)
                                         (multiple-value-list
-                                          (apply function vals)))
+                                         (apply function vals)))
                                     args)))))
- :optimizer
+  :optimizer
   (cl:let* ((types (decode-type-arg (must-be-quoted type)))
-	    (params nil)
-	    (frag (make-frag :impure :fun))
-	    (in-vars (n-gensyms (length args) (symbol-name '#:m-)))
-	    (out-vars (n-gensyms (length types) (symbol-name '#:items-)))
-	    (*state* nil))
+            (params nil)
+            (frag (make-frag :impure :fun))
+            (in-vars (n-gensyms (length args) (symbol-name '#:m-)))
+            (out-vars (n-gensyms (length types) (symbol-name '#:items-)))
+            (*state* nil))
     (dolist (var out-vars)
       (+ret (make-sym :var var :series-var-p t) frag))
     (setf (aux frag)
-	  (makeaux (mapcar #'list out-vars types)))
+          (makeaux (mapcar #'list out-vars types)))
     (multiple-value-setq (function params)
-      (handle-fn-arg frag function params))
+                         (handle-fn-arg frag function params))
     (setq params (mapcar #'retify (nconc params args)))
     (dolist (var in-vars)
       (+arg (make-sym :var var :series-var-p t) frag))
@@ -159,7 +158,7 @@ function. The remaining arguments (if any) are all series. "
 
 ;; OPTIMIZER
 (cl:defun scan-fn-opt (wrap-fn inclusive-p type init step
-                                 &optional (test nil test-p))
+                       &optional (test nil test-p))
   (cl:let* ((types (decode-type-arg (must-be-quoted type)))
             (params nil)
             (frag (make-frag :impure :fun))
@@ -177,52 +176,52 @@ function. The remaining arguments (if any) are all series. "
     (multiple-value-setq (step params) (handle-fn-arg frag step params))
     (when test-p
       (multiple-value-setq (test params)
-        (handle-fn-arg frag test params)))
+                           (handle-fn-arg frag test params)))
     (setq params (mapcar #'retify params))
     (setf (prolog frag) (makeprolog (handle-fn-call frag state-vars init
-nil)))
+                                                    nil)))
     (cl:let ((output-expr `(setq ,@(mapcan #'list out-vars state-vars))))
       (if (not inclusive-p)
           (setf (body frag)
                 `(,@(if test-p
                         `((if ,(car (handle-fn-call frag nil test
-state-vars))
+                                                    state-vars))
                               (go ,end))))
-                    ,output-expr
-                    ,(car (handle-fn-call frag state-vars step state-vars
-t))))
-        (cl:let ((done (new-var 'd)))
-          (add-literal-aux frag done 'boolean nil)
-          (setf (body frag)
-                `((if ,done (go ,end))
-                  ,(car (handle-fn-call frag (list done) test state-vars))
                   ,output-expr
-                  (if (not ,done)
-                      ,(car (handle-fn-call frag state-vars step state-vars
-t))))))))
+                  ,(car (handle-fn-call frag state-vars step state-vars
+                                        t))))
+          (cl:let ((done (new-var 'd)))
+            (add-literal-aux frag done 'boolean nil)
+            (setf (body frag)
+                  `((if ,done (go ,end))
+                    ,(car (handle-fn-call frag (list done) test state-vars))
+                    ,output-expr
+                    (if (not ,done)
+                        ,(car (handle-fn-call frag state-vars step state-vars
+                                              t))))))))
     (apply-frag frag params)))
 
 ;; OPTIMIZER
 (cl:defun collect-fn-opt (wrap-fn type inits function &rest args)
   (declare (type list args))
   (cl:let* ((types (decode-type-arg (must-be-quoted type)))
-	    (params nil)
-	    (frag (make-frag :impure :fun))
-	    (in-vars (n-gensyms (length args) (symbol-name '#:items-)))
-	    (out-vars (n-gensyms (length types) (symbol-name '#:c-)))
-	    (*state* nil))
+            (params nil)
+            (frag (make-frag :impure :fun))
+            (in-vars (n-gensyms (length args) (symbol-name '#:items-)))
+            (out-vars (n-gensyms (length types) (symbol-name '#:c-)))
+            (*state* nil))
     (when wrap-fn
       (add-wrapper frag wrap-fn))
     (dolist (var out-vars)
       (+ret (make-sym :var var) frag))
     (setf (aux frag)
-	  (makeaux (mapcar #'list out-vars types)))
+          (makeaux (mapcar #'list out-vars types)))
     (multiple-value-setq (inits params) (handle-fn-arg frag inits params))
     (multiple-value-setq (function params) (handle-fn-arg frag function params))
     (setq params (mapcar #'retify (nconc params args)))
     (dolist (var in-vars)
       (+arg (make-sym :var var :series-var-p t)
-            frag)) ;must be before other possible args
+            frag)) ; must be before other possible args
     (setf (prolog frag) (makeprolog (handle-fn-call frag out-vars inits nil)))
     (setf (body frag)
           (handle-fn-call frag out-vars function (append out-vars in-vars) t))
@@ -232,41 +231,40 @@ t))))))))
 (cl:defun basic-collect-list (items)
   (compiler-let ((*optimize-series-expressions* nil))
     (fragl ((items t)) ((lst))
-	   ((lastcons cons (list nil))
-	    (lst list))
-	   ()
-	   ((setq lst lastcons))
-	   ((setq lastcons (setf (cdr lastcons) (cons items nil))))	   
+           ((lastcons cons (list nil))
+            (lst list))
+           ()
+           ((setq lst lastcons))
+           ((setq lastcons (setf (cdr lastcons) (cons items nil))))
            ((setq lst (cdr lst)))
-	   ()
-	   nil
-	   )))
+           ()
+           nil)))
 
 (cl:defun scan-multi-out->scan-list-out (fn type init step test)
   (compiler-let ((*optimize-series-expressions* nil))
     (cl:let ((n (length (decode-type-arg type))))
       (cl:flet ((new-init () (forceL n (multiple-value-list (cl:funcall init))))
-		(new-step (state) (forceL n (multiple-value-list (apply step state))))
-		(new-test (state) (apply test state)))
-	(declare (indefinite-extent #'new-init #'new-step #'new-test))
+                (new-step (state) (forceL n (multiple-value-list (apply step state))))
+                (new-test (state) (apply test state)))
+        (declare (indefinite-extent #'new-init #'new-step #'new-test))
         (cl:funcall fn t #'new-init #'new-step #'new-test)))))
 
 (defmacro encapsulated-macro (encapsulating-fn scanner-or-collector)
   (unless (or (eq-car encapsulating-fn 'function)
-	      (eq-car encapsulating-fn 'lambda))
+              (eq-car encapsulating-fn 'lambda))
     (ers 68 "~%First ENCAPSULATING arg " encapsulating-fn
          " is not quoted function."))
   (cond ((and (or (eq-car scanner-or-collector 'scan-fn)
                   (eq-car scanner-or-collector 'scan-fn-inclusive))
               (= (length scanner-or-collector) 5))
          (cl:let ((body `(basic-collect-list
-                             (scan-multi-out->scan-list-out
-                               #',(car scanner-or-collector)
-                               ,@(cdr scanner-or-collector)))))
+                          (scan-multi-out->scan-list-out
+                           #',(car scanner-or-collector)
+                           ,@(cdr scanner-or-collector)))))
            `(cl:let ((data ,(cl:funcall (eval encapsulating-fn) body)))
               ;; The type has the number of outputs, also when there are no elements.
               (values-lists (length (decode-type-arg ,(cadr scanner-or-collector)))
-			    (scan data)))))
+                            (scan data)))))
         ((eq-car scanner-or-collector 'collect-fn)
          (cl:funcall (eval encapsulating-fn) scanner-or-collector))
         (t (ers 69 "~%Malformed second arg to ENCAPSULATING arg "
@@ -274,18 +272,18 @@ t))))))))
 
 ;; API
 (defS encapsulated (encapsulating-fn scanner-or-collector)
-    "Specifies an encapsulating form to be used with a scanner or collector."
+  "Specifies an encapsulating form to be used with a scanner or collector."
   encapsulated-macro
- :optimizer
+  :optimizer
   (progn
     (unless (or (eq-car encapsulating-fn 'function)
-		(eq-car encapsulating-fn 'lambda))
+                (eq-car encapsulating-fn 'lambda))
       (ers 68 "~%First ENCAPSULATING arg " encapsulating-fn
            " is not quoted function."))
     (cond ((and (or (eq-car scanner-or-collector 'scan-fn)
                     (eq-car scanner-or-collector 'scan-fn-inclusive))
                 (= (length scanner-or-collector) 5))
-            (apply #'scan-fn-opt encapsulating-fn
+           (apply #'scan-fn-opt encapsulating-fn
                   (eq-car scanner-or-collector 'scan-fn-inclusive)
                   (cdr scanner-or-collector)))
           ((eq-car scanner-or-collector 'collect-fn)
@@ -293,71 +291,68 @@ t))))))))
           (t (ers 69 "~%Malformed second arg to ENCAPSULATING arg "
                   scanner-or-collector "."))))
 
- :trigger t
- :discriminator (or (eq-car (caddr call) 'scan-fn)
-                    (eq-car (caddr call) 'scan-fn-inclusive)))
+  :trigger t
+  :discriminator (or (eq-car (caddr call) 'scan-fn)
+                     (eq-car (caddr call) 'scan-fn-inclusive)))
 
 ;;needed because collect-fn is macro
 (cl:defun basic-collect-fn (inits function &rest args)
-  (declare (dynamic-extent args))	  
+  (declare (dynamic-extent args))
   (declare (type list args))
   (cl:flet ((gen-unopt ()
-	      (compiler-let ((*optimize-series-expressions* nil))
-	        (fragl ((inits) (function) (args))
-		       ((result))
-		       ((result t (cl:funcall inits))
-			(list-of-generators list (mapcar #'generator args)))
-		       ()
-		       ()
-		       ((setq result (cl:multiple-value-call function
-							     result
-							     (values-of-next #'(lambda () (go end))
-									     list-of-generators))))
-		       ()
-		       ()
-		       :fun		; assumes function is impure for now
-		       ))))
+              (compiler-let ((*optimize-series-expressions* nil))
+                (fragl ((inits) (function) (args))
+                       ((result))
+                       ((result t (cl:funcall inits))
+                        (list-of-generators list (mapcar #'generator args)))
+                       ()
+                       ()
+                       ((setq result (cl:multiple-value-call function
+                                                             result
+                                                             (values-of-next #'(lambda () (go end))
+                                                                             list-of-generators))))
+                       ()
+                       ()
+                       :fun)))) ; assumes function is impure for now
     (eoptif-q
-        (funcase (fun inits)
-	  ((name anonymous)
-	   (efragl ((function) (args))
-		   `(((result))
-		     ((result t (,(if (symbolp fun) fun (process-fn fun))))
-		      (list-of-generators list (mapcar #'generator args)))
-		     ()
-		     ()
-		     ((setq result (cl:multiple-value-call function
-							   result
-							   (values-of-next #'(lambda () (go end))
-									   list-of-generators))))
-		     ()
-		     ()
-		     :fun		; assumes function is impure for now
-		     )))
-            (t
-	     (funcase (f function)
-	       ((name anonymous)
-		(efragl ((inits) (args)) 
-			`(((result))
-			  ((result t (cl:funcall inits))
-			   (list-of-generators list (mapcar #'generator args)))
-			  ()
-			  ()
-			  ((setq result (cl:multiple-value-call (function ,f)
-								result
-								(values-of-next #'(lambda () (go end))
-										list-of-generators))))
-			  ()
-			  ()
-			  :fun		; assumes function is impure for now
-			  )))
-	       (t
-		(gen-unopt)))))
+      (funcase (fun inits)
+        ((name anonymous)
+         (efragl ((function) (args))
+                 `(((result))
+                   ((result t (,(if (symbolp fun) fun (process-fn fun))))
+                    (list-of-generators list (mapcar #'generator args)))
+                   ()
+                   ()
+                   ((setq result (cl:multiple-value-call function
+                                                         result
+                                                         (values-of-next #'(lambda () (go end))
+                                                                         list-of-generators))))
+                   ()
+                   ()
+                   :fun))) ; assumes function is impure for now
+        (t
+         (funcase (f function)
+           ((name anonymous)
+            (efragl ((inits) (args))
+                    `(((result))
+                      ((result t (cl:funcall inits))
+                       (list-of-generators list (mapcar #'generator args)))
+                      ()
+                      ()
+                      ((setq result (cl:multiple-value-call (function ,f)
+                                                            result
+                                                            (values-of-next #'(lambda () (go end))
+                                                                            list-of-generators))))
+                      ()
+                      ()
+                      :fun))) ; assumes function is impure for now
+           (t
+            (gen-unopt)))))
       (gen-unopt))))
 
 ;; API
 (defS collect-fn (type inits function &rest args)
-   "(collect-fn type init-function function &rest args)
+  "(collect-fn type init-function function &rest args)
 
 Computes a cumulative value by applying FUNCTION to the elements of ITEMS.
 INIT-FUNCTION specifies the initial value(s).  Like COLLECTING-FN, but
@@ -366,17 +361,17 @@ only the last element of each series is returned."
     (setq args (copy-list args))
     (cond ((= n 1) (apply #'basic-collect-fn inits function args))
           (t (values-list
-               (apply #'basic-collect-fn
-                      #'(lambda ()
-                          (forceL n (multiple-value-list (cl:funcall inits))))
-                      #'(lambda (state &rest args)
-			  (declare (dynamic-extent args))	  
-                          (forceL n (multiple-value-list
-                                      (apply function (nconc state args)))))
-                      args)))))
- :optimizer
+              (apply #'basic-collect-fn
+                     #'(lambda ()
+                         (forceL n (multiple-value-list (cl:funcall inits))))
+                     #'(lambda (state &rest args)
+                         (declare (dynamic-extent args))
+                         (forceL n (multiple-value-list
+                                    (apply function (nconc state args)))))
+                     args)))))
+  :optimizer
   (apply #'collect-fn-opt nil type inits function args)
- :trigger t)
+  :trigger t)
 
 ;;; Hint to users: to avoid inits, add an extra init that acts like a flag.
 
@@ -402,37 +397,36 @@ where s1[j],...,sn[j] are the j'th elements of the n input series.
     (cond ((= n 1)
            (fragl ((inits) (function) (args)) ((result t))
                   ((result t (cl:funcall inits))
-		   (list-of-generators list (mapcar #'generator args)))
-		  ()
-		  ()
+                   (list-of-generators list (mapcar #'generator args)))
+                  ()
+                  ()
                   ((setq result (cl:multiple-value-call function
-							result
-							(values-of-next #'(lambda () (go end))
-									list-of-generators))))
-		  ()
-		  ()
-		  :fun ; assumes function is impure for now
-		  ))
+                                                        result
+                                                        (values-of-next #'(lambda () (go end))
+                                                                        list-of-generators))))
+                  ()
+                  ()
+                  :fun)) ; assumes function is impure for now
           (t (values-lists n
                            (apply #'collecting-fn t
                                   #'(lambda ()
                                       (forceL n (multiple-value-list (cl:funcall inits))))
                                   #'(lambda (state &rest args)
-				      (declare (dynamic-extent args))	  
+                                      (declare (dynamic-extent args))
                                       (forceL n (multiple-value-list
                                                  (apply function (append state args)))))
                                   args)))))
   :optimizer
   (cl:let* ((types (decode-type-arg (must-be-quoted type)))
-	    (params nil)
-	    (frag (make-frag :impure :fun))
-	    (in-vars (n-gensyms (length args) (symbol-name '#:items-)))
-	    (out-vars (n-gensyms (length types) (symbol-name '#:c-)))
-	    (*state* nil))
+            (params nil)
+            (frag (make-frag :impure :fun))
+            (in-vars (n-gensyms (length args) (symbol-name '#:items-)))
+            (out-vars (n-gensyms (length types) (symbol-name '#:c-)))
+            (*state* nil))
     (dolist (var out-vars)
       (+ret (make-sym :var var :series-var-p t) frag))
     (setf (aux frag)
-	  (makeaux (mapcar #'list out-vars types)))
+          (makeaux (mapcar #'list out-vars types)))
     (multiple-value-setq (inits params) (handle-fn-arg frag inits params))
     (multiple-value-setq (function params) (handle-fn-arg frag function params))
     (setq params (mapcar #'retify (nconc params args)))
@@ -465,23 +459,22 @@ not part of the output."
     (cond ((= n 1)
            (fragl ((init) (step) (test)) ((prior-state t))
                   ((state t (cl:funcall init))
-		   (prior-state t))
-		  ()
+                   (prior-state t))
+                  ()
                   ()
                   ((if (cl:funcall test state) (go end))
                    (prog1 (setq prior-state state)
                      (setq state (cl:funcall step state))))
-		  ()
-		  ()
-		  :fun ; assumes init step and test are impure for now
-		  ))
+                  ()
+                  ()
+                  :fun)) ; assumes init step and test are impure for now
           (t (cl:let ((data (scan-multi-out->scan-list-out
-                                #'scan-fn type init step test)))
+                             #'scan-fn type init step test)))
                (values-lists n data)))))
   :optimizer
   (if test-p
       (scan-fn-opt nil nil type init step test)
-    (scan-fn-opt nil nil type init step)))
+      (scan-fn-opt nil nil type init step)))
 
 ;; API
 (defS scan-fn-inclusive (type init step test)
@@ -503,19 +496,18 @@ part of the output."
     (cond ((= n 1)
            (fragl ((init) (step) (test)) ((prior-state t))
                   ((state t (cl:funcall init))
-		   (prior-state t) (done t nil))
-		  ()
+                   (prior-state t) (done t nil))
+                  ()
                   ()
                   ((if done (go end))
                    (setq done (cl:funcall test state))
                    (prog1 (setq prior-state state)
                      (if (not done) (setq state (cl:funcall step state)))))
                   ()
-		  ()
-		  :fun ; assumes init step and test are impure for now
-		  ))
+                  ()
+                  :fun)) ; assumes init step and test are impure for now
           (t (cl:let ((data (scan-multi-out->scan-list-out
-                                #'scan-fn-inclusive type init step test)))
+                             #'scan-fn-inclusive type init step test)))
                (values-lists n data)))))
   :optimizer
   (scan-fn-opt nil t type init step test))
@@ -525,24 +517,24 @@ part of the output."
 ;; CODEGEN
 (cl:defun mapit (type fn args)
   (if (not (symbolp fn))
-      `(map-fn ',type (function ,fn) ,@ args)
-    (cl:let ((vars (do ((a args (cdr a))
-                        (l nil (cons (gensym "V-") l)))
-                       ((null a) (return l)))))
-      `(map-fn ',type (function (lambda ,vars (,fn ,@ vars))) ,@ args))))
+      `(map-fn ',type (function ,fn) ,@args)
+      (cl:let ((vars (do ((a args (cdr a))
+                          (l nil (cons (gensym "V-") l)))
+                         ((null a) (return l)))))
+        `(map-fn ',type (function (lambda ,vars (,fn ,@vars))) ,@args))))
 
 ;; put on #M
 (cl:defun abbreviated-map-fn-reader (stream subchar arg)
-    (declare (ignore stream subchar))
+  (declare (ignore stream subchar))
   (case arg
-    ((nil) '\#M) ;the macros actually do the work.
+    ((nil) '\#M) ; the macros actually do the work.
     (1 '\#1M)
     (2 '\#2M)
     (3 '\#3M)
     (4 '\#4M)
     (5 '\#5M)
     (otherwise
-      (error "The numeric argument to #M must be between 1 and 5 inclusive"))))
+     (error "The numeric argument to #M must be between 1 and 5 inclusive"))))
 
 ; (set-dispatch-macro-character #\# #\M (cl:function abbreviated-map-fn-reader))
 
@@ -565,4 +557,4 @@ part of the output."
 Like COLLECT, but any output that would have been returned is
 discarded.  In particular, no results are consed at all."
   (fragl ((items t)) (nil) () () () () () () nil)
- :trigger t)
+  :trigger t)

@@ -36,7 +36,7 @@
 
 (cl:defun make-inputs-off-line (frag off-line-exit)
   (dolist (in (find-on-line (args frag)))
-    (when (not (marked-p 1 (fr (prv in)))) ;needed by check-termination
+    (when (not (marked-p 1 (fr (prv in)))) ; needed by check-termination
       (cl:let ((-X- (new-var '-xx-)))
         (setf (off-line-spot in) -X-)
         (setf (off-line-exit in) off-line-exit)
@@ -46,7 +46,7 @@
   (dolist (out (find-on-line (rets frag)))
     (when (or (null (nxts out))
               (some #'(lambda (in)
-                        (not (marked-p 1 (fr in)))) ;needed by check-termination
+                        (not (marked-p 1 (fr in)))) ; needed by check-termination
                     (nxts out)))
       (cl:let ((-X- (new-var '-x-)))
         (setf (off-line-spot out) -X-)

@@ -30,81 +30,79 @@
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
-;;; This tries to get a correct init in situations where NIL won't do.
+  ;; This tries to get a correct init in situations where NIL won't do.
 
-;; This function converts a type to a "canonical" type.  Mainly meant
-;; to handle things that have been deftype'd.  We want to convert that
-;; deftype'd thing to the underlying Lisp type.  
-#+cmu
-(cl:defun canonical-type (type)
-  (kernel:type-specifier (c::specifier-type (if (and (not (atom type))
-                                                     (eq 'quote (first type)))
-                                                (cdr type)
-					      type))))
+  ;; This function converts a type to a "canonical" type.  Mainly meant
+  ;; to handle things that have been deftype'd.  We want to convert that
+  ;; deftype'd thing to the underlying Lisp type.
+  #+cmu
+  (cl:defun canonical-type (type)
+    (kernel:type-specifier (c::specifier-type (if (and (not (atom type))
+                                                       (eq 'quote (first type)))
+                                                  (cdr type)
+                                                  type))))
 
-#+CLISP
-(cl:defun canonical-type (type)
-  (ext:type-expand type))
+  #+CLISP
+  (cl:defun canonical-type (type)
+    (ext:type-expand type))
 
-#-(or cmu clisp)
-(cl:defun canonical-type (type)
-  type)
+  #- (or cmu clisp)
+  (cl:defun canonical-type (type)
+    type)
 
-;; toy@rtp.ericsson.se:
-;; Actually, to be correct, we need to be more careful about how we
-;; init things because CLtL2 says it's wrong and CMU Lisp complains
-;; and fails if we don't init things correctly.  In particular, we
-;; need to handle the case of arrays, strings, and "(member t)" that
-;; is used in a few places.  I think all cases that occur in the test
-;; suite are handled here.
+  ;; toy@rtp.ericsson.se:
+  ;; Actually, to be correct, we need to be more careful about how we
+  ;; init things because CLtL2 says it's wrong and CMU Lisp complains
+  ;; and fails if we don't init things correctly.  In particular, we
+  ;; need to handle the case of arrays, strings, and "(member t)" that
+  ;; is used in a few places.  I think all cases that occur in the test
+  ;; suite are handled here.
 
-;; fdmm: LOCALLY makes this unnecessary. Return NIL whenever not sure it works.
+  ;; fdmm: LOCALLY makes this unnecessary. Return NIL whenever not sure it works.
 
-(cl:defun zero-of-type (type)
-  "The number 0 as TYPE has it, or NIL if it has none, as in (INTEGER 1)."
-  (cl:let ((zero (ignore-errors (coerce-maybe-fold 0 type))))
-    (when (typep zero type)
-      zero)))
+  (cl:defun zero-of-type (type)
+    "The number 0 as TYPE has it, or NIL if it has none, as in (INTEGER 1)."
+    (cl:let ((zero (ignore-errors (coerce-maybe-fold 0 type))))
+      (when (typep zero type)
+        zero)))
 
-(cl:defun init-elem (type)
-  (cl:let ((var-type (canonical-type type)))
-    (cond ((subtypep var-type 'complex)
-           (cond ((atom var-type) ;; Plain old complex
-                  #C(0.0 0.0))
-                 ((and (eq-car var-type 'complex)
-                       (cdr var-type))
-                  ;; Can find elem-type.
-                  ;; With rational parts, 0 isn't of the type either.
-                  (cl:let* ((part (zero-of-type (cadr var-type)))
-			    (zero (when part (complex part))))
-                    (when (typep zero var-type)
-		      zero)))
-                 (t
-                  ;; BUG: Can't find elem-type.
-		  nil)))
-          ((subtypep var-type 'number)
-           (zero-of-type var-type))
-          ((subtypep var-type 'cons)
-	   nil)
-          ((typep nil var-type)
-           ;; Use NIL as the initializer if the resulting type would
-           ;; be t for the given implementation.
-           nil)
-          ((subtypep var-type 'sequence)
-	   nil
-	   ;;#+:ignore ; I can't ignore (at least in CMUCL)!! Why?
-           (cl:multiple-value-bind (arr len elem-type)
-               (decode-seq-type `',var-type)
-             (declare (ignore arr elem-type))
-             ;; BUG: Only as good as DECODE-SEQ-TYPE.
-             (make-sequence var-type (or len 0))))
-          ((subtypep var-type 'array)
-	   nil)
-          ((eq t (upgraded-array-element-type var-type))
-           ;; Use NIL as the initializer if the resulting type would
-           ;; be t for the given implementation.
-           nil)
-          (t
-	   nil))))
-
-) ; end of eval-when
+  (cl:defun init-elem (type)
+    (cl:let ((var-type (canonical-type type)))
+      (cond ((subtypep var-type 'complex)
+             (cond ((atom var-type) ; Plain old complex
+                    #C (0.0 0.0))
+                   ((and (eq-car var-type 'complex)
+                         (cdr var-type))
+                    ;; Can find elem-type.
+                    ;; With rational parts, 0 isn't of the type either.
+                    (cl:let* ((part (zero-of-type (cadr var-type)))
+                              (zero (when part (complex part))))
+                      (when (typep zero var-type)
+                        zero)))
+                   (t
+                    ;; BUG: Can't find elem-type.
+                    nil)))
+            ((subtypep var-type 'number)
+             (zero-of-type var-type))
+            ((subtypep var-type 'cons)
+             nil)
+            ((typep nil var-type)
+             ;; Use NIL as the initializer if the resulting type would
+             ;; be t for the given implementation.
+             nil)
+            ((subtypep var-type 'sequence)
+             nil
+             ;; #+:ignore ; I can't ignore (at least in CMUCL)!! Why?
+             (cl:multiple-value-bind (arr len elem-type)
+                 (decode-seq-type `',var-type)
+               (declare (ignore arr elem-type))
+               ;; BUG: Only as good as DECODE-SEQ-TYPE.
+               (make-sequence var-type (or len 0))))
+            ((subtypep var-type 'array)
+             nil)
+            ((eq t (upgraded-array-element-type var-type))
+             ;; Use NIL as the initializer if the resulting type would
+             ;; be t for the given implementation.
+             nil)
+            (t
+             nil)))))

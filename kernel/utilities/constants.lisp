@@ -28,173 +28,171 @@
 
 #-allegro
 (eval-when (:compile-toplevel :load-toplevel :execute)
-(defmacro coerce-maybe-fold (thing type)
-  `(coerce ,thing ,type))
-)
+  (defmacro coerce-maybe-fold (thing type)
+    `(coerce ,thing ,type)))
 
 #+allegro
 (eval-when (:compile-toplevel :load-toplevel :execute)
-;;; Here are some changes from Joe Marshall who says that "Franz
-;;; Allegro doesn't fold constants in coerce, so you end up calling it
-;;; a *lot*.  This alleviates a fair amount of the pain."
+  ;; Here are some changes from Joe Marshall who says that "Franz
+  ;; Allegro doesn't fold constants in coerce, so you end up calling it
+  ;; a *lot*.  This alleviates a fair amount of the pain."
 
-;;;
-;;; Constant folding
-;;;
+  ;;
+  ;; Constant folding
+  ;;
 
-;;; The basic problem is that Allegro returns NIL
-;;; for (constantp '(+ 2 3))
-;;; The function (foldable-constant-expression-p '(+ 2 3) nil)
-;;; returns T.
+  ;; The basic problem is that Allegro returns NIL
+  ;; for (constantp '(+ 2 3))
+  ;; The function (foldable-constant-expression-p '(+ 2 3) nil)
+  ;; returns T.
 
-(defconst-once /foldable-operator-table/ (make-hash-table))
-(defconst-once /unfoldable-operator-table/ (make-hash-table))
+  (defconst-once /foldable-operator-table/ (make-hash-table))
+  (defconst-once /unfoldable-operator-table/ (make-hash-table))
 
-(defmacro declare-foldable-constant-operators (&rest names)
-  `(eval-when (:compile-toplevel :load-toplevel :execute)
-     (dolist (name (quote (,@names)))
-       (setf (gethash name /foldable-operator-table/) t))))
+  (defmacro declare-foldable-constant-operators (&rest names)
+    `(eval-when (:compile-toplevel :load-toplevel :execute)
+       (dolist (name (quote (,@names)))
+         (setf (gethash name /foldable-operator-table/) t))))
 
-(defmacro declare-unfoldable-constant-operators (&rest names)
-  `(eval-when (:compile-toplevel :load-toplevel :execute)
-     (dolist (name (quote (,@names)))
-       (setf (gethash name /unfoldable-operator-table/) t))))
+  (defmacro declare-unfoldable-constant-operators (&rest names)
+    `(eval-when (:compile-toplevel :load-toplevel :execute)
+       (dolist (name (quote (,@names)))
+         (setf (gethash name /unfoldable-operator-table/) t))))
 
-(declare-foldable-constant-operators
- * + - / /= 1+ 1- < <= = > >=
- abs acos acosh alpha-char-p alphanumericp arrayp ash asin asinh atan atanh atom
- assert
+  (declare-foldable-constant-operators
+   * + - / /= 1+ 1- < <= = > >=
+   abs acos acosh alpha-char-p alphanumericp arrayp ash asin asinh atan atanh atom
+   assert
 
- block both-case-p byte
+   block both-case-p byte
 
- caaaar caaadr caaar caadar caaddr caadr caar cadaar cadadr cadar caddar cadddr caddr
- cadr car cdaaar cdaadr cdaar cdadar cdaddr cdadr cdar cddaar cddadr
- cddar cdddar cddddr cdddr cddr cdr ceiling char-code char-downcase char-equal
- char-greaterp char-int char-lessp char-name char-not-equal char-not-greaterp
- char-not-lessp char-upcase char/= char< char<= char= char> char>= character
- characterp cis code-char coerce complex complexp concatenate conjugate
- consp constantp cos cosh
+   caaaar caaadr caaar caadar caaddr caadr caar cadaar cadadr cadar caddar cadddr caddr
+   cadr car cdaaar cdaadr cdaar cdadar cdaddr cdadr cdar cddaar cddadr
+   cddar cdddar cddddr cdddr cddr cdr ceiling char-code char-downcase char-equal
+   char-greaterp char-int char-lessp char-name char-not-equal char-not-greaterp
+   char-not-lessp char-upcase char/= char< char<= char= char> char>= character
+   characterp cis code-char coerce complex complexp concatenate conjugate
+   consp constantp cos cosh
 
- denominator digit-char digit-char-p double-float
+   denominator digit-char digit-char-p double-float
 
- eighth endp eq eql equal equalp evenp exp expt
+   eighth endp eq eql equal equalp evenp exp expt
 
- fceiling ffloor fifth first float float-digits float-precision float-radix float-sign
- floatp floor fourth fround ftruncate
+   fceiling ffloor fifth first float float-digits float-precision float-radix float-sign
+   floatp floor fourth fround ftruncate
 
- gcd graphic-char-p
+   gcd graphic-char-p
 
- identity imagpart integer-decode-float integer-length integerp isqrt
+   identity imagpart integer-decode-float integer-length integerp isqrt
 
- keywordp
+   keywordp
 
- lcm ldb ldb-test length listp list-length locally log logand logandc1 logandc2
- logbitp logcount logeqv logior lognand lognor lognot logorc1 logorc2 logtest
- logxor lower-case-p
+   lcm ldb ldb-test length listp list-length locally log logand logandc1 logandc2
+   logbitp logcount logeqv logior lognand lognor lognot logorc1 logorc2 logtest
+   logxor lower-case-p
 
- max min minusp mod
+   max min minusp mod
 
- name-char ninth not null numberp numerator
+   name-char ninth not null numberp numerator
 
- oddp
+   oddp
 
- phase plusp progn
+   phase plusp progn
 
- rationalp realp realpart rem rest round
+   rationalp realp realpart rem rest round
 
- seventh sin single-float sinh sixth sqrt standard-char-p string-equal string-greaterp
- string-lessp string-not-equal string-not-greaterp string-not-lessp string/= string<
- string<= string= string> string>= stringp symbolp
+   seventh sin single-float sinh sixth sqrt standard-char-p string-equal string-greaterp
+   string-lessp string-not-equal string-not-greaterp string-not-lessp string/= string<
+   string<= string= string> string>= stringp symbolp
 
- tailp tan tanh tenth third truncate typep
+   tailp tan tanh tenth third truncate typep
 
- zerop
- )
+   zerop)
 
-;; a few macros that aren't worth the bother
-;; to walk, stuff that we know won't fold, etc.
+  ;; a few macros that aren't worth the bother
+  ;; to walk, stuff that we know won't fold, etc.
 
-(declare-unfoldable-constant-operators
- case
- cons
- check-type
- do
- dolist
- dotimes
- ecase
- lambda
- loop
- random)
+  (declare-unfoldable-constant-operators
+   case
+   cons
+   check-type
+   do
+   dolist
+   dotimes
+   ecase
+   lambda
+   loop
+   random)
 
-(cl:defun foldable-constant-expression-p (expression env)
-  (or (constantp expression env)
-      (and
-       (consp expression)
-       (cl:let ((operator (car expression))
-		 (operands (cdr expression)))
-	     (cond ((symbolp operator)
-		    (case operator
+  (cl:defun foldable-constant-expression-p (expression env)
+    (or (constantp expression env)
+        (and
+         (consp expression)
+         (cl:let ((operator (car expression))
+                  (operands (cdr expression)))
+           (cond ((symbolp operator)
+                  (case operator
 
-		  ;; AND can be folded if first arg is foldable
-		      (and (or (null operands)
-			       (and (foldable-constant-expression-p (first operands) env)
-				    (cl:let ((value (eval (first operands))))
-				      (or (null value)
-					  (null (cdr operands))
-					  (foldable-constant-expression-p `(and ,@(rest operands)) env))))))
+                    ;; AND can be folded if first arg is foldable
+                    (and (or (null operands)
+                             (and (foldable-constant-expression-p (first operands) env)
+                                  (cl:let ((value (eval (first operands))))
+                                    (or (null value)
+                                        (null (cdr operands))
+                                        (foldable-constant-expression-p `(and ,@(rest operands)) env))))))
 
-		  ;; COND can be folded if first clause is foldable
-		      (cond (or (null operands)
-				(and (foldable-constant-expression-p (car (first operands)) env)
-				     (cl:let ((value (eval (car (first operands)))))
-				       (if value
-					   (foldable-constant-expression-p* (cdr (first operands)) env)
-					   (foldable-constant-expression-p `(cond ,@(rest operands)) env))))))
-		      (declare t)
+                    ;; COND can be folded if first clause is foldable
+                    (cond (or (null operands)
+                              (and (foldable-constant-expression-p (car (first operands)) env)
+                                   (cl:let ((value (eval (car (first operands)))))
+                                     (if value
+                                         (foldable-constant-expression-p* (cdr (first operands)) env)
+                                         (foldable-constant-expression-p `(cond ,@(rest operands)) env))))))
+                    (declare t)
 
-		  ;; IF can be folded if condition is foldable
-		      (if  (and (foldable-constant-expression-p (first operands) env)
-				(cl:let ((condition (eval (first operands))))
-				  (if condition
-				      (foldable-constant-expression-p (second operands) env)
-				      (foldable-constant-expression-p (third operands) env)))))
+                    ;; IF can be folded if condition is foldable
+                    (if (and (foldable-constant-expression-p (first operands) env)
+                             (cl:let ((condition (eval (first operands))))
+                               (if condition
+                                   (foldable-constant-expression-p (second operands) env)
+                                   (foldable-constant-expression-p (third operands) env)))))
 
-		  ;; CL:LET can be folded if all the bindings are foldable,
-		  ;; and the body is foldable.
-		  ((cl:let cl:let*) (and (every (lambda (binding)
-					    (or (not (consp binding))
-						(foldable-constant-expression-p (second binding) env)))
-					  (car operands))
-				   (foldable-constant-expression-p* (rest operands) env)))
+                    ;; CL:LET can be folded if all the bindings are foldable,
+                    ;; and the body is foldable.
+                    ((cl:let cl:let*) (and (every (lambda (binding)
+                                                    (or (not (consp binding))
+                                                        (foldable-constant-expression-p (second binding) env)))
+                                                  (car operands))
+                                           (foldable-constant-expression-p* (rest operands) env)))
 
-		  ;; OR can be folded if the first arg is foldable
-		      (or  (or (null operands)
-			       (and (foldable-constant-expression-p (first operands) env)
-				    (cl:let ((value (eval (first operands))))
-				      (or value
-					  (null (cdr operands))
-					  (foldable-constant-expression-p `(or ,@(rest operands)) env))))))
+                    ;; OR can be folded if the first arg is foldable
+                    (or (or (null operands)
+                            (and (foldable-constant-expression-p (first operands) env)
+                                 (cl:let ((value (eval (first operands))))
+                                   (or value
+                                       (null (cdr operands))
+                                       (foldable-constant-expression-p `(or ,@(rest operands)) env))))))
 
-		  ;; THE can be folded if the value clause is foldable
-		      (the (foldable-constant-expression-p (second operands) env))
+                    ;; THE can be folded if the value clause is foldable
+                    (the (foldable-constant-expression-p (second operands) env))
 
-		  ;; UNLESS can be folded if the condition is foldable
-		      (unless (and (foldable-constant-expression-p (first operands) env)
-				   (cl:let ((condition (eval (first operands))))
-				     (or condition
-					 (foldable-constant-expression-p* (cdr operands) env)))))
+                    ;; UNLESS can be folded if the condition is foldable
+                    (unless (and (foldable-constant-expression-p (first operands) env)
+                                 (cl:let ((condition (eval (first operands))))
+                                   (or condition
+                                       (foldable-constant-expression-p* (cdr operands) env)))))
 
-		  ;; WHEN can be folded if the condition is foldable
-		      (when (and (foldable-constant-expression-p (first operands) env)
-				 (cl:let ((condition (eval (first operands))))
-				   (or (null condition)
-				       (foldable-constant-expression-p* (cdr operands) env)))))
+                    ;; WHEN can be folded if the condition is foldable
+                    (when (and (foldable-constant-expression-p (first operands) env)
+                               (cl:let ((condition (eval (first operands))))
+                                 (or (null condition)
+                                     (foldable-constant-expression-p* (cdr operands) env)))))
 
-		  ;; Otherwise, look it up in the table.
-		      (t
+                    ;; Otherwise, look it up in the table.
+                    (t
 
-		   (unless (gethash operator /unfoldable-operator-table/)
-		       #||
+                     (unless (gethash operator /unfoldable-operator-table/)
+                       #||
 		       (cond ((gethash operator /foldable-operator-table/)
 			      (foldable-constant-expression-p* operands env))
 			     ((foldable-constant-expression-p* operands env)
@@ -202,32 +200,32 @@
 			      nil)
 			     (t nil))
 		       ||#
-			 (and (gethash operator /foldable-operator-table/)
-			      (foldable-constant-expression-p* operands env))))))
+                       (and (gethash operator /foldable-operator-table/)
+                            (foldable-constant-expression-p* operands env))))))
 
-	       ;; A literal lambda can be folded if it is in operator
-	       ;; position, all its arguments are foldable, and its body
-	       ;; is foldable
-		   ((and (consp operator)
-			 (eq (car operator) 'lambda)
-			 (foldable-constant-expression-p* operands env))
-		    (foldable-constant-expression-p* (cddr operator) env))
-	       ;; nothing else is foldable
-		   (t nil))))))
+                 ;; A literal lambda can be folded if it is in operator
+                 ;; position, all its arguments are foldable, and its body
+                 ;; is foldable
+                 ((and (consp operator)
+                       (eq (car operator) 'lambda)
+                       (foldable-constant-expression-p* operands env))
+                  (foldable-constant-expression-p* (cddr operator) env))
+                 ;; nothing else is foldable
+                 (t nil))))))
 
-(cl:defun foldable-constant-expression-p* (forms env)
-  (every (lambda (form)
-	     (foldable-constant-expression-p form env))
-	 forms))
+  (cl:defun foldable-constant-expression-p* (forms env)
+    (every (lambda (form)
+             (foldable-constant-expression-p form env))
+           forms))
 
-(cl:defun fold-constant-expression (expression &optional expected-type)
-  (cl:let ((value (eval expression)))
-    (when (and expected-type
-	       (not (typep value expected-type)))
-      (warn "While folding expression ~s, ~
+  (cl:defun fold-constant-expression (expression &optional expected-type)
+    (cl:let ((value (eval expression)))
+      (when (and expected-type
+                 (not (typep value expected-type)))
+        (warn "While folding expression ~s, ~
              the value ~s was not of the expected type ~s."
-	    expression value expected-type))
-    #||
+              expression value expected-type))
+      #||
       ;; 99% of folding involves a symbol constant.
       (unless (or (symbolp expression)
 		  (and (consp expression)
@@ -239,33 +237,31 @@
 		  (eq expression value))
 	(format t "~&Folding ~s => ~s" expression value))
       ||#
-    value))
+      value))
 
-(cl:defun fold-if-possible (form env &optional expected-type)
-  "Return either FORM or it's folded value if one can be computed.
+  (cl:defun fold-if-possible (form env &optional expected-type)
+    "Return either FORM or it's folded value if one can be computed.
    If expected type is given and form is folded, but does not equal
    the expected type, a warning is issued and form is returned unfolded."
-  (cl:let ((is-constant (foldable-constant-expression-p form env)))
-    (if is-constant
-	(cl:let ((value (fold-constant-expression form)))
-	  (if (and expected-type
-		   (not (typep value expected-type)))
-	      (progn
-		(warn "While folding expression ~s, ~
+    (cl:let ((is-constant (foldable-constant-expression-p form env)))
+      (if is-constant
+          (cl:let ((value (fold-constant-expression form)))
+            (if (and expected-type
+                     (not (typep value expected-type)))
+                (progn
+                  (warn "While folding expression ~s, ~
                        the value ~s was not of the expected type ~s."
-		      form value expected-type)
-		form)
-	      value))
-	form)))
+                        form value expected-type)
+                  form)
+                value))
+          form)))
 
-(cl:defun expression-is-constant-equal-to (form env value)
-  (eq (fold-if-possible form env) value))
+  (cl:defun expression-is-constant-equal-to (form env value)
+    (eq (fold-if-possible form env) value))
 
-(defmacro coerce-maybe-fold (&environment env thing type)
-  (if (and (foldable-constant-expression-p thing env)
-	   (foldable-constant-expression-p type env))
-      (coerce (fold-constant-expression thing)
-	      (fold-constant-expression type))
-    `(coerce ,thing ,type)))
-
-)
+  (defmacro coerce-maybe-fold (&environment env thing type)
+    (if (and (foldable-constant-expression-p thing env)
+             (foldable-constant-expression-p type env))
+        (coerce (fold-constant-expression thing)
+                (fold-constant-expression type))
+        `(coerce ,thing ,type))))

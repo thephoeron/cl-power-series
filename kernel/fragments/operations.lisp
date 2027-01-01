@@ -28,226 +28,222 @@
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
-(cl:defun worsen-purity (p1 p2)
-  (if p1
-      (if p2
-	  (ecase p1
-	    ((t) t)
-	    (:context (if (eq p2 t) t :context))
-	    (:fun p2)
-	    (:args (if (eq p2 :fun)
-		       :args
-		     p2))
-	    (:mutable (if (or (eq p2 :fun)
-			      (eq p2 :args))
-			  :mutable
-			p2)))
-	p1)
-    p2))
+  (cl:defun worsen-purity (p1 p2)
+    (if p1
+        (if p2
+            (ecase p1
+              ((t) t)
+              (:context (if (eq p2 t) t :context))
+              (:fun p2)
+              (:args (if (eq p2 :fun)
+                         :args
+                         p2))
+              (:mutable (if (or (eq p2 :fun)
+                                (eq p2 :args))
+                            :mutable
+                            p2)))
+            p1)
+        p2))
 
-;; many of the functions in this file depend on the fact that frags
-;; and syms are list structures.
-;; But at least, the following function does not depend anymore on the
-;; exact position of parts of these structures. I hope no other one still does.
-;; BTW, note that the CL manual guarantees that these
-;; positions would be correct in all implementations. 
-(cl:defun merge-frags (frag1 frag2)
-  (when (must-run frag1) (setf (must-run frag2) t))
+  ;; many of the functions in this file depend on the fact that frags
+  ;; and syms are list structures.
+  ;; But at least, the following function does not depend anymore on the
+  ;; exact position of parts of these structures. I hope no other one still does.
+  ;; BTW, note that the CL manual guarantees that these
+  ;; positions would be correct in all implementations.
+  (cl:defun merge-frags (frag1 frag2)
+    (when (must-run frag1) (setf (must-run frag2) t))
 
+    (cl:let ((a1 (aux frag1))
+             (a2 (aux frag2))
+             (p1 (prolog frag1))
+             (p2 (prolog frag2)))
+      (if (some #'(lambda (i)
+                    (some #'(lambda (o)
+                              (member i (nxts o)))
+                          (rets frag1)))
+                (args frag2))
+          (progn
+            (when (or p1 p2)
+              (setf (prolog frag2)
+                    (nconc (if a1
+                               (or p1 (make-list (length a1)))
+                               p1)
+                           (if a2
+                               (or p2 (make-list (length a2)))
+                               p2))))
 
-  (cl:let ((a1 (aux frag1))
-	   (a2 (aux frag2))
-	   (p1 (prolog frag1))
-	   (p2 (prolog frag2)))
-    (if (some #'(lambda (i)
-		  (some #'(lambda (o)
-			    (member i (nxts o)))
-			(rets frag1)))
-	      (args frag2))
-	(progn
-	  (when (or p1 p2)
-	    (setf (prolog frag2)
-		  (nconc (if a1
-			     (or p1 (make-list (length a1)))
-			   p1)
-			 (if a2
-			     (or p2 (make-list (length a2)))
-			   p2))))
+            (when (or a1 a2)
+              (setf (aux frag2)
+                    (nconc (if p1
+                               (or a1 (make-list (length p1)))
+                               a1)
+                           (if p2
+                               (or a2 (make-list (length p2)))
+                               a2)))))
+          (progn
+            (setf (prolog frag2)
+                  (noverlap 1 (if a1
+                                  (or p1 (make-list (length a1)))
+                                  p1)
+                            (if a2
+                                (or p2 (make-list (length a2)))
+                                p2)))
+            (setf (aux frag2)
+                  (noverlap 1 (if p1
+                                  (or a1 (make-list (length p1)))
+                                  a1)
+                            (if p2
+                                (or a2 (make-list (length p2)))
+                                a2))))))
 
-	  (when (or a1 a2)	
-	    (setf (aux frag2)
-		  (nconc (if p1
-			     (or a1 (make-list (length p1)))
-			   a1)
-			 (if p2
-			     (or a2 (make-list (length p2)))
-			   a2)))))
-      (progn
-	  (setf (prolog frag2)
-		(noverlap 1 (if a1
-				(or p1 (make-list (length a1)))
-			      p1)
-			  (if a2
-			      (or p2 (make-list (length a2)))
-			    p2)))
-	  (setf (aux frag2)
-		(noverlap 1 (if p1
-				(or a1 (make-list (length p1)))
-			      a1)
-			  (if p2
-			      (or a2 (make-list (length p2)))
-			    a2))))))
+    (mapc #'(lambda (s) (setf (fr s) frag2)) (rets frag1))
+    (mapc #'(lambda (s) (setf (fr s) frag2)) (args frag1))
+    (setf (args frag2) (nconc (args frag1) (args frag2)))
+    (setf (rets frag2) (nconc (rets frag1) (rets frag2)))
+    (setf (alterable frag2) (nconc (alterable frag1) (alterable frag2)))
+    (setf (body frag2) (nconc (body frag1) (body frag2)))
+    (setf (epilog frag2) (nconc (epilog frag1) (epilog frag2)))
+    (setf (wrappers frag2) (nconc (wrappers frag1) (wrappers frag2)))
+    (setf (impure frag2) (worsen-purity (impure frag1)
+                                        (impure frag2)))
+    frag2)
 
-  (mapc #'(lambda (s) (setf (fr s) frag2)) (rets frag1))
-  (mapc #'(lambda (s) (setf (fr s) frag2)) (args frag1))
-  (setf (args frag2) (nconc (args frag1) (args frag2)))
-  (setf (rets frag2) (nconc (rets frag1) (rets frag2)))
-  (setf (alterable frag2) (nconc (alterable frag1) (alterable frag2)))
-  (setf (body frag2)      (nconc (body frag1)      (body frag2)))
-  (setf (epilog frag2)    (nconc (epilog frag1)    (epilog frag2)))
-  (setf (wrappers frag2)  (nconc (wrappers frag1)  (wrappers frag2)))
-  (setf (impure frag2) (worsen-purity (impure frag1)
-				      (impure frag2)))
-  frag2)
+  (cl:defun find-gensyms (tree &optional (found nil))
+    (do ((tt tree (cdr tt)))
+        ((not (consp tt))
+         (if (and (symbolp tt) (null (symbol-package tt)))
+             (adjoin tt found)
+             found))
+      (setq found (find-gensyms (car tt) found))))
 
-(cl:defun find-gensyms (tree &optional (found nil))
-  (do ((tt tree (cdr tt)))
-      ((not (consp tt))
-       (if (and (symbolp tt) (null (symbol-package tt)))
-           (adjoin tt found)
-	 found))
-    (setq found (find-gensyms (car tt) found))))
+  (cl:defun copy-ptrs (sym frag)
+    (setf (back-ptrs sym) (make-array 2))
+    (setf (nxts sym) nil)
+    (setf (fr sym) frag))
 
-(cl:defun copy-ptrs (sym frag)
-  (setf (back-ptrs sym) (make-array 2))
-  (setf (nxts sym) nil)
-  (setf (fr sym) frag))
-
-(cl:defun copy-fragment (frag)
-  (cl:let* ((alist (mapcar #'(lambda (v) (cons v (gensym (root v))))
+  (cl:defun copy-fragment (frag)
+    (cl:let* ((alist (mapcar #'(lambda (v) (cons v (gensym (root v))))
                              (find-gensyms frag)))
-            (new-frag (list* 'frag (code frag)
-                             (nsublis alist (iterative-copy-tree (cddr frag))))))
-    (dolist (a (args new-frag))
-      (copy-ptrs a new-frag))
-    (dolist (r (rets new-frag))
-      (copy-ptrs r new-frag))
-    new-frag))
+              (new-frag (list* 'frag (code frag)
+                               (nsublis alist (iterative-copy-tree (cddr frag))))))
+      (dolist (a (args new-frag))
+        (copy-ptrs a new-frag))
+      (dolist (r (rets new-frag))
+        (copy-ptrs r new-frag))
+      new-frag))
 
-(cl:defun frag->list (frag)
-  (setq frag (copy-list frag))
-  (setf (rets frag) (copy-tree (mapcar #'cddr (rets frag))))
-  (setf (args frag) (copy-tree (mapcar #'cddr (args frag))))
-  (cl:let ((gensyms (find-gensyms frag)))
-    (sublis (mapcar #'(lambda (v) (cons v (new-var (root v)))) gensyms)
-      (cons gensyms (iterative-copy-tree (cddddr frag))))))
+  (cl:defun frag->list (frag)
+    (setq frag (copy-list frag))
+    (setf (rets frag) (copy-tree (mapcar #'cddr (rets frag))))
+    (setf (args frag) (copy-tree (mapcar #'cddr (args frag))))
+    (cl:let ((gensyms (find-gensyms frag)))
+      (sublis (mapcar #'(lambda (v) (cons v (new-var (root v)))) gensyms)
+              (cons gensyms (iterative-copy-tree (cddddr frag))))))
 
-(cl:defun root (symbol)
-  (cl:let* ((string (string symbol))
+  (cl:defun root (symbol)
+    (cl:let* ((string (string symbol))
               (pos (position #\- string :start (min (length string) 1))))
-    (if pos
-	(subseq string 0 (1+ pos))
-      (concatenate 'string string "-"))))
+      (if pos
+          (subseq string 0 (1+ pos))
+          (concatenate 'string string "-"))))
 
-(cl:defun list->sym (list frag)
-  (cl:let ((s (make-sym :var (car list) :series-var-p (cadr list)
+  (cl:defun list->sym (list frag)
+    (cl:let ((s (make-sym :var (car list) :series-var-p (cadr list)
                           :off-line-spot (caddr list)
-                          :off-line-exit (cadddr list)
-			  )))
-    (setf (fr s) frag)
-    s))
+                          :off-line-exit (cadddr list))))
+      (setf (fr s) frag)
+      s))
 
-(cl:defun list->frag1 (list)
-  (cl:let* ((alist (mapcar #'(lambda (v) (cons v (gensym (root v)))) (pop list)))
+  (cl:defun list->frag1 (list)
+    (cl:let* ((alist (mapcar #'(lambda (v) (cons v (gensym (root v)))) (pop list)))
               (frag (list* 'frag :|| 0 nil
                            (nsublis alist (iterative-copy-tree list)))))
-    (setf (args frag) (mapcar #'(lambda (s) (list->sym s frag)) (args frag)))
-    (setf (rets frag) (mapcar #'(lambda (s) (list->sym s frag)) (rets frag)))
-    (values frag alist)))
+      (setf (args frag) (mapcar #'(lambda (s) (list->sym s frag)) (args frag)))
+      (setf (rets frag) (mapcar #'(lambda (s) (list->sym s frag)) (rets frag)))
+      (values frag alist)))
 
-(cl:defun list->frag (list)
-  (cl:multiple-value-bind (frag alist) (list->frag1 list)
-    (setf (aux frag)    (makeaux (aux frag)))
-    (setf (prolog frag) (makeprolog (prolog frag)))
-    (values frag alist)))
+  (cl:defun list->frag (list)
+    (cl:multiple-value-bind (frag alist) (list->frag1 list)
+      (setf (aux frag) (makeaux (aux frag)))
+      (setf (prolog frag) (makeprolog (prolog frag)))
+      (values frag alist)))
 
-;; Special form for defining series functions directly in the internal
-;; form. The various variables and the exit label must be unique in
-;; the body. The exit label must be END.  Also everything is arranged
-;; just as it is in an actual frag structure.
+  ;; Special form for defining series functions directly in the internal
+  ;; form. The various variables and the exit label must be unique in
+  ;; the body. The exit label must be END.  Also everything is arranged
+  ;; just as it is in an actual frag structure.
 
-(cl:defun literal-frag (stuff) ;(args rets aux alt prolog body epilog wraprs impure)
-  (cl:let ((gensyms (nconc (mapcar #'car (nth 0 stuff))
-                           (mapcar #'car (nth 2 stuff)))))
-    (dolist (f (nth 5 stuff))
-      (when (symbolp f)
-	(push f gensyms)))
-    (list->frag (cons gensyms stuff))))
+  (cl:defun literal-frag (stuff) ; (args rets aux alt prolog body epilog wraprs impure)
+    (cl:let ((gensyms (nconc (mapcar #'car (nth 0 stuff))
+                             (mapcar #'car (nth 2 stuff)))))
+      (dolist (f (nth 5 stuff))
+        (when (symbolp f)
+          (push f gensyms)))
+      (list->frag (cons gensyms stuff))))
 
-(defmacro delete1 (thing list)
-  `(setf ,list (delete1a ,thing ,list)))
+  (defmacro delete1 (thing list)
+    `(setf ,list (delete1a ,thing ,list)))
 
-(cl:defun delete1a (item list)
-  (if (eq item (car list))
-      (cdr list)
-    (do ((l list (cdr l)))
-	((null (cdr list)))
-      (when (eq item (cadr l))
-	(rplacd l (cddr l))
-	(return list)))))
+  (cl:defun delete1a (item list)
+    (if (eq item (car list))
+        (cdr list)
+        (do ((l list (cdr l)))
+            ((null (cdr list)))
+          (when (eq item (cadr l))
+            (rplacd l (cddr l))
+            (return list)))))
 
-(cl:defun pusharg (arg frag)
-  (setf (fr arg) frag)
-  (setf (args frag) (cons arg (args frag))))
+  (cl:defun pusharg (arg frag)
+    (setf (fr arg) frag)
+    (setf (args frag) (cons arg (args frag))))
 
-(cl:defun +arg (arg frag)
-  (setf (fr arg) frag)
-  (setf (args frag) (nconc (args frag) (list arg)))) ;needed by cotruncate
+  (cl:defun +arg (arg frag)
+    (setf (fr arg) frag)
+    (setf (args frag) (nconc (args frag) (list arg)))) ; needed by cotruncate
 
-(cl:defun -arg (arg)
-  (delete1 arg (args (fr arg))))
+  (cl:defun -arg (arg)
+    (delete1 arg (args (fr arg))))
 
-(cl:defun +ret (ret frag)
-  (setf (fr ret) frag)
-  (setf (rets frag) (nconc (rets frag) (list ret)))) ;needed by coerce-to-type
+  (cl:defun +ret (ret frag)
+    (setf (fr ret) frag)
+    (setf (rets frag) (nconc (rets frag) (list ret)))) ; needed by coerce-to-type
 
-(cl:defun delete-ret (ret frag)
-  (delete1 ret (rets frag)))
+  (cl:defun delete-ret (ret frag)
+    (delete1 ret (rets frag)))
 
-(cl:defun -ret (ret)
-  (delete1 ret (rets (fr ret))))
+  (cl:defun -ret (ret)
+    (delete1 ret (rets (fr ret))))
 
-(cl:defun kill-ret (ret)
-  (when (off-line-spot ret)
-    (setf (body (fr ret))
-          (nsubst-inline nil (off-line-spot ret) (body (fr ret)))))
-  (when (and (not (series-var-p ret))
-             (every #'(lambda (r) (or (eq r ret) (series-var-p r)))
-                     (rets (fr ret))))
-    (setf (must-run (fr ret)) t)) ;signal must run to cause any side-effects.
-  (-ret ret))
+  (cl:defun kill-ret (ret)
+    (when (off-line-spot ret)
+      (setf (body (fr ret))
+            (nsubst-inline nil (off-line-spot ret) (body (fr ret)))))
+    (when (and (not (series-var-p ret))
+               (every #'(lambda (r) (or (eq r ret) (series-var-p r)))
+                      (rets (fr ret))))
+      (setf (must-run (fr ret)) t)) ; signal must run to cause any side-effects.
+    (-ret ret))
 
-(cl:defun +frag (frag)
-  (setf *graph* (nconc *graph* (list frag))) ;needed to keep order right
-  frag)
+  (cl:defun +frag (frag)
+    (setf *graph* (nconc *graph* (list frag))) ; needed to keep order right
+    frag)
 
-(cl:defun -frag (frag)
-  (delete1 frag *graph*)
-  (setf (marks frag) 0) ;important so dofrags will notice deletions
-  frag)
+  (cl:defun -frag (frag)
+    (delete1 frag *graph*)
+    (setf (marks frag) 0) ; important so dofrags will notice deletions
+    frag)
 
-(cl:defun +dflow (source dest)
-  (push dest (nxts source))
-  (setf (prv dest) source))
+  (cl:defun +dflow (source dest)
+    (push dest (nxts source))
+    (setf (prv dest) source))
 
-(cl:defun -dflow (source dest)
-  (delete1 dest (nxts source))
-  (setf (prv dest) nil))
+  (cl:defun -dflow (source dest)
+    (delete1 dest (nxts source))
+    (setf (prv dest) nil))
 
-(cl:defun all-nxts (frag)
-  (apply #'append (mapcar #'(lambda (r) (nxts r)) (rets frag))))
+  (cl:defun all-nxts (frag)
+    (apply #'append (mapcar #'(lambda (r) (nxts r)) (rets frag))))
 
-(cl:defun all-prvs (frag)
-  (delete nil (mapcar #'(lambda (a) (prv a)) (args frag))))
-
-) ; end of eval-when
+  (cl:defun all-prvs (frag)
+    (delete nil (mapcar #'(lambda (a) (prv a)) (args frag)))))

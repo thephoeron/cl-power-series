@@ -49,98 +49,96 @@
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
-;; this forms are useful for making code that comes out one way in the
-;; body and another way in the optimizer
+  ;; this forms are useful for making code that comes out one way in the
+  ;; body and another way in the optimizer
 
-(defmacro optif (f1 f2)
-  `(if *optimize-series-expressions* ,f1 ,f2))
+  (defmacro optif (f1 f2)
+    `(if *optimize-series-expressions* ,f1 ,f2))
 
-(defmacro eoptif (f1 f2)
-  (if *optimize-series-expressions* f1 f2))
+  (defmacro eoptif (f1 f2)
+    (if *optimize-series-expressions* f1 f2))
 
-(defmacro eoptif-q (f1 f2)
-  (optif `,f1 `,f2))
+  (defmacro eoptif-q (f1 f2)
+    (optif `,f1 `,f2))
 
-(defmacro optif-q (f1 f2)
-  `(optif ',f1 ',f2))
+  (defmacro optif-q (f1 f2)
+    `(optif ',f1 ',f2))
 
-(defmacro non-optq (x) `(eoptif ,x (list 'quote ,x)))
+  (defmacro non-optq (x) `(eoptif ,x (list 'quote ,x)))
 
-(defmacro optq (x) `(eoptif ',x ,x))
+  (defmacro optq (x) `(eoptif ',x ,x))
 
-(cl:defun apply-physical-frag (stuff args)
-  (frag->physical (literal-frag stuff)
-		  args))
+  (cl:defun apply-physical-frag (stuff args)
+    (frag->physical (literal-frag stuff)
+                    args))
 
-(cl:defun funcall-physical-frag (stuff &rest args)
-  (frag->physical (literal-frag stuff)
-		  args))
+  (cl:defun funcall-physical-frag (stuff &rest args)
+    (frag->physical (literal-frag stuff)
+                    args))
 
-(declaim (inline unopt-fragl))
+  (declaim (inline unopt-fragl))
 
-(cl:defun unopt-fragl (stuff)
-  (apply-physical-frag stuff (mapcar #'car (car stuff))))
+  (cl:defun unopt-fragl (stuff)
+    (apply-physical-frag stuff (mapcar #'car (car stuff))))
 
-(cl:defun opt-fragl (stuff inputs)
-  `(apply-literal-frag
-     (list ,stuff
-	   ,@inputs)))
+  (cl:defun opt-fragl (stuff inputs)
+    `(apply-literal-frag
+      (list ,stuff
+            ,@inputs)))
 
-(cl:defun fragl-2 (stuff args)
-  (optif
+  (cl:defun fragl-2 (stuff args)
+    (optif
       (opt-fragl `(quote ,stuff) args)
-    (apply-physical-frag stuff args)))
+      (apply-physical-frag stuff args)))
 
-#|
+  #|
 (cl:defun fragl-2 (stuff args)
   (optif
       `(apply-literal-frag (list (quote ,stuff) ,args))
     (apply-physical-frag stuff args)))
 |#
 
-(cl:defmacro efragl (a stuff)
-  (optif	  
+  (cl:defmacro efragl (a stuff)
+    (optif
       `(funcall-frag (literal-frag (cons ',a ,stuff)) ,@(mapcar #'car a))
-    (apply-physical-frag (cons a (eval stuff)) (mapcar #'car a))))
+      (apply-physical-frag (cons a (eval stuff)) (mapcar #'car a))))
 
-(declaim (inline fragl-1))
+  (declaim (inline fragl-1))
 
-(cl:defun fragl-1 (stuff)
-  (fragl-2 stuff (mapcar #'car (car stuff))))
+  (cl:defun fragl-1 (stuff)
+    (fragl-2 stuff (mapcar #'car (car stuff))))
 
-(cl:defun sublis-limits (tree)
-  (sublis `((*limit*                . ,most-positive-fixnum)
-	    (most-positive-fixnum   . ,most-positive-fixnum)
-	    (array-total-size-limit . ,array-total-size-limit)
-	    (array-dimension-limit  . ,array-dimension-limit))
-	  tree))
+  (cl:defun sublis-limits (tree)
+    (sublis `((*limit* . ,most-positive-fixnum)
+              (most-positive-fixnum . ,most-positive-fixnum)
+              (array-total-size-limit . ,array-total-size-limit)
+              (array-dimension-limit . ,array-dimension-limit))
+            tree))
 
-(cl:defun *fragl-1 (stuff)
-  (optif
+  (cl:defun *fragl-1 (stuff)
+    (optif
       (opt-fragl (if (not (contains-p '*type* stuff))
-		     (if (not (contains-p '*limit* stuff))
-		         `(quote ,stuff)
-		       `(subst *limit* '*limit* ',stuff))
-		   (if (not (contains-p '*limit* stuff))
-		       `(subst *type* '*type* ',stuff)
-		     `(sublis `((*type* . ,*type*)
-				(*limit* . ,*limit*))
-			      ',stuff)))
-		 (mapcar #'car (car stuff)))
-    (unopt-fragl (list* (car stuff)
-		   (cadr stuff)
-		   (mapcar #'(lambda (data)
-			       (if (or (eq (cadr data) '*type*)
-				       (eq-car (cadr data)
-					       'series-element-type))
-				   (list* (car data) t (cddr data))
-				 (list* (car data)
-					(sublis-limits (cadr data))
-					(cddr data))))
-			   (caddr stuff))
-		   (sublis-limits (cdddr stuff))))))
-
-) ; end of eval-when
+                     (if (not (contains-p '*limit* stuff))
+                         `(quote ,stuff)
+                         `(subst *limit* '*limit* ',stuff))
+                     (if (not (contains-p '*limit* stuff))
+                         `(subst *type* '*type* ',stuff)
+                         `(sublis `((*type* . ,*type*)
+                                    (*limit* . ,*limit*))
+                                  ',stuff)))
+                 (mapcar #'car (car stuff)))
+      (unopt-fragl (list* (car stuff)
+                          (cadr stuff)
+                          (mapcar #'(lambda (data)
+                                      (if (or (eq (cadr data) '*type*)
+                                              (eq-car (cadr data)
+                                                      'series-element-type))
+                                          (list* (car data) t (cddr data))
+                                          (list* (car data)
+                                                 (sublis-limits (cadr data))
+                                                 (cddr data))))
+                                  (caddr stuff))
+                          (sublis-limits (cdddr stuff)))))))
 
 (defmacro fragl (&rest stuff)
   (fragl-1 stuff))

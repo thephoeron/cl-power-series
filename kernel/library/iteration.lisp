@@ -27,8 +27,8 @@
 (in-package #:series-kernel)
 
 (defmacro iterate-mac (var-value-list &rest body)
-    "Applies BODY to each element of the series"
-  `(collect-ignore (mapping ,var-value-list ,@ body)))
+  "Applies BODY to each element of the series"
+  `(collect-ignore (mapping ,var-value-list ,@body)))
 
 ;; API
 (defS iterate (var-value-list &rest body)
@@ -37,13 +37,13 @@
 Applies BODY to each element of the series, like MAPPING, but results
 are discarded."
   iterate-mac
- :optimizer
-  `(iterate-mac ,var-value-list ,@ body)
- :trigger t)
+  :optimizer
+  `(iterate-mac ,var-value-list ,@body)
+  :trigger t)
 
 ;; API
 (defS mapping (var-value-list &rest body)
-    "(mapping ({({var | ({var}*)} value)}*) {declaration}* {form}*)
+  "(mapping ({({var | ({var}*)} value)}*) {declaration}* {form}*)
 
 The macro MAPPING makes it easy to specify uses of MAP-FN where TYPE
 is t and the FUNCTION is a literal lambda. The syntax of mapping is
@@ -55,33 +55,33 @@ lambda expression that is mapped over the series values. A series of
 the first values returned by this lambda expression is returned as the
 result of mapping."
   mapping-mac
- :optimizer
+  :optimizer
   (cl:let* ((bindings (mapcan #'(lambda (p) (process-let-series-pair p nil t))
-                                var-value-list))
-              (*renames* (revappend bindings *renames*)))
+                              var-value-list))
+            (*renames* (revappend bindings *renames*)))
     (process-let-series-body nil
-       `((map-fn t #'(lambda ,(mapcar #'car bindings) ,@ body)
-               ,@(mapcar #'car bindings)))
-       bindings)))
+                             `((map-fn t #'(lambda ,(mapcar #'car bindings) ,@body)
+                                       ,@(mapcar #'car bindings)))
+                             bindings)))
 
 ;; only used when optimization not possible.
 (defmacro mapping-mac (var-value-list &body body)
   (setq var-value-list (mapcar #'(lambda (p) (normalize-pair p t)) var-value-list))
   (cond ((every #'(lambda (p) (null (cdar p))) var-value-list)
          `(map-fn t
-                  #'(lambda ,(mapcar #'caar var-value-list) ,@ body)
+                  #'(lambda ,(mapcar #'caar var-value-list) ,@body)
                   ,@(mapcar #'cadr var-value-list)))
         ((null (cdr var-value-list))
          `(multiple-value-bind ,@(car var-value-list)
-            (map-fn t #'(lambda ,(copy-list (caar var-value-list)) ,@ body)
-                    ,@(copy-list (caar var-value-list)))))
+              (map-fn t #'(lambda ,(copy-list (caar var-value-list)) ,@body)
+                      ,@(copy-list (caar var-value-list)))))
         (t `(apply #'map-fn t
                    #'(lambda ,(apply #'append (mapcar #'car var-value-list))
-                       ,@ body)
+                       ,@body)
                    (nconc ,@(mapcar #'(lambda (p)
                                         (if (null (cdar p))
-					    `(list ,(cadr p))
-					  `(forceL ,(length (car p))
-						   (multiple-value-list
-						    ,(cadr p)))))
+                                            `(list ,(cadr p))
+                                            `(forceL ,(length (car p))
+                                                     (multiple-value-list
+                                                      ,(cadr p)))))
                                     var-value-list))))))

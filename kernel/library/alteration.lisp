@@ -43,11 +43,11 @@
   (cl:let* ((v (var ret))
             (form (cadr (assoc v (alterable (fr ret))))))
     (if form
-	form
-      (dolist (a (args (fr ret)))
-	(when (or (eq v (var a))
-		  (equal (prolog (fr ret)) (makeprolog `((setq ,v ,(var a))))))
-	  (return (find-alter-form (prv a))))))))
+        form
+        (dolist (a (args (fr ret)))
+          (when (or (eq v (var a))
+                    (equal (prolog (fr ret)) (makeprolog `((setq ,v ,(var a))))))
+            (return (find-alter-form (prv a))))))))
 
 ;; I'm leaving the above as a reference.  It turns out that in some
 ;; cases such as the following:
@@ -74,15 +74,15 @@
 ;; more than just the first match, as FIND-ALTER-FORM does.
 (cl:defun find-alter-forms (ret)
   (cl:let* ((v (var ret))
-	    (forms (remove-if-not #'(lambda (item)
-				      (eql v (car item)))
-				  (alterable (fr ret)))))
+            (forms (remove-if-not #'(lambda (item)
+                                      (eql v (car item)))
+                                  (alterable (fr ret)))))
     (if forms
-	forms
-	(dolist (a (args (fr ret)))
-	  (when (or (eq v (var a))
-		    (equal (prolog (fr ret)) (makeprolog `((setq ,v ,(var a))))))
-	    (return (find-alter-forms (prv a))))))))
+        forms
+        (dolist (a (args (fr ret)))
+          (when (or (eq v (var a))
+                    (equal (prolog (fr ret)) (makeprolog `((setq ,v ,(var a))))))
+            (return (find-alter-forms (prv a))))))))
 
 ;; API
 
@@ -91,35 +91,33 @@
   (fragl ((destinations) (items t)) ((result))
          ((gen generator (generator destinations))
           (result null nil))
-	 ()
+         ()
          ()
          ((do-next-in gen #'(lambda () (go end)) items))
-	 ()
-	 ()
-	 nil ; series dataflow constraint takes care
-	 )
+         ()
+         ()
+         nil) ; series dataflow constraint takes care
   :optimizer
   (cl:let ((ret (retify destinations)))
     (when (not (series-var-p ret))
       (rrs 5 "~%Alter applied to a series that is not known at compile time:~%"
            *call*))
     (cl:let ((all-forms (find-alter-forms ret))
-	     (frag (literal-frag '(((old t) (items t)) ((result)) ((result null))
-				   ()
-				   ((setq result nil))
-				   ()
-				   ()
-				   ()
-				   nil ; series dataflow constraint takes care
-				   ))))
+             (frag (literal-frag '(((old t) (items t)) ((result)) ((result null))
+                                   ()
+                                   ((setq result nil))
+                                   ()
+                                   ()
+                                   ()
+                                   nil)))) ; series dataflow constraint takes care
       (unless all-forms
-	(ers 65 "~%Alter applied to an unalterable series:~%" *call*))
+        (ers 65 "~%Alter applied to an unalterable series:~%" *call*))
       ;; Look through all forms that match and do the appropriate
       ;; thing so that the body has all alterable forms we need.  See
       ;; comments for FIND-ALTER-FORMS.
       (setf (body frag) (mapcar #'(lambda (f)
-				    (subst (var (cadr (args frag))) '*alt* (cadr f)))
-				all-forms))
+                                    (subst (var (cadr (args frag))) '*alt* (cadr f)))
+                                all-forms))
       (apply-frag frag (list ret items))))
   :trigger t)
 
@@ -128,7 +126,7 @@
   "Specifies how to alter SERIES."
   (progn (setq other-inputs (copy-list other-inputs))
          (cl:let ((series (generator series))
-		  (others (mapcar #'generator other-inputs)))
+                  (others (mapcar #'generator other-inputs)))
            (make-phys
             :gen-fn
             #'(lambda ()
@@ -142,20 +140,20 @@
                 (apply alter-function alter other-info)))))
   :optimizer
   (cl:let* ((params (list series))
-	    (frag (make-frag))
-	    (input-vars (n-gensyms (length other-inputs) (symbol-name '#:state-in-)))
-	    (state-vars (n-gensyms (length other-inputs) (symbol-name '#:state-)))
-	    (var (new-var 'items)))
+            (frag (make-frag))
+            (input-vars (n-gensyms (length other-inputs) (symbol-name '#:state-in-)))
+            (state-vars (n-gensyms (length other-inputs) (symbol-name '#:state-)))
+            (var (new-var 'items)))
     (+ret (make-sym :var var :series-var-p t) frag)
     (+arg (make-sym :var var :series-var-p t) frag)
     (multiple-value-setq (alter-function params)
                          (handle-fn-arg frag alter-function params))
     (mapc #'(lambda (in-var state-var)
               (+arg (make-sym :var in-var :series-var-p t) frag)
-	      (add-aux frag state-var t)
+              (add-aux frag state-var t)
               (push `(setq ,state-var ,in-var) (body frag)))
           input-vars state-vars)
     (setq params (append params other-inputs))
     (setf (alterable frag)
-          `((,var (cl:funcall ,alter-function *alt* ,@ state-vars) ,@ state-vars)))
+          `((,var (cl:funcall ,alter-function *alt* ,@state-vars) ,@state-vars)))
     (apply-frag frag params)))

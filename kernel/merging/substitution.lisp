@@ -51,9 +51,9 @@
         (cond ((and (not (off-line-spot arg))
                     (not (contains-p (var arg) (rets (fr arg))))
                     (cond ((or (and (eq-car code 'function) (symbolp (cadr code)))
-			       (and (symbolp code) (null (symbol-package code))) ;gensyms
-			       (keywordp code) ;keywords
-			       (characterp code)
+                               (and (symbolp code) (null (symbol-package code))) ; gensyms
+                               (keywordp code) ; keywords
+                               (characterp code)
                                (numberp code) (null code) (eq code t)) t)
                           ((constantp code)
                            (and (null (cdr (nxts (car (rets f)))))
@@ -66,4 +66,4 @@
                (-arg arg))
               (t (setq killable nil))))
       (when killable
-	(-frag f)))))
+        (-frag f)))))

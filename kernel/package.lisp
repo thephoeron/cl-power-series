@@ -37,24 +37,24 @@
   (require :sb-cltl2))
 
 (defpackage #:series-kernel
-    (:use #:cl)
-  (:export 
-   ;;(2) readmacros (#M and #Z)
+  (:use #:cl)
+  (:export
+   ;; (2) readmacros (#M and #Z)
 
-   ;;(5) declarations and types (note dual meaning of series)
-   #:optimizable-series-function  #:off-line-port  ;series
-   #:series-element-type  #:propagate-alterability
+   ;; (5) declarations and types (note dual meaning of series)
+   #:optimizable-series-function #:off-line-port ; series
+   #:series-element-type #:propagate-alterability
    #:indefinite-extent
-   
-   ;;(10) special functions
+
+   ;; (10) special functions
    #:alter #:to-alter #:encapsulated #:terminate-producing
    #:next-in #:next-out
-   #:generator 
-   #:gatherer  #:result-of 
+   #:generator
+   #:gatherer #:result-of
    #:gather-next #:gather-result #:gatherlet #:gathering
    #:fgather-next #:fgather-result #:fgatherlet #:fgathering
 
-   ;;(55) main line functions
+   ;; (55) main line functions
    #:make-series #:series #:scan #:scan-multiple #:scan-range
    #:scan-sublists #:scan-fn #:scan-fn-inclusive #:scan-lists-of-lists
    #:scan-lists-of-lists-fringe #:scan-file #:scan-stream #:scan-hash #:scan-alist
@@ -69,12 +69,11 @@
    #:choose #:choose-if #:spread #:expand #:mask #:subseries #:mingle
    #:catenate #:split #:split-if #:producing #:chunk
 
-   ;;(5) variables
-    #:*series-expression-cache*
-    #:*last-series-loop*
-    #:*last-series-error*
-    #:*suppress-series-warnings*
-    )
+   ;; (5) variables
+   #:*series-expression-cache*
+   #:*last-series-loop*
+   #:*last-series-error*
+   #:*suppress-series-warnings*)
   (:shadow
    #:let #:let* #:multiple-value-bind #:funcall #:defun
    #+cmu #:collect #+cmu #:iterate)
@@ -93,5 +92,4 @@
   #+sbcl
   (:import-from "SB-CLTL2" "COMPILER-LET")
   #+ecl
-  (:import-from "SI" "COMPILER-LET")
-)
+  (:import-from "SI" "COMPILER-LET"))
