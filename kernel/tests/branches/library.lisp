@@ -130,7 +130,14 @@
   (dolist (type '(fixnum integer rational real number (unsigned-byte 8)))
     (expect-equal (list type '(0 1 2))
                   (list type (both-ways `(let ((type ',type)) (collect (scan-range :upto 2 :type type)))))))
-  (expect-equal '(1/2 3/2) (both-ways '(let ((type 'ratio)) (collect (scan-range :from 1/2 :upto 2 :type type))))))
+  (expect-equal '(1/2 3/2) (both-ways '(let ((type 'ratio)) (collect (scan-range :from 1/2 :upto 2 :type type)))))
+  (fixed-fault nil '(0.0 1.0) '(collect (scan-range :upto 1 :type 'float))
+               "a SCAN-RANGE of floats from an integer")
+  (fixed-fault nil '(0.0 1.0) '(collect (scan-range :upto 1 :type '(float 0.0 1.0)))
+               "a SCAN-RANGE of floats from an integer")
+  ;; The first number is of the format, and that it's out of range doesn't matter here.
+  (fixed-fault nil '() '(collect (scan-range :from 2 :upto 1 :type '(single-float 0.0 1.0)))
+               "a SCAN-RANGE of floats from an integer" :lisps '(:sbcl)))
 
 (deftest compiling-an-unoptimized-collect
     (:suite library-branches

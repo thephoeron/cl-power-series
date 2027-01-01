@@ -331,7 +331,9 @@
    ("range-of-floats-from-an-integer" 11 :loop)
    ("range-of-floats-from-an-integer" 12 :loop)
    ("range-of-floats-from-an-integer" 13 :loop)
-   ("scan-each-type" 30 :loop)))
+   ("scan-each-type" 30 :loop)
+   ("range-of-floats-from-an-integer" 15 :value :loop)
+   ("range-of-floats-from-an-integer" 16 :value :loop)))
 
  ("the order of the values of a series function"
   :changed

@@ -54,7 +54,7 @@ A step is a number of TYPE, or the negative of one."
 	  ((subtypep type 'fixnum) `(integer ,(* 2 least) ,(* 2 most)))
 	  (t (cl:let ((wider (find-if #'(lambda (wider) (subtypep type wider))
 				      '(integer short-float single-float double-float long-float
-					rational real))))
+					float rational real))))
 	       (unless (subtypep wider type)
 		 wider))))))
 
@@ -85,9 +85,9 @@ BOUND-TEST is LENGTH, it is the length, and if NIL, there is no end."
 
 ;; HELPER
 (cl:defun number-of-type (number type)
-  "NUMBER, or the float of TYPE that equals it, if TYPE is a type of floats."
+  "NUMBER, or the float nearest to it of the format of TYPE, if TYPE is a type of floats."
   (if (subtypep type '(or float (complex float)))
-      (coerce number type)
+      (coerce number (or (wider-number-type type) type))
     number))
 
 (defS scan-range (&key (from 0) (by 1)
