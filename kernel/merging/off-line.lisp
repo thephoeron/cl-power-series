@@ -248,6 +248,7 @@
                  ,M ,@ head
                      (when (null ,flag) (setq ,flag t) (go ,N)))))
             (t
+             (make-inputs-off-line ret-frag nil)
              (setf (body ret-frag) `((if (null ,flag) (go ,M)) ,N ,@(body ret-frag)))
              (setf (body frag)
                    `(,@(cdr tail)

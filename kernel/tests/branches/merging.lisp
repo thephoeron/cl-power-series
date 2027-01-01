@@ -124,7 +124,21 @@
                   (both-ways `(let* ((x (scan ',(second example)))
                                      (y (catenate #Z(4 7) x))
                                      (z (choose-if #'evenp x)))
-                                (list (collect y) (collect-first z)))))))
+                                (list (collect y) (collect-first z))))))
+  (fixed-fault nil '((() (4 5)) ((2) (4 5 1 2)))
+               '(progn
+                 (defun evens-and-more (x)
+                   (declare (optimizable-series-function 2) (off-line-port x))
+                   (values (collect (choose-if #'evenp x)) (collect (catenate #Z(4 5) x))))
+                 (mapcar #'(lambda (list) (multiple-value-list (evens-and-more (scan list))))
+                         '(() (1 2))))
+               "readers that put elements before an empty series")
+  (fixed-fault nil 9
+               '(let ((g (gatherer (lambda (x)
+                                     (let ((y (catenate #Z(4 5) x)) (z (choose-if #'evenp x)))
+                                       (collect-sum y))))))
+                 (result-of g))
+               "readers that put elements before an empty series"))
 
 (deftest readers-that-end-together
     (:suite merging-branches

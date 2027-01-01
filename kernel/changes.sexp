@@ -264,7 +264,9 @@
    ("readers-with-elements-before-a-series" 5 :value :loop)
    ("readers-with-elements-before-a-series" 6 :loop)
    ("readers-with-elements-before-a-series" 7 :loop)
-   ("readers-with-elements-before-a-series" 8 :loop)))
+   ("readers-with-elements-before-a-series" 8 :loop)
+   ("readers-with-elements-before-a-series" 9 :value :loop :report)
+   ("readers-with-elements-before-a-series" 10 :value)))
 
  ("a gatherer of a collector that goes on after its input"
   :added
