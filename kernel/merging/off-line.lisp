@@ -220,7 +220,19 @@
               ,e ,@ head)))
     frag))
 
-(cl:defun convert-to-reducer (arg)
+(cl:defun falls-through-p (body)
+  "True if BODY only passes labels and jumps between its start and its end."
+  (do ((l body (if (eq-car (car l) 'go)
+                   (member (cadar l) body)
+                 (cdr l))))
+      ((null l) t)
+    (when (not (or (symbolp (car l))
+                   (and (eq-car (car l) 'go) (member (cadar l) (cdr l)))))
+      (return nil))))
+
+;; What the arg-frag does before it first reads the input comes first of all, in the body of
+;; the ret-frag, since there may be no element at all.  Without a RET-FRAG it has to be nothing.
+(cl:defun convert-to-reducer (arg &optional (ret-frag nil))
   (cl:let ((frag (fr arg)))
     (make-outputs-off-line frag)
     (cl:let* ((tail (member (off-line-spot arg) (body frag)))
@@ -229,11 +241,18 @@
                 (M (new-var 'm))
                 (N (new-var 'n)))
       (add-literal-aux frag flag 'boolean nil)	     
-      (setf (body frag)
-            `((if (null ,flag) (go ,M))
-          ,N ,@(cdr tail)
-          ,M ,@ head
-              (when (null ,flag) (setq ,flag t) (go ,N)))))
+      (cond ((or (null ret-frag) (falls-through-p head))
+             (setf (body frag)
+                   `((if (null ,flag) (go ,M))
+                 ,N ,@(cdr tail)
+                 ,M ,@ head
+                     (when (null ,flag) (setq ,flag t) (go ,N)))))
+            (t
+             (setf (body ret-frag) `((if (null ,flag) (go ,M)) ,N ,@(body ret-frag)))
+             (setf (body frag)
+                   `(,@(cdr tail)
+                 ,M ,@ head
+                     (when (null ,flag) (setq ,flag t) (go ,N)))))))
     frag))
 
 (cl:defun substitute-in-output (ret arg)
@@ -334,10 +353,10 @@ The second value is a list of those that need tests now.  The others have theirs
 	     (substitute-in-output ret arg)))
           ((not (off-line-spot ret))
            (if (and (> ret-rating arg-rating) (null (off-line-exit arg)))
-               (convert-to-reducer arg)
+               (convert-to-reducer arg ret-frag)
 	     (substitute-in-input ret arg)))
           (t (cond ((and (> ret-rating arg-rating) (null (off-line-exit arg)))
-                    (convert-to-reducer arg)
+                    (convert-to-reducer arg ret-frag)
                     (substitute-in-output ret arg))
                    (t (convert-to-enumerator ret (off-line-exit arg))
                       (substitute-in-input ret arg))))))

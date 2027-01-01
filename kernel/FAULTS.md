@@ -45,6 +45,20 @@ where `y` ends, and another has ended earlier. The loop stops with the earlier o
 conditions of its outputs, and leaves out a condition that another one covers. Of two equal
 conditions it left out both. Now it keeps one of them.
 
+### readers that put elements before an empty series
+
+```lisp
+(let ((x (scan '())))
+  (list (collect (catenate #Z(4 7) x)) (collect (catenate #Z(5 8) x))))
+```
+
+Optimized, this is `(nil (5 8))`. It should be `((4 7) (5 8))`. The part of the loop that reads `x`
+is turned inside out, and then begins with the first element of `x`. What it does before that
+ran only once there was such an element.
+
+*Fixed*: `convert-to-reducer` (`merging/off-line`) puts that before everything else when it does
+anything. The loops of such readers change, and no others.
+
 ### SCAN of what COLLECT gives
 
 `(collect (scan (collect 'vector #Z(1 2))))` is `#(1 2)` optimized. It should be `(1 2)`.

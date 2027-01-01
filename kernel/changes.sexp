@@ -247,4 +247,21 @@
    ("unbounded-series-before-others" 3 :value :loop :report)
    ("unbounded-series-before-others" 4 :value :loop :report)
    ("unbounded-series-before-others" 5 :value :loop)
-   ("unbounded-series-before-others" 6 :value :loop))))
+   ("unbounded-series-before-others" 6 :value :loop)))
+
+ ("readers that put elements before an empty series"
+  :changed
+  (("merging/off-line" "convert-to-reducer"))
+  :added
+  (("merging/off-line" "falls-through-p"))
+  :results
+  (("previous-situations" 5 :loop)
+   ("latch-situations" 5 :loop)
+   ("readers-with-elements-before-a-series" 1 :value :loop)
+   ("readers-with-elements-before-a-series" 2 :value :loop)
+   ("readers-with-elements-before-a-series" 3 :value :loop)
+   ("readers-with-elements-before-a-series" 4 :value :loop)
+   ("readers-with-elements-before-a-series" 5 :value :loop)
+   ("readers-with-elements-before-a-series" 6 :loop)
+   ("readers-with-elements-before-a-series" 7 :loop)
+   ("readers-with-elements-before-a-series" 8 :loop))))

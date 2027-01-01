@@ -104,6 +104,28 @@
                  `(let ((x (map-fn t #'identity #Z(1 2 3 4 5)))) (list ,@(rest example)))
                  "a series whose readers end at different times")))
 
+(deftest readers-with-elements-before-a-series
+    (:suite merging-branches
+     :claim "a reader that puts elements before a series gives them also when the series is empty"
+     :tags (off-line-merge convert-to-reducer falls-through-p))
+  (fixed-fault nil '((4 7) (5 8))
+               '(let ((x (scan '())))
+                 (list (collect (catenate #Z(4 7) x)) (collect (catenate #Z(5 8) x))))
+               "readers that put elements before an empty series")
+  (dolist (example '((((4 7) ()) (collect y)) (((4) ()) (collect (until-if #'oddp y)))
+                     ((4 (4) ()) (collect-first y) (collect (until-if #'oddp y)))
+                     ((11 ()) (collect-sum y))))
+    (fixed-fault nil (first example)
+                 `(let* ((x (scan '())) (y (catenate #Z(4 7) x)) (z (choose-if #'evenp x)))
+                    (list ,@(rest example) (collect-first z)))
+                 "readers that put elements before an empty series"))
+  (dolist (example '((((4 7 1 2) 2) (1 2)) (((4 7 2) 2) (2)) (((4 7 1) ()) (1))))
+    (expect-equal (first example)
+                  (both-ways `(let* ((x (scan ',(second example)))
+                                     (y (catenate #Z(4 7) x))
+                                     (z (choose-if #'evenp x)))
+                                (list (collect y) (collect-first z)))))))
+
 (deftest readers-that-end-together
     (:suite merging-branches
      :claim "a loop goes on while several readers that end together still need it"
