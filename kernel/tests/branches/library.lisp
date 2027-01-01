@@ -76,23 +76,49 @@
 
 (deftest range-of-a-narrow-type
     (:suite library-branches
-     :claim "an optimized SCAN-RANGE starts from a number that its type can leave out"
-     :tags (scan-range))
-  (known-fault nil '(0 1 2) '(collect (scan-range :from 0 :upto 2 :type '(unsigned-byte 8)))
-               "a SCAN-RANGE whose type leaves out the number before the first" :lisps '(:sbcl)))
+     :claim "a SCAN-RANGE needs only the numbers that it gives to be of its type"
+     :tags (scan-range wider-number-type narrow-range-frag))
+  (dolist (example '(((0 1 2) :upto 2 :type '(unsigned-byte 8))
+                     ((0 1) :below 2 :type 'bit)
+                     ((0 1 2) :below 3 :type '(mod 3))
+                     ((254 255) :from 254 :upto 255 :type '(unsigned-byte 8))
+                     ((2 1 0) :from 2 :downto 0 :by -1 :type '(unsigned-byte 8))
+                     ((2 1) :from 2 :above 0 :by -1 :type '(integer 1 2))
+                     ((0 1 2) :length 3 :type '(unsigned-byte 8))
+                     ((255) :from 255 :length 1 :type '(unsigned-byte 8))
+                     (() :length 0 :type '(unsigned-byte 8))
+                     ((0 1) :upto 1 :type 'unsigned-byte)
+                     ((0 1) :upto 1 :type '(unsigned-byte 64))
+                     ((0.5 1.0) :from 0.5 :by 0.5 :upto 1.0 :type '(single-float 0.5 1.0))
+                     ((0.5d0 1.0d0) :from 0.5d0 :by 0.5d0 :below 1.5d0 :type '(double-float 0.5d0))
+                     ((1/2 3/2) :from 1/2 :upto 2 :type 'ratio)
+                     ((1/2 1) :from 1/2 :by 1/2 :upto 1 :type '(rational 1/2 1))
+                     ((0 1) :upto 1 :type '(real 0 1))))
+    (destructuring-bind (value . arguments) example
+      (fixed-fault nil value `(collect (scan-range ,@arguments))
+                   "a SCAN-RANGE whose type leaves out a number beside the range" :lisps '(:sbcl))))
+  (fixed-fault nil (list most-negative-fixnum (1+ most-negative-fixnum))
+               '(collect (scan-range :from most-negative-fixnum :length 2 :type 'fixnum))
+               "a SCAN-RANGE whose type leaves out a number beside the range" :lisps '(:sbcl))
+  (fixed-fault nil (list most-positive-fixnum)
+               '(collect (scan-range :from most-positive-fixnum :upto most-positive-fixnum :type 'fixnum))
+               "a SCAN-RANGE whose type leaves out a number beside the range" :lisps '(:sbcl))
+  (fixed-fault nil '(0 1)
+               '(collect (subseries (scan-range :type '(unsigned-byte 8)) 0 2))
+               "a SCAN-RANGE whose type leaves out a number beside the range" :lisps '(:sbcl)))
 
 (deftest compiling-an-unoptimized-collect
     (:suite library-branches
      :claim "an unoptimized COLLECT compiles without a full warning"
      :tags (collect))
   (dolist (type '(() ('list) ('bag) ('set) ('ordered-set) ('vector)))
-      (fixed-fault nil '(nil (1))
-                   `(let ((*error-output* (make-broadcast-stream)))
-                      (multiple-value-bind (function warnings failure)
-                          (compile nil '(lambda () (collect ,@type #Z(1))))
-                        (declare (ignore warnings))
-                        (list failure (coerce (funcall function) 'list))))
-                   "a warning for each unoptimized COLLECT" :lisps '(:sbcl))))
+    (fixed-fault nil '(nil (1))
+                 `(let ((*error-output* (make-broadcast-stream)))
+                    (multiple-value-bind (function warnings failure)
+                        (compile nil '(lambda () (collect ,@type #Z(1))))
+                      (declare (ignore warnings))
+                      (list failure (coerce (funcall function) 'list))))
+                 "a warning for each unoptimized COLLECT" :lisps '(:sbcl))))
 
 ;;; library/special-forms
 

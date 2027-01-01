@@ -41,6 +41,48 @@
 ;; However, you need a reasonably smart compiler to do constant
 ;; folding so that you don't do the coercion every time through the
 ;; loop.
+
+;; A loop counts from one step before the first number, and stops one step after the last.  Where
+;; the type of the numbers leaves those out, it counts in a variable of a wider type.
+
+;; HELPER
+(cl:defun wider-number-type (type)
+  "A type with the numbers of TYPE and those one step before and after them, or NIL when TYPE has them.
+A step is a number of TYPE, or the negative of one."
+  (cl:let ((least most-negative-fixnum) (most most-positive-fixnum))
+    (cond ((subtypep type `(integer ,(ceiling least 2) ,(floor most 2))) 'fixnum)
+	  ((subtypep type 'fixnum) `(integer ,(* 2 least) ,(* 2 most)))
+	  (t (cl:let ((wider (find-if #'(lambda (wider) (subtypep type wider))
+				      '(integer short-float single-float double-float long-float
+					rational real))))
+	       (unless (subtypep wider type)
+		 wider))))))
+
+;; CODEGEN
+(cl:defun narrow-range-frag (type wider bound-test)
+  "The literal fragment of a SCAN-RANGE whose numbers are of TYPE, and which counts in the type WIDER.
+Its second input is the bound or the length, which BOUND-TEST compares with the variable NEXT.  If
+BOUND-TEST is LENGTH, it is the length, and if NIL, there is no end."
+  (cl:flet ((converted (form)
+	      (if (subtypep wider 'float)
+		  `(coerce-maybe-fold ,form ',wider)
+		form)))
+    `(((from) (bound) (by)) ((numbers t))
+      ((next ,wider ,(converted '(- from by)))
+       (numbers ,type)
+       ,@(when (eq bound-test 'length) '((counter fixnum bound))))
+      ()
+      ()
+      ((setq next (+ next ,(converted 'by)))
+       ,@(cond ((eq bound-test 'length)
+		'((if (not (plusp counter)) (go end))
+		  (decf counter)))
+	       (bound-test `((if ,bound-test (go end)))))
+       (setq numbers next))
+      ()
+      ()
+      :args)))
+
 (defS scan-range (&key (from 0) (by 1)
                        (upto nil) (below nil)
                        (downto nil) (above nil)
@@ -70,13 +112,23 @@ non-negative integer and the output series has this length.
 If none of the termination arguments are specified, the output has
 unbounded length. If more than one termination argument is specified,
 it is an error.  "
-  (cl:let ((*type* (optif (if (eq-car type 'quote)
-			      (cadr type)
-			    'number)
-			  type)))
+  (cl:let* ((*type* (optif (if (eq-car type 'quote)
+			       (cadr type)
+			     'number)
+			   type))
+	    (wider (eoptif (wider-number-type *type*) nil)))
     (when (> (length (delete nil (list upto below downto above length))) 1)
       (ers 77 "~%Too many keywords specified in a call on SCAN-RANGE."))
-    (cond (upto
+    (cond (wider
+	   (apply-literal-frag
+	    (list (narrow-range-frag *type* wider
+				     (cond (upto '(> next bound))
+					   (below '(not (< next bound)))
+					   (downto '(< next bound))
+					   (above '(not (> next bound)))
+					   (length 'length)))
+		  from (or upto below downto above length 0) by)))
+	  (upto
            (*fragl ((from) (upto) (by)) ((numbers t))
 		   ((numbers *type* (coerce-maybe-fold (- from by) '*type*)))
 		   ()

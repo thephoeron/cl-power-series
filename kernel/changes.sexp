@@ -283,4 +283,32 @@
  ("a warning for each unoptimized COLLECT"
   :added
   (("library/collectors" "any-type")
-   ("library/collectors" "make-sequence-form"))))
+   ("library/collectors" "make-sequence-form")))
+
+ ("a SCAN-RANGE whose type leaves out a number beside the range"
+  :changed
+  (("library/scanners" "scan-range"))
+  :added
+  (("library/scanners" "wider-number-type")
+   ("library/scanners" "narrow-range-frag"))
+  :results
+  (("scan-range-situations" 4 :loop)
+   ("range-of-a-narrow-type" 1 :value :loop)
+   ("range-of-a-narrow-type" 2 :value :loop)
+   ("range-of-a-narrow-type" 3 :value :loop)
+   ("range-of-a-narrow-type" 4 :value :loop)
+   ("range-of-a-narrow-type" 5 :value :loop)
+   ("range-of-a-narrow-type" 6 :value :loop)
+   ("range-of-a-narrow-type" 7 :value :loop)
+   ("range-of-a-narrow-type" 8 :value :loop)
+   ("range-of-a-narrow-type" 9 :value :loop)
+   ("range-of-a-narrow-type" 10 :value :loop)
+   ("range-of-a-narrow-type" 11 :value :loop)
+   ("range-of-a-narrow-type" 12 :value :loop)
+   ("range-of-a-narrow-type" 13 :value :loop)
+   ("range-of-a-narrow-type" 14 :value :loop)
+   ("range-of-a-narrow-type" 15 :value :loop)
+   ("range-of-a-narrow-type" 16 :value :loop)
+   ("range-of-a-narrow-type" 17 :value :loop)
+   ("range-of-a-narrow-type" 18 :value :loop)
+   ("range-of-a-narrow-type" 19 :value :loop))))

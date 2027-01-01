@@ -154,6 +154,15 @@ read as `(and series integer)`, and 0 isn't of that type. ECL is the exception.
 
 *Fixed*: it takes the element type from the parts of `and` that have one.
 
+### a SCAN-RANGE whose type leaves out a number beside the range
+
+`(scan-range :from 0 :upto 9 :type '(unsigned-byte 8))` is a type error, optimized. The loop
+counts from one step before the first number, here -1, which isn't of the type. In the same way,
+`(scan-range :from 250 :upto 255 :type '(unsigned-byte 8))` counts to 256.
+
+*Fixed*: if the type has bounds, the loop counts in a second variable of a wider type. FIXNUM is
+such a type. The loops for a type without bounds are as they were.
+
 ### readers of files and streams with a declared type
 
 A series from `scan-file` or `scan-stream` that is declared `(series integer)` is a type
@@ -273,19 +282,6 @@ never run.
 other form or several, it works. Nothing in the kernel uses it with one.
 
 *Fixed*: it takes the form itself.
-
-## Still in the kernel
-
-The work on 0.0.4 found this one. Its test calls `known-fault`, and fails once the fault is
-gone.
-
-### a SCAN-RANGE whose type leaves out the number before the first
-
-`(scan-range :from 0 :upto 9 :type '(unsigned-byte 8))` is a type error optimized. The loop
-starts from one step before the first number, here -1, and that isn't of the type.
-
-*A fix* starts from the first number and steps after each one, or gives that variable a wider
-type. Either changes the loops of all `scan-range`s.
 
 ## Without a test
 
