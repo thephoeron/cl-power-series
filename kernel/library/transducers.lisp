@@ -1,6 +1,6 @@
 ;;;; kernel/library/transducers.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -36,8 +36,8 @@ shifting is done by inserting AMOUNT copies of DEFAULT before ITEMS and
 discarding AMOUNT elements from the end of ITEMS."
   (cond ((eql amount 1)
          (fragl ((items t) (default)) ((shifted-items t))
-                ((shifted-items (series-element-type items))
-                 (state (series-element-type items) default))
+                ((shifted-items (series-element-type items default))
+                 (state (series-element-type items default) default))
 		()
                 ()
                 ((setq shifted-items state) (setq state items))
@@ -46,7 +46,7 @@ discarding AMOUNT elements from the end of ITEMS."
 		nil ; series dataflow constraint takes care
 		))
         (t (fragl ((items t) (default) (amount)) ((shifted-items t))
-                  ((shifted-items (series-element-type items))
+                  ((shifted-items (series-element-type items default))
 		   (ring list (make-list (1+ amount) :initial-element default)))
 		  ()
                   ((nconc ring ring))
@@ -250,7 +250,7 @@ The output stops as soon as BOOLS runs out of elements or a non-null
 element in BOOLS is encountered for which there is no corresponding
 element in ITEMS."
   (fragl ((bools t) (items t -X-) (default)) ((expanded t))
-         ((expanded (series-element-type items)))
+         ((expanded (series-element-type items default)))
 	 ()
 	 ()
          ((when (not bools) (setq expanded default) (go F))
@@ -267,7 +267,7 @@ on where to put the items, GAPS are specified which indicate how far
 apart the items should be.  A gap of 0 means the items will be
 adjacent."
   (fragl ((gaps t) (items t) (default)) ((expanded t -X-))
-         ((expanded (series-element-type items)) (count fixnum))
+         ((expanded (series-element-type items default)) (count fixnum))
 	 ()
 	 ()
          ((setq count gaps)

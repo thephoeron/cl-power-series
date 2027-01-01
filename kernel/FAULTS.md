@@ -188,6 +188,21 @@ whatever type of numbers they have.
 
 *Fixed*: such a variable has no first value.
 
+### a default that isn't of the type of the elements
+
+```lisp
+(collect (spread #Z(1 0) (scan-range :from 1 :upto 2 :type 'fixnum)))
+```
+
+Optimized, this is a type error. It should be `(nil 1 2)`. The elements have a type, and the loop
+declares it for the series that comes out of `spread`, which also has the default, here `nil`.
+So it is with `expand` and `previous`, and with the default of `collect-first`, `collect-last`,
+`collect-nth`, `collect-max` and `collect-min`, except that these have room for `nil`.
+
+*Fixed*: the type of such a variable has room for the default, when this is a constant or a
+variable with a type. With any other default it has no type. The loops for elements without a type
+are as they were, and so are those with a default of their type.
+
 ### AND in the declared type of a series
 
 `(declare (type (and series (series integer)) x))` stops for the same reason. The type is

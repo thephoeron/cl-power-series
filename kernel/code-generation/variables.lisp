@@ -1,6 +1,6 @@
 ;;;; kernel/code-generation/variables.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -99,6 +99,19 @@
 	    (setq unfinished goes)
 	    (setq aux (delete-aux-if #'(lambda (v) (member (car v) goes)) aux))))))))
 
+;; The type of a variable that gets elements of TYPE, and DEFAULT where there is
+;; none.  DEFAULT is the code for a value, and needn't be of that type.
+(cl:defun padded-type (type default aux)
+  (when (eq-car type 'quote)
+    (setq type (cadr type)))
+  (cond ((eq type t) t)
+	((null default) `(null-or ,type))
+	((if (constantp default)
+	     (typep (eval default) type)
+	   (subtypep (or (cadr (find-aux default aux)) t) type))
+	 type)
+	(t t)))
+
 (cl:defun propagate-types (expr aux &optional (input-info nil))
   (do ((tt expr (cdr tt)))
       ((not (consp tt)) nil)
@@ -106,10 +119,16 @@
       (when-bind (info (cdr (assoc (cadar tt) input-info)))
         (rplaca tt info)
         (return nil))
-      (setf (car tt)
-	    (cond ((cadr (find-aux (cadar tt) aux)))
-		  (t t))))
-    (when (consp (car tt)) (propagate-types (car tt) aux))))
+      (cl:let ((type (or (cadr (find-aux (cadar tt) aux)) t)))
+	(when (cddar tt) ; the element type and a default
+	  (setq type (list (copy-tree type)))
+	  (propagate-types type aux)
+	  (setq type (padded-type (car type) (caddar tt) aux)))
+	(setf (car tt) type)))
+    (when (consp (car tt))
+      (propagate-types (car tt) aux)
+      (when (and (eq-car (car tt) 'null-or) (eq-car (cadar tt) 'null-or))
+	(setf (car tt) (cadar tt))))))
 
 (cl:defun compute-binds-and-decls (aux)
   (doaux (v aux)

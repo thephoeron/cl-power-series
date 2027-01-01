@@ -386,7 +386,7 @@ Combines a series of indicators and a series of values together into a plist."
 Returns the last element of the series ITEMS.  If ITEMS has no
 elements, DEFAULT is returned."
   (fragl ((items t) (default)) ((item))
-         ((item (null-or (series-element-type items)) default))
+         ((item (null-or (series-element-type items default)) default))
 	 ()
          ()
          ((setq item items))
@@ -400,7 +400,7 @@ elements, DEFAULT is returned."
 Returns the first element of the series ITEMS.  If ITEMS has no
 elements, DEFAULT is returned."
   (fragl ((items t) (default)) ((item))
-	 ((item (null-or (series-element-type items)) default))
+	 ((item (null-or (series-element-type items default)) default))
 	 ()
          ()
          ((setq item items) (go end))
@@ -415,7 +415,7 @@ Returns the Nth element of the series ITEMS.  If ITEMS has no Nth
 element, DEFAULT is returned."
   (fragl ((n) (items t) (default)) ((item))
          ((counter fixnum n)
-          (item (null-or (series-element-type items)) default))
+          (item (null-or (series-element-type items default)) default))
 	 ()
          ()
          ((when (zerop counter) (setq item items) (go end))
@@ -511,7 +511,7 @@ has zero length."
   (if items-p
       (fragl ((numbers t) (items t) (default)) ((result))
              ((number t nil)
-              (result (null-or (series-element-type items))))
+              (result (null-or (series-element-type items default))))
 	     ()
              ()
              ((if (or (null number) (< number numbers))
@@ -540,7 +540,7 @@ has zero length."
   (if items-p
       (fragl ((numbers t) (items t) (default)) ((result))
              ((number t nil) 
-              (result (null-or (series-element-type items))))
+              (result (null-or (series-element-type items default))))
 	     ()
              ()
              ((if (or (null number) (> number numbers))

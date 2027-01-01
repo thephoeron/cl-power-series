@@ -1,6 +1,6 @@
 ;;;; kernel/tests/branches/code-generation.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; The branches of the module code-generation that no other test reaches.
@@ -62,7 +62,16 @@
       (compute-binds-and-decls (list (list (list 'b ''integer 1) (list 'c 'integer 2)
                                            (list 'd t 3))))
     (expect-equal '(((b 1) (c 2) (d 3))) bindings)
-    (expect-equal '(((type integer b) (type integer c) nil)) declarations)))
+    (expect-equal '(((type integer b) (type integer c) nil)) declarations))
+  ;; The type of B, with room for a default, which SERIES doesn't have.
+  (unless (classic-p)
+    (expect-equal '(((type integer a) (type integer b) (type (null-or integer) c) nil nil))
+                  (nth-value 1 (compute-binds-and-decls
+                                (list (list (list 'a '(series-element-type b 7) 1)
+                                            (list 'b ''integer 1)
+                                            (list 'c '(series-element-type b nil) 1)
+                                            (list 'd '(series-element-type b 'x) 1)
+                                            (list 'e '(series-element-type b f) 1))))))))
 
 (deftest output-variables-lifted
     (:suite code-generation-branches
@@ -128,3 +137,51 @@
                    (delete-test-file)
                    (list (write-numbers #Z(1 2)) (collect (scan-file test-file))))))
   (delete-test-file))
+
+(deftest defaults-of-another-type
+    (:suite code-generation-branches
+     :claim "a default can be of another type than the elements, in series and in collectors"
+     :tags (propagate-types previous expand spread collect-first collect-last collect-nth
+            collect-max collect-min))
+  (flet ((check (example &optional (fault-p t))
+           (let ((form `(let ((x (map-fn 'fixnum #'1+ #Z(1 2)))) ,(second example))))
+             (if fault-p
+                 (fixed-fault nil (first example) form
+                              "a default that isn't of the type of the elements" :lisps '(:sbcl))
+                 (expect-equal (first example) (both-ways form))))))
+    (mapc #'check '(((nil 2 3) (collect (spread #Z(1 0) x)))
+                    ((a 2 3) (collect (spread #Z(1 0) x 'a)))
+                    ((nil 2) (collect (expand #Z(nil t) x)))
+                    ((nil 2) (collect (previous x)))
+                    ((a 2) (collect (previous x 'a)))
+                    ((a a) (collect (previous x 'a 2)))
+                    ((0 a) (collect (previous (previous x 'a) 0)))
+                    (2 (collect-last (previous x)))
+                    (2 (collect-first x 'a))
+                    (3 (collect-last x 'a))
+                    (a (collect-nth 3 x 'a))
+                    ((a 2 3) (let ((d (car (list 'a)))) (collect (spread #Z(1 0) x d))))
+                    ((a 2 3) (collect (spread #Z(1 0) x (car (list 'a)))))))
+    ;; SERIES gives the right result for these.
+    (dolist (example '(((0 2 3) (collect (spread #Z(1 0) x 0)))
+                       ((0 2 3) (let ((d (car (list 0))))
+                                  (declare (type fixnum d))
+                                  (collect (spread #Z(1 0) x d))))
+                       (3 (collect-max #Z(1 2) x 'a))
+                       (a (collect-max (scan '()) x 'a))
+                       (2 (collect-min #Z(1 2) x))
+                       (a (collect-min (scan '()) x 'a))))
+      (check example nil)))
+  (fixed-fault nil '((a 1) (nil b 1) (c nil 2))
+               '(progn
+                 (defun shifted (x d)
+                   (declare (optimizable-series-function) (type (series fixnum) x))
+                   (previous x d))
+                 (defun shifted-once-more (x d)
+                   (declare (optimizable-series-function))
+                   (previous (previous x d)))
+                 (let ((x (map-fn 'fixnum #'1- #Z(2 3 4))))
+                   (list (collect (until-if #'(lambda (e) (eql e 2)) (shifted x 'a)))
+                         (collect (shifted-once-more x 'b))
+                         (collect (spread #Z(0 1) (shifted (subseries x 1) 'c))))))
+               "a default that isn't of the type of the elements" :lisps '(:sbcl)))
