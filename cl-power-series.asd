@@ -1,13 +1,13 @@
 ;;;; cl-power-series.asd
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 ;;;; The files under kernel/ have a notice of their own, from the Massachusetts
 ;;;; Institute of Technology. See kernel/LICENSE.
 
 (asdf:defsystem "cl-power-series"
   :description "Formal power series that compute their own coefficients, on a modernized SERIES. Only the kernel is there yet."
-  :version "0.0.4"
+  :version "0.0.5"
   :author "Claude (Anthropic)"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
   :license "MIT"
@@ -18,7 +18,7 @@
 
 (asdf:defsystem "cl-power-series/kernel"
   :description "Richard C. Waters's SERIES 2.2.11 in a package of its own, to be modernized step by step."
-  :version "0.0.4"
+  :version "0.0.5"
   :author "Richard C. Waters, Fernando D. Mato Mira, Raymond Toy and others; Claude (Anthropic) from 2026"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
   :license "M.I.T.'s own permissive notice, in kernel/LICENSE"
@@ -92,7 +92,7 @@
 
 (asdf:defsystem "cl-power-series/kernel/tests"
   :description "The tests of the kernel in cl-falsify: all 567 of SERIES's own, ported, and those that they leave out."
-  :version "0.0.4"
+  :version "0.0.5"
   :author "Claude (Anthropic), from the tests of SERIES by Richard C. Waters and others"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
   :license "MIT, and M.I.T.'s own permissive notice for the ported tests"
