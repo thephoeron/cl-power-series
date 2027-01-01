@@ -34,6 +34,24 @@
                 (both-ways-after '(defun (setf second-of) (new old) (list new old))
                                  '(funcall #'(setf second-of) 1 2))))
 
+(deftest declaration-beside-a-docstring
+    (:suite definers-branches
+     :claim "DEFUN hands DEFS the docstring of a function with its IGNORE, and both end up in the right place"
+     :tags (defs-1 defun))
+  (expect-equal '(operator (x) "What it does." (declare (ignore x)))
+                (subseq (rest (defs-1 'operator '(x) '("What it does." declare (ignore x))
+                                '(body) nil nil nil nil))
+                        0 4))
+  (expect-equal '(6 "The sum.")
+                (list (both-ways-after '(defun sum-of-the-first (numbers others)
+                                         "The sum."
+                                         (declare (optimizable-series-function)
+                                                  (type (series integer) numbers)
+                                                  (ignore others))
+                                         (collect-sum numbers))
+                                       '(sum-of-the-first #Z(1 2 3) 0))
+                      (documentation 'sum-of-the-first 'function))))
+
 (deftest optimizable-function-of-a-variable
     (:suite definers-branches
      :claim "an optimizable function can give an input back"

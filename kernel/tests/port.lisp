@@ -134,7 +134,7 @@
     (:suite port
      :claim "a port has the form and the values of its original, or the record gives a reason")
   (unless (original-file)
-    (skip-trial "SERIES's release isn't there to compare with."))
+    (skip-trial))
   (let ((ports (ported-tests))
         (originals (mapcar (lambda (package) (cons package (original-tests package)))
                            '(#:series-kernel/tests #:series-kernel/internal-tests)))

@@ -6,7 +6,7 @@
 ;;;; Institute of Technology. See kernel/LICENSE.
 
 (asdf:defsystem "cl-power-series"
-  :description "Formal power series that compute their own coefficients, on a modernized SERIES. Only the kernel is there yet."
+  :description "Formal power series on a modernized SERIES. Only the kernel is there yet."
   :version "0.0.5"
   :author "Claude (Anthropic)"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
@@ -30,6 +30,7 @@
    (:module "utilities"
     :depends-on ("package")
     :components ((:file "types")
+                 (:file "expansion")
                  (:file "binding")
                  (:file "sequences" :depends-on ("binding"))
                  (:file "forms" :depends-on ("sequences"))

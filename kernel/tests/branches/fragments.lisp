@@ -74,7 +74,11 @@
   (expect-equal '(1) (delete1a 2 (list 1 2)))
   (expect-equal '(1 2) (delete1a 2 (list 1 2 2)))
   (expect-equal nil (delete1a 1 (list 1)))
-  (expect-equal nil (delete1a 3 (list 1))))
+  ;; In the classic SERIES, this ends for no longer list.
+  (if (classic-p)
+      (expect-equal nil (delete1a 3 (list 1)))
+      (dolist (list '(() (1) (1 2) (1 2 3)))
+        (expect-equal list (delete1a 4 (copy-list list))))))
 
 (deftest merge-without-variables
     (:suite fragments-branches

@@ -150,7 +150,7 @@ body, and true. If a restriction is violated, those of DEFINER, an ordinary defi
         `(,name ,lambda-list
           ,@(when doc (list doc))
           ,@(when decls `((declare ,@decls)))
-          (compiler-let ((*optimize-series-expressions* nil)) ,@forms))))))
+          (expansion-let ((*optimize-series-expressions* nil)) ,@forms))))))
 
 (cl:defun define-optimizable-series-fn (name lambda-list expr-list)
   "The form that defines the series function NAME, with EXPR-LIST as its body."
@@ -177,7 +177,8 @@ Lisp."
               ((and (consp form) (eq-car form 'declare))
                (if (assoc 'optimizable-series-function (cdr form)) (return t)))
               (t (return nil))))
-      (define-optimizable-series-fn name lambda-list body)
+      (with-expansion-bindings (*env*)
+        (define-optimizable-series-fn name lambda-list body))
       (progn (undefine-optimizable-series-fn name)
              `(cl:defun ,name ,lambda-list
                 . ,body))))

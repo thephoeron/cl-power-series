@@ -14,7 +14,8 @@
 ;;;; are started with its options.
 
 (defpackage #:cl-power-series/tools/isolation
-  (:use #:cl))
+  (:use #:cl)
+  (:documentation "The check that each file of the kernel needs only what it says."))
 
 (in-package #:cl-power-series/tools/isolation)
 

@@ -210,24 +210,27 @@ it an element, and RESULT-OF takes its result."
         (setq collector
               `#'(lambda (,x)
                    (cl:funcall ,collector (cl:funcall #'scan (collect ,x)))))))
-    (cl:let ((frag (frag-for-collector (if (eq-car collector 'function)
-                                           (cadr collector)
-                                           collector) *env*)))
-      (when (wrappers frag)
-        (cl:let ((x (new-var 'gather)))
-          (setq frag (frag-for-collector
-                      `(lambda (,x) (funcall ,collector (scan (collect ,x))))
-                      *env*))))
-      (gathererify frag)))
+    (with-expansion-bindings (*env*)
+      (cl:let ((frag (frag-for-collector (if (eq-car collector 'function)
+                                             (cadr collector)
+                                             collector) *env*)))
+        (when (wrappers frag)
+          (cl:let ((x (new-var 'gather)))
+            (setq frag (frag-for-collector
+                        `(lambda (,x) (funcall ,collector (scan (collect ,x))))
+                        *env*))))
+        (gathererify frag))))
 
   (defmacro gatherlet (var-collector-pairs &environment *env* &body body)
     "Evaluate BODY with the variables of VAR-COLLECTOR-PAIRS bound to gatherers for their
 collectors."
-    (gatherlet-1 'cl:let #'list nil var-collector-pairs *env* body))
+    (with-expansion-bindings (*env*)
+      (gatherlet-1 'cl:let #'list nil var-collector-pairs *env* body)))
 
   (defmacro fgatherlet (var-collector-pairs &environment *env* &body body)
     "As GATHERLET, where the gatherers are local functions, for FGATHER-NEXT and FGATHER-RESULT."
-    (gatherlet-1 'cl:flet #'cdadr nil var-collector-pairs *env* body))
+    (with-expansion-bindings (*env*)
+      (gatherlet-1 'cl:flet #'cdadr nil var-collector-pairs *env* body)))
 
   (defmacro gathering (var-collector-pairs &environment *env* &body forms)
     "(gathering ({(var collector)}*) {form}*)
@@ -236,7 +239,8 @@ Evaluate FORMS with each variable bound to a gatherer for its collector, and ret
 the gatherers as the values.  In FORMS, (NEXT-OUT var item) gives an element to a gatherer."
     (cl:multiple-value-bind (decls body)
         (dynamize-vars (mapcar #'car var-collector-pairs) forms #'eq)
-      (gathering-1 'cl:let #'list 'gather-result decls var-collector-pairs *env* body)))
+      (with-expansion-bindings (*env*)
+        (gathering-1 'cl:let #'list 'gather-result decls var-collector-pairs *env* body))))
 
   (defmacro fgathering (var-collector-pairs &environment *env* &body forms)
     "As GATHERING, where the gatherers are local functions. In FORMS, (FGATHER-NEXT var item) gives
@@ -247,4 +251,5 @@ an element to one."
                                var-collector-pairs)
                        forms
                        #'equal)
-      (gathering-1 'cl:flet #'cdadr 'fgather-result decls var-collector-pairs *env* body))))
+      (with-expansion-bindings (*env*)
+        (gathering-1 'cl:flet #'cdadr 'fgather-result decls var-collector-pairs *env* body)))))

@@ -61,7 +61,7 @@
                    #:*renames* #:*user-names* #:*limit* #:*type*
                    #:*optimize-series-expressions* #:*testing-errors*
                    #:make-sym #:+arg #:+ret #:+dflow #:alterable #:args #:aux #:body #:code
-                   #:epilog #:free-out #:off-line-exit #:off-line-spot #:prolog #:makeprolog
+                   #:epilog #:expansion-let #:free-out #:off-line-exit #:off-line-spot #:prolog #:makeprolog
                    #:*fragl-1 #:2mapcan #:3mapcan #:annotate #:apply-literal-frag #:atom-or-car
                    #:aux-ordering #:bind-if #:bind-if* #:clean-tagbody #:codify
                    #:compiler-let-template #:compute-binds-and-decls #:decode-seq-type

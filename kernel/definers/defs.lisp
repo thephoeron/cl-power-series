@@ -42,7 +42,7 @@ optimized."
     `(,name ,arglist
       ,@(when doc (list doc))
       ,@(when dcl (list dcl))
-      (compiler-let ((*optimize-series-expressions* ,opt-p))
+      (expansion-let ((*optimize-series-expressions* ,opt-p))
         ,body-code)))
 
   (cl:defun compute-series-macform-2 (name arglist doc body-code trigger
@@ -57,25 +57,26 @@ OPT-EXPR as its discriminator and its optimizer only while it's expanded."
                         unopt-expansion)))
       `(,name (&whole call &rest stuff &environment *env*)
         ,@(when doc (list doc))
-        ,(if trigger
-             `(if ,(if (eq trigger t)
-                       '*optimize-series-expressions*
-                       `(and *optimize-series-expressions* ,trigger))
-                  ,(if local-p
-                       (cl:let ((retprop (gensym))
-                                (optprop (gensym))
-                                (result (gensym)))
-                         `(cl:let ((,retprop (get ',name 'returns-series))
-                                   (,optprop (get ',name 'series-optimizer)))
-                            (setf (get ',name 'returns-series) (function ,disc-expr))
-                            (setf (get ',name 'series-optimizer) (function ,opt-expr))
-                            (setq ,result (process-top call))
-                            (setf (get ',name 'series-optimizer) ,optprop)
-                            (setf (get ',name 'returns-series) ,retprop)
-                            ,result))
-                       `(process-top call))
-                  ,unopt)
-             unopt))))
+        (with-expansion-bindings (*env*)
+          ,(if trigger
+               `(if ,(if (eq trigger t)
+                         '*optimize-series-expressions*
+                         `(and *optimize-series-expressions* ,trigger))
+                    ,(if local-p
+                         (cl:let ((retprop (gensym))
+                                  (optprop (gensym))
+                                  (result (gensym)))
+                           `(cl:let ((,retprop (get ',name 'returns-series))
+                                     (,optprop (get ',name 'series-optimizer)))
+                              (setf (get ',name 'returns-series) (function ,disc-expr))
+                              (setf (get ',name 'series-optimizer) (function ,opt-expr))
+                              (setq ,result (process-top call))
+                              (setf (get ',name 'series-optimizer) ,optprop)
+                              (setf (get ',name 'returns-series) ,retprop)
+                              ,result))
+                         `(process-top call))
+                    ,unopt)
+               unopt)))))
 
   (cl:defun compute-series-macform-1 (name arglist body-code body-fn trigger
                                       local-p disc-expr opt-expr)
@@ -195,7 +196,7 @@ breaks a restriction. It's kept in *SERIES-EXPRESSION-CACHE* if that is in use."
           (t (setq cached-value
                    (top-starting-series-expr call
                      (codify (mergify (graphify call)))
-                     `(compiler-let ((*optimize-series-expressions* nil)) ,call)))
+                     `(expansion-let ((*optimize-series-expressions* nil)) ,call)))
            (when *series-expression-cache*
              (setf (gethash call *series-expression-cache*) cached-value))
            cached-value))))

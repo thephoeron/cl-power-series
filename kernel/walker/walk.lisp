@@ -206,7 +206,8 @@ implicitly."
   (if (symbolp code) code (el code)))
 
 (cl:defun compiler-let-template (form)
-  "The body of FORM, a COMPILER-LET, walked while its variables have the values that it gives them."
+  "The body of FORM, a COMPILER-LET or EXPANSION-LET, walked while its variables have the values
+that it gives them."
   (cl:let ((symbols (mapcar #'(lambda (p) (if (consp p) (car p) p)) (cadr form)))
            (values (mapcar #'(lambda (p) (when (consp p) (eval (cadr p)))) (cadr form)))
            (body (cddr form)))
@@ -216,6 +217,8 @@ implicitly."
              (list* 'let nil body))))))
 
 (setf (get 'compiler-let 'scan-template) #'compiler-let-template)
+
+(setf (get 'expansion-let 'scan-template) #'compiler-let-template)
 
 (cl:defun vars-of (arg)
   "The variables that ARG, an element of a lambda list, binds."

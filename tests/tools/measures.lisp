@@ -20,7 +20,8 @@
 (require :sb-cover)
 
 (defpackage #:cl-power-series/tools/measures
-  (:use #:cl))
+  (:use #:cl)
+  (:documentation "The measures of what the tests reach."))
 
 (in-package #:cl-power-series/tools/measures)
 

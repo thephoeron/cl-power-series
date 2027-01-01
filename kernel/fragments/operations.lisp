@@ -193,15 +193,15 @@ name that is used for nothing else in STUFF, and the label after the loop is END
       (list->frag (cons gensyms stuff))))
 
   (defmacro delete1 (thing list)
-    "Take THING, which is in LIST, out of it once, and set the place LIST."
+    "Take THING out of LIST once, and set the place LIST."
     `(setf ,list (delete1a ,thing ,list)))
 
   (cl:defun delete1a (item list)
-    "LIST without ITEM, which is in it. This alters LIST."
+    "LIST without the first place that holds ITEM, or LIST itself if none does. This alters LIST."
     (if (eq item (car list))
         (cdr list)
         (do ((l list (cdr l)))
-            ((null (cdr list)))
+            ((null (cdr l)) list)
           (when (eq item (cadr l))
             (rplacd l (cddr l))
             (return list)))))

@@ -227,7 +227,7 @@ function of an ENCAPSULATED, or NIL."
 
 (cl:defun basic-collect-list (items)
   "The elements of the series ITEMS in a list. COLLECT is a macro, and can't be used here."
-  (compiler-let ((*optimize-series-expressions* nil))
+  (expansion-let ((*optimize-series-expressions* nil))
     (fragl ((items t)) ((lst))
            ((lastcons cons (list nil))
             (lst list))
@@ -241,7 +241,7 @@ function of an ENCAPSULATED, or NIL."
 (cl:defun scan-multi-out->scan-list-out (fn type init step test)
   "The series that FN, which is SCAN-FN or SCAN-FN-INCLUSIVE, makes of INIT, STEP and TEST for the
 values of TYPE, as one series of lists."
-  (compiler-let ((*optimize-series-expressions* nil))
+  (expansion-let ((*optimize-series-expressions* nil))
     (cl:let ((n (length (decode-type-arg type))))
       (cl:flet ((new-init () (forceL n (multiple-value-list (cl:funcall init))))
                 (new-step (state) (forceL n (multiple-value-list (apply step state))))
@@ -304,7 +304,7 @@ SCANNER-OR-COLLECTOR is a call of SCAN-FN with a test, SCAN-FN-INCLUSIVE or COLL
   (declare (dynamic-extent args))
   (declare (type list args))
   (cl:flet ((gen-unopt ()
-              (compiler-let ((*optimize-series-expressions* nil))
+              (expansion-let ((*optimize-series-expressions* nil))
                 (fragl ((inits) (function) (args))
                        ((result))
                        ((result t (cl:funcall inits))

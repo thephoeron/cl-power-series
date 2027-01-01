@@ -156,17 +156,16 @@ those of DECLARIZE. Returns the form, and whether it's a list of forms."
       (if b
           (values
            (if d
-               (cl:multiple-value-bind (body wrapped-p)
-                   (cl:multiple-value-call #'declarize
-                     wrapper (car decls) (car localdecls) (car prologs)
-                     (destarrify-1 base d (cdr decls) (cdr localdecls) (cdr prologs)
-                                   forms wrapper nil wrapped-prologs-p) ; do not prognize
-                     nil ; do not prognize
-                     nil)
-                 (cl:funcall (lister wrapped-p)
-                             base
-                             (cl:funcall wrapper b)
-                             body))
+               (cl:multiple-value-bind (inner inner-wrapped-p)
+                   (destarrify-1 base d (cdr decls) (cdr localdecls) (cdr prologs)
+                                 forms wrapper nil wrapped-prologs-p) ; do not prognize
+                 (cl:multiple-value-bind (body wrapped-p)
+                     (declarize wrapper (car decls) (car localdecls) (car prologs)
+                                inner inner-wrapped-p nil nil) ; do not prognize
+                   (cl:funcall (lister wrapped-p)
+                               base
+                               (cl:funcall wrapper b)
+                               body)))
                (cl:multiple-value-bind (body wrapped-p)
                    (declarize wrapper (car decls) (car localdecls) (car prologs) forms t
                               nil nil) ; do not prognize
@@ -174,11 +173,11 @@ those of DECLARIZE. Returns the form, and whether it's a list of forms."
                              base (cl:funcall wrapper b) body)))
            nil)
           (if d
-              (cl:multiple-value-call #'declarize
-                wrapper (car decls) (car localdecls) (car prologs)
-                (destarrify-1 base d (cdr decls) (cdr localdecls) (cdr prologs)
-                              forms wrapper prognize-p wrapped-prologs-p)
-                prognize-p nil)
+              (cl:multiple-value-bind (inner inner-wrapped-p)
+                  (destarrify-1 base d (cdr decls) (cdr localdecls) (cdr prologs)
+                                forms wrapper prognize-p wrapped-prologs-p)
+                (declarize wrapper (car decls) (car localdecls) (car prologs)
+                           inner inner-wrapped-p prognize-p nil))
               (declarize wrapper decls localdecls prologs forms t prognize-p wrapped-prologs-p)))))
 
   (cl:defun destarrify (base binds decls localdecls prologs forms

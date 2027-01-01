@@ -57,14 +57,16 @@ linked to the rest."
 evaluated."
     `(if *optimize-series-expressions* ,f1 ,f2))
 
-  (defmacro eoptif (f1 f2)
+  (defmacro eoptif (f1 f2 &environment env)
     "F1 where series expressions are optimized, and F2 where they aren't, decided when this is
 expanded."
-    (if *optimize-series-expressions* f1 f2))
+    (with-expansion-bindings (env)
+      (if *optimize-series-expressions* f1 f2)))
 
-  (defmacro eoptif-q (f1 f2)
+  (defmacro eoptif-q (f1 f2 &environment env)
     "As EOPTIF, for use where a macro is expanded."
-    (optif `,f1 `,f2))
+    (with-expansion-bindings (env)
+      (optif `,f1 `,f2)))
 
   (defmacro optif-q (f1 f2)
     "The form F1 where series expressions are optimized, and F2 where they aren't, unevaluated."
@@ -107,12 +109,13 @@ is a form too."
       (opt-fragl `(quote ,stuff) args)
       (apply-physical-frag stuff args)))
 
-  (defmacro efragl (a stuff)
+  (defmacro efragl (a stuff &environment env)
     "As FRAGL, where A has the inputs and STUFF is a form that gives the other parts of the
 fragment."
-    (optif
-      `(funcall-frag (literal-frag (cons ',a ,stuff)) ,@(mapcar #'car a))
-      (apply-physical-frag (cons a (eval stuff)) (mapcar #'car a))))
+    (with-expansion-bindings (env)
+      (optif
+        `(funcall-frag (literal-frag (cons ',a ,stuff)) ,@(mapcar #'car a))
+        (apply-physical-frag (cons a (eval stuff)) (mapcar #'car a)))))
 
   (declaim (inline fragl-1))
 
@@ -155,12 +158,14 @@ names."
                                   (caddr stuff))
                           (sublis-limits (cdddr stuff)))))))
 
-(defmacro fragl (&rest stuff)
+(defmacro fragl (&rest stuff &environment env)
   "State a fragment: its args, rets, auxiliary variables, alterable outputs, prolog, body, epilog,
 wrappers and purity. Where series expressions are optimized it goes into the graph, and elsewhere
 it becomes ordinary code."
-  (fragl-1 stuff))
+  (with-expansion-bindings (env)
+    (fragl-1 stuff)))
 
-(defmacro *fragl (&rest stuff)
+(defmacro *fragl (&rest stuff &environment env)
   "As FRAGL, where the symbols *TYPE* and *LIMIT* stand for the values of these variables."
-  (*fragl-1 stuff))
+  (with-expansion-bindings (env)
+    (*fragl-1 stuff)))

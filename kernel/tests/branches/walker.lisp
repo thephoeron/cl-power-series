@@ -60,11 +60,40 @@
     (:suite walker-branches
      :claim "COMPILER-LET works around a series expression, and inside one"
      :tags (compiler-let-template))
-  #+clasp (skip-trial "Clasp has no COMPILER-LET.")
+  #+clasp (when (classic-p) (skip-trial)) ; Clasp has no COMPILER-LET
   (expect-equal '(1 2) (both-ways '(compiler-let ((*unused* 1)) (let ((x #Z(1 2))) (collect x)))))
   (fixed-fault nil '(3 4)
                '(let ((x #Z(1 2))) (list (collect-sum x) (compiler-let ((*unused* 1)) 4)))
                "COMPILER-LET inside a series expression"))
+
+(deftest expansion-let-around-expressions
+    (:suite walker-branches
+     :claim "EXPANSION-LET says for the expressions in it whether they are optimized, the innermost first"
+     :tags (expansion-let))
+  (when (classic-p) (skip-trial)) ; that one uses COMPILER-LET
+  (flet ((loops-made (form)
+           (setf *last-series-loop* nil)
+           ;; A copy, since SERIES keeps the loop that it made of a form.
+           (let ((value (funcall (compile nil `(lambda () ,(copy-tree form))))))
+             (list value (not (null *last-series-loop*))))))
+    (let ((sum '(collect-sum #Z(1 2)))
+          (off '((*optimize-series-expressions* nil)))
+          (on '((*optimize-series-expressions* t))))
+      (expect-equal '(3 t) (loops-made sum))
+      (expect-equal '(3 nil) (loops-made `(expansion-let ,off ,sum)))
+      (expect-equal '(3 nil) (loops-made `(expansion-let ,off (let ((x 3)) x ,sum))))
+      (expect-equal '(3 t) (loops-made `(expansion-let ,off (expansion-let ,on ,sum))))
+      (expect-equal '(3 nil) (loops-made `(expansion-let ,on (expansion-let ,off ,sum))))
+      (expect-equal '((3 3) t) (loops-made `(list (expansion-let ,off ,sum) ,sum)))
+      ;; A variable without a value is NIL, and a value is evaluated.
+      (expect-equal '(3 nil) (loops-made `(expansion-let (*optimize-series-expressions*) ,sum)))
+      (expect-equal '(3 t)
+                    (loops-made `(expansion-let ((*optimize-series-expressions* (not nil))) ,sum)))
+      ;; Around a part of an expression.
+      (expect-equal '((3 2) t)
+                    (loops-made `(let ((x #Z(1 2)))
+                                   (list (collect-sum x)
+                                         (expansion-let ,off (collect-length #Z(1 2))))))))))
 
 (deftest compiler-let-template-binds
     (:suite walker-branches

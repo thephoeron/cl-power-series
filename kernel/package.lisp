@@ -34,6 +34,7 @@
 
 (defpackage #:series-kernel
   (:use #:cl)
+  (:documentation "SERIES: series expressions, and what makes loops of them.")
   (:export
    ;; declarations and types (SERIES is one too)
    #:optimizable-series-function #:off-line-port

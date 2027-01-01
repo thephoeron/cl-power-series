@@ -26,6 +26,7 @@
 (defpackage #:cl-power-series/compare
   (:documentation "The comparison of the kernel with the classic SERIES.")
   (:use #:common-lisp))
+
 (in-package #:cl-power-series/compare)
 
 (defparameter *root*
@@ -207,7 +208,9 @@ macro expansion and the compilation of the forms in the tests of the function li
   (uiop:launch-program
    (list sb-ext:*runtime-pathname* "--dynamic-space-size" "2GB" "--non-interactive" "--no-userinit"
          "--load" (namestring (merge-pathnames "setup.lisp" (symbol-value (find-symbol "*QUICKLISP-HOME*" '#:ql))))
-         "--eval" (format nil "(progn (sb-posix:setenv \"COMPARE_SIDE\" ~s 1) (sb-posix:setenv \"COMPARE_JOB\" ~s 1) (sb-posix:setenv \"COMPARE_FILE\" ~s 1))"
+         "--eval" (format nil "(progn (sb-posix:setenv \"COMPARE_SIDE\" ~s 1) ~
+                                  (sb-posix:setenv \"COMPARE_JOB\" ~s 1) ~
+                                  (sb-posix:setenv \"COMPARE_FILE\" ~s 1))"
                           side job (namestring file))
          "--load" (namestring *this-file*))
    :output nil :error-output nil))

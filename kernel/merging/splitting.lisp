@@ -186,6 +186,7 @@ no series. The value is a graph, or a list that starts with DFLOW or NO-DFLOW an
 ;; case.
 
 (definline order-num (frags)
+  "The place in the graph of the last of FRAGS."
   (position (car (last frags)) *graph*))
 
 (cl:defun reorder-frags (form)
