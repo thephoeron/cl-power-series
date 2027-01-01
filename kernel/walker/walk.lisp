@@ -71,10 +71,10 @@ first parts of a form, and REST those for all parts after them, again and again.
 ;; value to see if they differ.  If the objects are circular, CMUCL
 ;; gets stuck.
 
-(defvar /expr-template/ (make-template (q) (e))
+(defvar +expr-template+ (make-template (q) (e))
   "The template of an ordinary call: the operator stays, and each argument is evaluated.")
 
-(defvar /eval-all-template/ (make-template () (e))
+(defvar +eval-all-template+ (make-template () (e))
   "The template of a form whose parts are all evaluated.")
 
 (cl:defun m-&-r (code &optional (*fn* nil))
@@ -83,21 +83,21 @@ what goes in the place of each part that is evaluated. CODE itself isn't altered
   (cl:let ((*being-setqed* nil))
     (m-&-r1 code)))
 
-(defconst-once /fexprs-not-handled/ '(flet labels #-:lispworks macrolet)
+(defconst-once +fexprs-not-handled+ '(flet labels #-:lispworks macrolet)
   "The special operators that can't be in a series expression.")
 
-(defconst-once /expr-like-special-forms/
+(defconst-once +expr-like-special-forms+
   '(multiple-value-call multiple-value-prog1 progn progv the throw
     ;; some simple additions for lispm
     *catch multiple-value-return progw return-list
     variable-boundp variable-location variable-makunbound)
   "The special operators whose arguments are all evaluated, as those of a function are, so that they
-can go by /EXPR-TEMPLATE/.")
+can go by +EXPR-TEMPLATE+.")
 
 (cl:defun not-expr-like-special-form-p (sym)
   "True if SYM is a special operator that doesn't evaluate all of its arguments."
   (and (special-operator-p sym)
-       (not (member sym /expr-like-special-forms/))))
+       (not (member sym +expr-like-special-forms+))))
 
 (cl:defun m-&-r2 (code template)
   "CODE, with TEMPLATE applied to its parts, or to the whole if TEMPLATE is a function."
@@ -117,14 +117,14 @@ can go by /EXPR-TEMPLATE/.")
         code
         (cl:let* ((head (car code))
                   (template (and (symbolp head) (get head 'scan-template))))
-          (when (or (member head /fexprs-not-handled/)
+          (when (or (member head +fexprs-not-handled+)
                     (and (symbolp head) (not-expr-like-special-form-p head) (null template))
                     (and *in-series-expr* (eq head 'multiple-value-call)))
             (rrs 6 "~%The form " head " not allowed in SERIES expressions."))
           (m-&-r2 code
                   (if (symbolp head)
-                      (or template /expr-template/)
-                      /eval-all-template/))))))
+                      (or template +expr-template+)
+                      +eval-all-template+))))))
 
 (cl:defun bind-list (args sequential &aux (pending nil))
   "ARGS, the bindings of a LET, with their values walked, and the variables kept from renaming after
@@ -170,7 +170,7 @@ them. With SEQUENTIAL, each variable is kept from it in the next values too, as 
   "CODE walked as an ordinary call whose arguments may not be evaluated in order, or at all."
   (cl:let* ((*not-straight-line-code* *in-series-expr*)
             (*in-series-expr* nil))
-    (m-&-r2 code /expr-template/)))
+    (m-&-r2 code +expr-template+)))
 
 (cl:defun el (code)
   "CODE walked, for a part that may not be evaluated exactly once."

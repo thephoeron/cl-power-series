@@ -30,7 +30,7 @@
   "FORMS without the docstring and the declarations at their start, and what these say for each
 symbol of ALLOWED-DCLS, as more values. The symbols are DOC, IGNORES, TYPES, PROPS, OPTS,
 OFF-LINE-PORTS, NO-COMPLAINTS, for declarations that are kept as they are, and GENERIC-OPTS, for
-those of /ALLOWED-GENERIC-OPTS/. Any other declaration blocks optimization."
+those of +ALLOWED-GENERIC-OPTS+. Any other declaration blocks optimization."
   (cl:let ((doc nil) (ignores nil) (types nil) (props nil)
            (opts nil) (off-line-ports nil) (no-complaints nil)
            (generic-opts nil))
@@ -44,8 +44,8 @@ those of /ALLOWED-GENERIC-OPTS/. Any other declaration blocks optimization."
         (cond ((and (eq (car d) 'type)
                     (member 'types allowed-dcls))
                (dolist (v (cddr d)) (push (cons v (cadr d)) types)))
-              ((and (or (member (car d) /short-hand-types/)
-                        (and (listp (car d)) (member (caar d) /short-hand-types/)))
+              ((and (or (member (car d) +short-hand-types+)
+                        (and (listp (car d)) (member (caar d) +short-hand-types+)))
                     (member 'types allowed-dcls))
                (dolist (v (cdr d)) (push (cons v (car d)) types)))
               ((and (eq (car d) 'optimizable-series-function)
@@ -61,7 +61,7 @@ those of /ALLOWED-GENERIC-OPTS/. Any other declaration blocks optimization."
                     (member 'off-line-ports allowed-dcls))
                (setq off-line-ports (append off-line-ports (cdr d))))
               ((not (member 'no-complaints allowed-dcls))
-               (if (member (car d) /allowed-generic-opts/)
+               (if (member (car d) +allowed-generic-opts+)
                    (setq generic-opts (nconc generic-opts (list d)))
                    (rrs 1 "~%The declaration " d " blocks optimization.")))
               (t (setq no-complaints (nconc no-complaints (list d)))))))

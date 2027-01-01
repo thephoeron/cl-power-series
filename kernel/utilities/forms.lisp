@@ -324,9 +324,9 @@ SEQUENCE."
                       (values 'sequence nil t)))))
         (values 'sequence nil t))) ; "SEQUENCE" - It might be a multidimensional array
 
-  (declaim (inline retuns-list-p))
+  (declaim (inline returns-list-p))
 
-  (cl:defun retuns-list-p (expr)
+  (cl:defun returns-list-p (expr)
     "True if the value of the form EXPR is known to be a list."
     (or (null expr) (lister-p expr)))
 
@@ -353,9 +353,9 @@ SEQUENCE."
                              ((list bag set ordered-set) t)
                              (t nil)))
                    expr))
-        (list* (when (or (caddr expr) (retuns-list-p (cadr expr)))
+        (list* (when (or (caddr expr) (returns-list-p (cadr expr)))
                  expr))
-        (copy-seq (when (retuns-list-p (cadr expr))
+        (copy-seq (when (returns-list-p (cadr expr))
                     expr))
         (t nil))))
 

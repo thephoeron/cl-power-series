@@ -50,12 +50,12 @@
     "True if a function that isn't of SERIES is mapped over the series that it's called with, in an
 expression that is made a loop. INSTALL sets it.")
 
-  (defconst-once /ext-conflicts/
+  (defconst-once +ext-conflicts+
     #+cmu '(collect iterate)
     #-cmu '()
     "The names of SERIES that the Lisp's own extensions define too.")
 
-  (defconst-once /series-forms/
+  (defconst-once +series-forms+
     '(let let* multiple-value-bind funcall defun)
     "The names of Common Lisp that SERIES defines anew.")
 
@@ -115,7 +115,7 @@ a LOOP or an IF with a series inside. NIL in straight-line code.")
   ;; To see what an expression becomes, set *RENAMES* and *ENV* to NIL, and evaluate
   ;; (PROCESS-TOP '<form>).
 
-  (defconst-once /short-hand-types/
+  (defconst-once +short-hand-types+
     '(array atom bignum bit bit-vector character common compiled-function
       complex cons double-float fixnum float function hash-table integer
       keyword list long-float nil null number package pathname random-state

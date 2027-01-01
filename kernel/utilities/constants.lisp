@@ -40,23 +40,23 @@
   ;; The basic problem is that there (constantp '(+ 2 3)) is NIL.
   ;; (foldable-constant-expression-p '(+ 2 3) nil) is T.
 
-  (defconst-once /foldable-operator-table/ (make-hash-table)
+  (defconst-once +foldable-operator-table+ (make-hash-table)
     "The operators that fold when all of their operands do, as the keys.")
 
-  (defconst-once /unfoldable-operator-table/ (make-hash-table)
+  (defconst-once +unfoldable-operator-table+ (make-hash-table)
     "The operators that never fold, as the keys.")
 
   (defmacro declare-foldable-constant-operators (&rest names)
     "Say that calls of the operators NAMES fold when all of their operands do."
     `(eval-when (:compile-toplevel :load-toplevel :execute)
        (dolist (name (quote (,@names)))
-         (setf (gethash name /foldable-operator-table/) t))))
+         (setf (gethash name +foldable-operator-table+) t))))
 
   (defmacro declare-unfoldable-constant-operators (&rest names)
     "Say that calls of the operators NAMES never fold."
     `(eval-when (:compile-toplevel :load-toplevel :execute)
        (dolist (name (quote (,@names)))
-         (setf (gethash name /unfoldable-operator-table/) t))))
+         (setf (gethash name +unfoldable-operator-table+) t))))
 
   (declare-foldable-constant-operators
    * + - / /= 1+ 1- < <= = > >=
@@ -169,8 +169,8 @@
                                      (foldable-constant-expression-p* (cdr operands) env)))))
                     ;; Otherwise, look it up in the table.
                     (t
-                     (unless (gethash operator /unfoldable-operator-table/)
-                       (and (gethash operator /foldable-operator-table/)
+                     (unless (gethash operator +unfoldable-operator-table+)
+                       (and (gethash operator +foldable-operator-table+)
                             (foldable-constant-expression-p* operands env))))))
                  ;; A literal lambda can be folded if it is in operator
                  ;; position, all its arguments are foldable, and its body

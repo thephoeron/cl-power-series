@@ -80,7 +80,7 @@ the off-line outputs."
   "As APPLY-FRAG, with the values as arguments."
   (apply-frag frag values))
 
-(defconst-once /allowed-generic-opts/
+(defconst-once +allowed-generic-opts+
   '(optimize
     #+:lispworks (clos::variable-rebinding)
     #+:clisp system::read-only)

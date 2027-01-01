@@ -38,7 +38,7 @@
   "CODE walked, for the bindings of a FLET."
   (fbind-list code))
 
-;;; The templates of the special forms.  /FEXPRS-NOT-HANDLED/ has those that
+;;; The templates of the special forms.  +FEXPRS-NOT-HANDLED+ has those that
 ;;; can't be in a series expression all the same.
 
 (deft block (q q) (el))
