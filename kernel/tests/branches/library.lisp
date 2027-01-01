@@ -85,15 +85,14 @@
     (:suite library-branches
      :claim "an unoptimized COLLECT compiles without a full warning"
      :tags (collect))
-  (dolist (example '(((1 2)) ((1 2) 'list) ((2 1) 'bag) ((1 2) 'ordered-set) ((1 2) 'vector)))
-    (destructuring-bind (value . type) example
-      (fixed-fault nil (list nil value)
+  (dolist (type '(() ('list) ('bag) ('set) ('ordered-set) ('vector)))
+      (fixed-fault nil '(nil (1))
                    `(let ((*error-output* (make-broadcast-stream)))
                       (multiple-value-bind (function warnings failure)
-                          (compile nil '(lambda () (collect ,@type #Z(1 2))))
+                          (compile nil '(lambda () (collect ,@type #Z(1))))
                         (declare (ignore warnings))
                         (list failure (coerce (funcall function) 'list))))
-                   "a warning for each unoptimized COLLECT" :lisps '(:sbcl)))))
+                   "a warning for each unoptimized COLLECT" :lisps '(:sbcl))))
 
 ;;; library/special-forms
 

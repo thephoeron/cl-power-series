@@ -280,4 +280,7 @@
    ("gatherer-that-goes-on-after-its-input" 8 :value)
    ("gatherer-that-goes-on-after-its-input" 9 :value)))
 
- ("a warning for each unoptimized COLLECT"))
+ ("a warning for each unoptimized COLLECT"
+  :added
+  (("library/collectors" "any-type")
+   ("library/collectors" "make-sequence-form"))))

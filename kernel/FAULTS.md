@@ -262,7 +262,8 @@ symbol as its type, so `compile-file` reports a failure, though the code works. 
 `(cadr 'list)`, and `aref` of what `make-sequence` makes for the type `list`, in places that
 never run.
 
-*Fixed*: the first place checks for a list, and the unoptimized code has `elt` and not `aref`.
+*Fixed*: the first place checks for a list, and the unoptimized code doesn't show the type to
+`make-sequence`.
 
 ## Inside the kernel
 

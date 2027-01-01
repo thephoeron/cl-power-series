@@ -39,6 +39,18 @@ SEQUENCE doesn't say what to make, and only a proper subtype of it is allowed."
     (ers 80 "~%The type SEQUENCE doesn't say what to make. Give a proper subtype of it, such as LIST, to "
 	 name ".")))
 
+;; HELPER
+(cl:defun any-type (type)
+  "Give TYPE itself, without letting the compiler know which type it is."
+  type)
+
+;; CODEGEN
+(cl:defun make-sequence-form (length)
+  "The form for a loop that makes a sequence of the type SEQ-TYPE and the length LENGTH.
+Unoptimized, this is also in the code for a list or a set, in a place that never runs. There it
+mustn't show the type, or SBCL gives a full warning."
+  `(make-sequence ,(optif 'seq-type '(any-type seq-type)) ,length))
+
 ;; seq-type must be a subtype of SEQUENCE or BAG.
 
 ;; API
@@ -118,7 +130,7 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
 		  (index vector-index+ 0))
 		 ()              
 		 (#-cmu
-		  (setq seq (make-sequence seq-type limit))
+		  (setq seq ,(make-sequence-form 'limit))
 		  ;; For some reason seq isn't initialized when
 		  ;; *optimize-series-expressions* is nil and this
 		  ;; errors out in CMUCL.  This makes sure seq is
@@ -126,11 +138,9 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
 		  #+cmu
 		  (setq seq (if seq
 				seq
-			      (make-sequence seq-type limit)))
+			      ,(make-sequence-form 'limit)))
 		  )
-		 ;; Unoptimized, this is also in code for a list, where it never runs, and
-		 ;; AREF gives a warning there.
-		 ((setf (,(optif 'aref 'elt) seq (the vector-index index)) items) (incf index))
+		 ((setf (aref seq (the vector-index index)) items) (incf index))
 		 ()
 		 ()
 		 nil
@@ -171,15 +181,16 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
 		       ((setq lst (cons items lst)))
 		       ((cl:let ((num (length lst)))
 				(declare (type nonnegative-integer num))
-				(setq seq (make-sequence seq-type num))
+				(setq seq ,(make-sequence-form 'num))
 				(do ((i (1- num) (1- i))) ((minusp i))
-				  (setf (,(optif 'aref 'elt) seq i) (pop lst)))))
+				  (setf (aref seq i) (pop lst)))))
 		       ()
 		       nil
 		       ))))
 	  
           (t
-	     (fragl ((seq-type) (items t)) ((seq))
+	     (efragl ((seq-type) (items t))
+	            `(((seq))
                     ((seq t)
 		     (limit (null-or nonnegative-integer)
 			    (cl:multiple-value-bind (x y)
@@ -192,12 +203,12 @@ be a proper subtype of sequence.  If omitted, TYPE defaults to LIST. "
                     ((setq lst (cons items lst)))
                     ((cl:let ((num (length lst)))
 		       (declare (type nonnegative-integer num))    
-                       (setq seq (make-sequence seq-type (or limit num)))
+                       (setq seq ,(make-sequence-form '(or limit num)))
                        (do ((i (1- num) (1- i))) ((minusp i))
                          (setf (elt seq i) (pop lst)))))
 		    ()
 		    nil
-		    ))))
+		    )))))
   :trigger t)
 
 ;; API
