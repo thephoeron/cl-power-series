@@ -60,6 +60,23 @@ ran only once there was such an element.
 *Fixed*: `convert-to-reducer` (`merging/off-line`) puts that before everything else when it does
 anything. The loops of such readers change, and no others.
 
+### a series that is read beside one that ends first
+
+```lisp
+(let* ((a (scan '(1)))
+       (b (scan '(5 7))))
+  (list (collect (map-fn t #'+ (catenate #Z(2) a) (catenate #Z(0 0 0) b)))
+        (collect b)))
+```
+
+Optimized, this is `((2 1) nil)`. It should be `((2 1) (5 7))`. A reader of two series ends with
+the first one that ends. The other readers of `b` still need all of it then. So it is with
+`choose-if` and `expand`.
+
+*Fixed*: `make-read-arg-completely` (`merging/off-line`) makes a reader go on to the end of a
+series. It did so only when the reader's own code has an exit, and not when the reader ends with
+another input. Now it does in both cases. The loops of such readers change, and no others.
+
 ### a SCAN-RANGE of floats from an integer
 
 `(collect (scan-range :upto 2 :type 'single-float))` is `(0.0 1.0 2.0)` optimized and `(0 1 2)`

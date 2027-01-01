@@ -342,4 +342,18 @@
   (("order-of-values" 1 :value :loop)
    ("order-of-values" 2 :value :loop)
    ("order-of-values" 3 :value :loop)
-   ("order-of-values" 4 :value :loop))))
+   ("order-of-values" 4 :value :loop)))
+
+ ("a series that is read beside one that ends first"
+  :results
+  (("defun-catenate-off-line" 2 :loop)
+   ("series-read-beside-one-that-ends-first" 1 :value :loop)
+   ("series-read-beside-one-that-ends-first" 2 :value :loop)
+   ("series-read-beside-one-that-ends-first" 3 :value :loop)
+   ("series-read-beside-one-that-ends-first" 4 :value :loop)
+   ("series-read-beside-one-that-ends-first" 5 :value :loop)
+   ("series-read-beside-one-that-ends-first" 6 :value :loop)
+   ("series-read-beside-one-that-ends-first" 7 :value :loop)
+   ("series-read-beside-one-that-ends-first" 8 :value :loop)
+   ("series-read-beside-one-that-ends-first" 9 :value :loop)
+   ("series-read-beside-one-that-ends-first" 14 :loop))))

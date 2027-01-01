@@ -174,7 +174,7 @@
 ;; if there is such a test.
 (cl:defun make-read-arg-completely (arg &optional (may-end nil))
   (cl:let* ((frag (fr arg))
-	    (terminates-p (or may-end (branches-to end (body frag))))
+	    (terminates-p (or may-end (some-other-termination arg)))
 	    (B (when terminates-p (new-var 'bbb)))
 	    (C (new-var 'ccc))
 	    (flag (new-var 'ready-to-terminate))

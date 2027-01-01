@@ -311,3 +311,38 @@
             sources inputs)
       (+dflow out in)
       (expect-equal 3 (length (args (off-line-merge from out to in)))))))
+
+(deftest series-read-beside-one-that-ends-first
+    (:suite merging-branches
+     :claim "a reader of two series leaves all of each one to its other readers, whichever ends first"
+     :tags (make-read-arg-completely))
+  (flet ((example (reader &rest others)
+           `(let* ((a (scan '(1))) (b (scan '(5 7))) (c (scan '(2 5 7))))
+              a c
+              (list (collect ,reader) ,@others))))
+    (dolist (example
+             '((((2 1) (5 7)) (map-fn t #'+ (catenate #Z(2) a) (catenate #Z(0 0 0) b)) (collect b))
+               (((2 1) 5) (map-fn t #'+ (catenate #Z(2) a) (catenate #Z(0 0 0) b)) (collect-first b))
+               (((2 1) 7) (map-fn t #'+ (catenate #Z(2) a) (catenate #Z(0 0 0) b)) (collect-and b))
+               (((2 1) (5 7)) (map-fn t #'+ (catenate #Z(0 0 0) b) (catenate #Z(2) a)) (collect b))
+               (((2 1) (1) (5 7))
+                (map-fn t #'+ (catenate #Z(2) a) (catenate #Z(0 0 0) b)) (collect a) (collect b))
+               (((6) (2 5 7)) (map-fn t #'+ (subseries a 0) (choose-if #'oddp c)) (collect c))
+               (((6) (5 7)) (map-fn t #'+ (choose-if #'oddp a) (choose-if #'oddp b)) (collect b))
+               (((1) (5 7)) (map-fn t #'+ (choose-if #'oddp a) (catenate #Z(0 0 0) b)) (collect b))
+               (((0 nil 0) (5 7))
+                (expand (catenate #Z(t nil) a) (catenate #Z(0 0 0 1) b)) (collect b))))
+      (fixed-fault nil (first example) (apply #'example (rest example))
+                   "a series that is read beside one that ends first"))
+    ;; SERIES gives the right result for these.
+    (dolist (example
+             '(((((0 2 3) (0 1 1)) (5 7))
+                (map-fn t #'list (catenate #Z(0 0 0) b) (catenate #Z(2) a) (catenate #Z(3) a))
+                (collect b))
+               ((((2 0 4) (1 0 5)) (5 7))
+                (map-fn t #'list (catenate #Z(2) a) (catenate #Z(0 0 0) b) #Z(4 5 6)) (collect b))
+               (((2) (5 7)) (map-fn t #'+ (until-if #'oddp c) (catenate #Z(0 0 0) b)) (collect b))
+               (((7 8) (5 7)) (map-fn t #'+ (catenate #Z(2) a) (until-if #'evenp b)) (collect b))
+               (((7) (5 7)) (map-fn t #'+ (catenate #Z(0) a) (subseries b 1)) (collect b))
+               (((1) (5 7)) (map-fn t #'+ a (catenate #Z(0 0 0) b)) (collect b))))
+      (expect-equal (first example) (both-ways (apply #'example (rest example)))))))
