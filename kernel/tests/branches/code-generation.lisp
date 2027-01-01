@@ -76,7 +76,32 @@
                     (bindings-and-body (list a b) (list 'setq b 1) (list 'setq a 2) 5))
       (expect-equal (list (list (list a 2) b) (list '(setq x 1) 5))
                     (bindings-and-body (list (list a nil) b) '(setq x 1) (list 'setq a 2) 5))
-      (expect-equal (list (list a b) '(5)) (bindings-and-body (list a b) 5)))))
+      (expect-equal (list (list a b) '(5)) (bindings-and-body (list a b) 5))
+      ;; SERIES lifts these values out too, and some are lost.
+      (unless (classic-p)
+        (dolist (body (list (list (list 'setq a (list 'list b)) (list 'setq b 1) 5)
+                            (list (list 'setq 'x 1) (list 'setq a 'x) 5)
+                            (list (list 'setq 'x a) (list 'setq a 1) 5)
+                            (list (list 'setq a (list 'print b)) (list 'setq a 1) 5)))
+          (expect-equal (list (list a b) body) (apply #'bindings-and-body (list a b) body)))
+        (expect-equal (list (list (list a 1) b) (list (list 'setq a (list '1+ a)) 5))
+                      (bindings-and-body (list a b) (list 'setq a 1) (list 'setq a (list '1+ a)) 5))))))
+
+(deftest collect-of-an-empty-list
+    (:suite code-generation-branches
+     :claim "a list that is known to be empty can be collected beside other values"
+     :tags (lift-out-vars find-initializers))
+  (dolist (example '(((nil 1) (list (collect x) 1))
+                     ((nil nil) (list (collect x) (collect x)))
+                     ((nil 0) (list (collect x) (collect-sum x)))
+                     (nil (values (collect x) 1))))
+    (fixed-fault nil (first example) `(let ((x (scan '()))) ,(second example))
+                 "COLLECT of an empty list beside another value"))
+  (fixed-fault nil '(nil 1) '(let ((x (scan nil))) (list (collect x) 1))
+               "COLLECT of an empty list beside another value")
+  ;; SERIES gives the right result for these.
+  (dolist (example '((nil (collect x)) ((nil 3) (list (collect x) (collect-first x 3)))))
+    (expect-equal (first example) (both-ways `(let ((x (scan '()))) ,(second example))))))
 
 (deftest output-already-assigned
     (:suite code-generation-branches

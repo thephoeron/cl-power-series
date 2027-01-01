@@ -214,7 +214,14 @@
   ;;
   ;; We return an alist of the variable and the initializer from the
   ;; setq expression.
+  ;;
+  ;; A setq stays where it is when its variable already has a value
+  ;; that something before it uses, or when it uses a variable that
+  ;; doesn't have its value yet in the bindings.
   (do ((inits nil)
+       (unlifted nil)
+       (names (mapcar #'(lambda (b) (if (consp b) (car b) b)) (second code)))
+       (used (mapcar #'(lambda (b) (when (consp b) (cdr b))) (second code)))
        (list (cddr code) (rest list)))
       ((not (and (listp (first list))
 		 (member (first (first list)) '(setq cl:setq declare cl:declare))))
@@ -222,12 +229,21 @@
        ;; declare expressions
        inits)
     ;;(format t "setq = ~A~%" (first list))
-    (cl:let ((name (find (second (first list)) vars-to-init)))
+    (cl:let* ((setq-p (member (first (first list)) '(setq cl:setq)))
+	      (var (second (first list)))
+	      (name (when setq-p (find var vars-to-init)))
+	      (init (third (first list))))
       ;;(format t "name = ~A~%" name)
-      (when name
-	;;(format t "init = ~%" (third (first list)))
-	(push (list name (third (first list)))
-	      inits)))))
+      (cond ((not setq-p))
+	    ((and name
+		  (not (assoc name inits))
+		  (not (contains-p name used))
+		  (not (contains-any unlifted (list name init)))
+		  (not (contains-any (member name names) init)))
+	     ;;(format t "init = ~%" (third (first list)))
+	     (push (list name init) inits))
+	    (t (push var unlifted)))
+      (when setq-p (push init used)))))
 
 (cl:defun remove-initializers (inits code)
   (do ((new-code '())
@@ -237,9 +253,11 @@
        (append new-code list))
     ;;(format t "looking at ~A~%" (first list))
     ;;(format t "new-code = ~A~%" new-code)
-    (unless (member (second (first list)) inits :key #'first)
-      ;;(format t "saving ~A~%" (first list))
-      (setf new-code (append new-code (list (first list)))))))
+    (cl:let ((init (find (second (first list)) inits :key #'first)))
+      (if (and init (member (first (first list)) '(setq cl:setq)))
+	  (setq inits (remove init inits))
+	;;(format t "saving ~A~%" (first list))
+	(setf new-code (append new-code (list (first list))))))))
 
 ;; Try to lift the initialization of out vars to the let.  This is a
 ;; heuristic that I (toy@rtp.ericsson.se) hope works.

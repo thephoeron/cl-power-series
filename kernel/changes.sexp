@@ -356,4 +356,15 @@
    ("series-read-beside-one-that-ends-first" 7 :value :loop)
    ("series-read-beside-one-that-ends-first" 8 :value :loop)
    ("series-read-beside-one-that-ends-first" 9 :value :loop)
-   ("series-read-beside-one-that-ends-first" 14 :loop))))
+   ("series-read-beside-one-that-ends-first" 14 :loop)))
+
+ ("COLLECT of an empty list beside another value"
+  :changed
+  (("code-generation/variables" "find-initializers")
+   ("code-generation/variables" "remove-initializers"))
+  :results
+  (("collect-of-an-empty-list" 1 :value :loop)
+   ("collect-of-an-empty-list" 2 :value :loop)
+   ("collect-of-an-empty-list" 3 :value :loop)
+   ("collect-of-an-empty-list" 4 :value :loop)
+   ("collect-of-an-empty-list" 5 :value :loop))))

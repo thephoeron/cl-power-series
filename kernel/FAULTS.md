@@ -265,6 +265,17 @@ The same function called itself by the name of that variable when it wasn't opti
 
 *Fixed*: an atom has no variables to lift out, and the body of such a function is a form.
 
+### COLLECT of an empty list beside another value
+
+`(let ((x (scan '()))) (list (collect x) 1))` stops with the error for a variable without a value
+when it's optimized. It should be `(nil 1)`. Of an empty list no loop is left, only what comes
+before and after it. Both give a value to the variable of the result, and the second uses the
+first. `lift-out-vars` (`code-generation/variables`) moves such values into the LET* of the loop.
+It kept only the last one, which was then a variable in terms of itself.
+
+*Fixed*: it moves the first value alone, and only when that is the value that it has in its old
+place.
+
 ### COLLECT with the type SEQUENCE
 
 `(collect 'sequence #Z(1 0 1))` is an error, and not one of SERIES's own. `make-sequence` gets
