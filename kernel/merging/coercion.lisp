@@ -1,6 +1,6 @@
 ;;;; kernel/merging/coercion.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -26,28 +26,31 @@
 
 (in-package #:series-kernel)
 
-;;;;               (1) CHECK-FOR SERIES/NON-SERIES CONFLICTS.
-
-;; This is only called from do-coercion
 (cl:defun series-coerce (a)
+  "Let the input A take a value that isn't a series, the same one in every cycle."
   (when (off-line-spot a)
     (nsubst nil (off-line-spot a) (fr a)))
   (setf (series-var-p a) nil))
 
-;; This is only called from do-coercion
 (cl:defun add-dummy-source-frag (frag)
+  "Put a fragment that changes nothing between the output of FRAG, which has one, and all that it
+goes to, at the start of the graph."
   (cl:let* ((ret (car (rets frag)))
-              (args (nxts ret))
-              (new-ret (car (rets (pass-through-frag (rets frag))))))
+            (args (nxts ret))
+            (new-ret (car (rets (pass-through-frag (rets frag))))))
     (dolist (a args)
       (-dflow ret a)
       (+dflow new-ret a))
     (annotate (code frag) (fr new-ret))
-    (setq *graph*  ;frag was stuck on wrong end
+    ;; PASS-THROUGH-FRAG puts it at the end.
+    (setq *graph*
           (cons (fr new-ret) (delete (fr new-ret) *graph*)))))
 
-;; This is only called from mergify
 (cl:defun do-coercion ()
+  "Make each link of the graph carry a series to a port that expects one, and no series to one that
+doesn't. Where a value that isn't a series goes to a series input, it's repeated if functions are
+mapped implicitly, and else taken for a physical series. A series that goes to another input is a
+violation."
   (reset-marks 1)
   (cl:let ((lambda-arg-frags nil))
     (dofrags (f)
@@ -55,7 +58,7 @@
         (cl:let ((ret (prv a)))
           (when (and (series-var-p ret) (not (series-var-p a)))
             (rrs 13 "~%Series to non-series data flow from:~%" (code (fr ret))
-                    "~%to:~%" (code (fr a))))
+                 "~%to:~%" (code (fr a))))
           (when (not (marked-p 1 (fr ret)))
             (push (fr ret) lambda-arg-frags)
             (when (and (not (series-var-p ret)) (series-var-p a))
@@ -71,9 +74,8 @@
             (cond (*series-implicit-map* (series-coerce a))
                   (t (wrs 28 nil "~%Non-series to series data flow from:~%"
                           (code (fr ret)) "~%to:~%" (code (fr a)))
-                     (add-physical-interface a))))))
-      ;;might have to de-series if a physical interface was required for
-      ;;every series input.
+                   (add-physical-interface a))))))
+      ;; Every series input can have got a physical interface.
       (maybe-de-series f))
     (dolist (f lambda-arg-frags)
       (when (and (series-var-p (car (rets f)))

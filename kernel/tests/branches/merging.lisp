@@ -125,14 +125,17 @@
                                      (y (catenate #Z(4 7) x))
                                      (z (choose-if #'evenp x)))
                                 (list (collect y) (collect-first z))))))
-  (fixed-fault nil '((() (4 5)) ((2) (4 5 1 2)))
-               '(progn
-                 (defun evens-and-more (x)
-                   (declare (optimizable-series-function 2) (off-line-port x))
-                   (values (collect (choose-if #'evenp x)) (collect (catenate #Z(4 5) x))))
-                 (mapcar #'(lambda (list) (multiple-value-list (evens-and-more (scan list))))
-                         '(() (1 2))))
-               "readers that put elements before an empty series")
+  (let ((definition '(defun evens-and-more (x)
+                      (declare (optimizable-series-function 2) (off-line-port x))
+                      (values (collect (choose-if #'evenp x)) (collect (catenate #Z(4 5) x))))))
+    ;; EVAL can expand all of a PROGN before it evaluates any of it, as in Clasp.
+    (eval definition)
+    (fixed-fault nil '((() (4 5)) ((2) (4 5 1 2)))
+                 `(progn ,definition
+                         (mapcar #'(lambda (list)
+                                     (multiple-value-list (evens-and-more (scan list))))
+                                 '(() (1 2))))
+                 "readers that put elements before an empty series"))
   (fixed-fault nil 9
                '(let ((g (gatherer (lambda (x)
                                      (let ((y (catenate #Z(4 5) x)) (z (choose-if #'evenp x)))
@@ -166,7 +169,7 @@
      :claim "a loop ends when a choice from two series is joined to another, and both are read as well"
      :tags (check-termination))
   ;; The loop calls nothing of the user's, so only a time limit can stop it.
-  #-sbcl (when (classic-p) (skip-trial "Standard Common Lisp has no time limit."))
+  #-sbcl (when (classic-p) (skip-trial)) ; no time limit in standard Common Lisp
   (dolist (example '((((1 2 3) (4 5 6) (9)) (4 5 6) oddp)
                      (((1 2 3) (4 5) (4 10 9)) (4 5) evenp)
                      (((1 2 3) (4 5 6 7) (4 10 18 9)) (4 5 6 7) evenp)))
@@ -190,7 +193,7 @@
     (:suite merging-branches
      :claim "a loop over an unbounded series ends when all of its readers have ended"
      :tags (off-line-merge make-read-arg-completely merge-goals go-when-needs-are-met))
-  #-sbcl (when (classic-p) (skip-trial "Standard Common Lisp has no time limit."))
+  #-sbcl (when (classic-p) (skip-trial)) ; no time limit in standard Common Lisp
   (dolist (example '(((0 1) (collect-first x) (collect-first (choose-if #'plusp x)))
                      ((1 0) (collect-first (choose-if #'plusp x)) (collect-first (choose-if #'evenp x)))
                      ((1 0 7)
@@ -217,7 +220,7 @@
     (:suite merging-branches
      :claim "a loop over any unbounded series ends when all of its readers have ended"
      :tags (off-line-merge merge-goals go-when-needs-are-met))
-  #-sbcl (when (classic-p) (skip-trial "Standard Common Lisp has no time limit."))
+  #-sbcl (when (classic-p) (skip-trial)) ; no time limit in standard Common Lisp
   (dolist (example '(((4 (4 7) 13) (scan-range :from 1 :by 3))
                      ((2 (3 3) 2) (series 1 2 3))
                      ((2 (4 8) 16) (scan-fn t #'(lambda () 1) #'(lambda (e) (* 2 e))))
@@ -238,7 +241,7 @@
   (expect-equal '(0 2)
                 (both-ways '(let ((x (choose-if #'(lambda (e) (< e 3)) (scan-range))))
                              (list (collect-first x) (collect-nth 2 x)))))
-  #-sbcl (when (classic-p) (skip-trial "Standard Common Lisp has no time limit."))
+  #-sbcl (when (classic-p) (skip-trial)) ; no time limit in standard Common Lisp
   (fixed-fault nil '(1 0 2)
                (within-time '(let* ((x (scan-range)) (y (choose-if #'(lambda (e) (< e 3)) x)))
                               (list (collect-first (choose-if #'plusp x))
@@ -250,7 +253,7 @@
     (:suite merging-branches
      :claim "a part of a loop goes on after an unbounded series that nothing needs any more"
      :tags (off-line-merge merge-goals can-be-met-later-p ends-later-p add-late-flag))
-  #-sbcl (when (classic-p) (skip-trial "Standard Common Lisp has no time limit."))
+  #-sbcl (when (classic-p) (skip-trial)) ; no time limit in standard Common Lisp
   (dolist (example '(((1 (0 1 2 a))
                       (collect-first (choose-if #'plusp x))
                       (collect (catenate (until-if #'(lambda (e) (> e 2)) x) #Z(a))))

@@ -1,6 +1,6 @@
 ;;;; kernel/tests/package.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; The packages of the kernel's tests.  The same tests run on the kernel and
@@ -61,7 +61,7 @@
                    #:*renames* #:*user-names* #:*limit* #:*type*
                    #:*optimize-series-expressions* #:*testing-errors*
                    #:make-sym #:+arg #:+ret #:+dflow #:alterable #:args #:aux #:body #:code
-                   #:epilog #:free-out #:off-line-exit #:off-line-spot #:prolog #:makeprolog
+                   #:epilog #:expansion-let #:free-out #:off-line-exit #:off-line-spot #:prolog #:makeprolog
                    #:*fragl-1 #:2mapcan #:3mapcan #:annotate #:apply-literal-frag #:atom-or-car
                    #:aux-ordering #:bind-if #:bind-if* #:clean-tagbody #:codify
                    #:compiler-let-template #:compute-binds-and-decls #:decode-seq-type

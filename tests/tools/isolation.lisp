@@ -1,6 +1,6 @@
 ;;;; tests/tools/isolation.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; Checks that each file of the kernel needs only what its system definition says.  Each
@@ -14,7 +14,8 @@
 ;;;; are started with its options.
 
 (defpackage #:cl-power-series/tools/isolation
-  (:use #:cl))
+  (:use #:cl)
+  (:documentation "The check that each file of the kernel needs only what it says."))
 
 (in-package #:cl-power-series/tools/isolation)
 

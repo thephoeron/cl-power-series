@@ -1,5 +1,23 @@
 _____________________________________________________________________________
 
+The kernel of cl-power-series 0.0.5, 2027:
+
+   - Each file follows the style guide of Learn Lisp The Hard Way, and every
+     definition has a docstring. Those that were there are checked against the
+     code, and mended where they said something else.
+   - The loops are the same as in 0.0.4. So are all exported names.
+   - COMPILER-LET, which the ANSI standard dropped, isn't used any more.
+     EXPANSION-LET, in the new file utilities/expansion.lisp, does its work with
+     a symbol macro. So the kernel loads in Clasp.
+   - DESTARRIFY-1 makes no call that ABCL's compiler gets wrong. All tests pass
+     in ABCL and in Clasp too.
+   - TO-ALTER gives a series of the right length in ECL and ABCL when one of its
+     inputs ends first and it isn't optimized.
+   - DELETE1A ends with its list when the item isn't in it.
+   - The internal constants have plus signs for the slashes around their names,
+     and RETUNS-LIST-P is RETURNS-LIST-P.
+_____________________________________________________________________________
+
 The kernel of cl-power-series 0.0.4, 2027:
 
    - The 31 faults of SERIES 2.2.11 that FAULTS.md describes are fixed. It

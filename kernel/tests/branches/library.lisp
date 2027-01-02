@@ -392,6 +392,20 @@
                               (b collect-sum)
                               (c (lambda (x) (collect (catenate #Z(4) x #Z(5))))))
                    (dolist (i '(1 2)) (fgather-next a i) (fgather-next b i))))
+               "a gatherer of a collector that goes on after its input")
+  ;; This one does nothing before it reads its input.
+  (fixed-fault nil -7
+               '(let ((g (gatherer (lambda (x)
+                                     (declare (type series x))
+                                     (producing ((sum 0)) ((in x) element)
+                                       (loop
+                                         (tagbody
+                                            (setq element (next-in in
+                                                            (setq sum (- sum))
+                                                            (terminate-producing)))
+                                            (setq sum (+ sum element)))))))))
+                 (next-out g 3) (next-out g 4)
+                 (result-of g))
                "a gatherer of a collector that goes on after its input"))
 
 (deftest gatherers-that-end-early

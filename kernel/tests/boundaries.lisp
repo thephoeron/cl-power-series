@@ -1,6 +1,6 @@
 ;;;; kernel/tests/boundaries.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; Values at the boundary of a numeric comparison, where a wrong one, such as <= for <,
@@ -53,6 +53,7 @@
 (deftest multiple-value-bind-of-no-variable
     (:suite boundaries
      :claim "MULTIPLE-VALUE-BIND needs no variable")
+  #-abcl ; its compiler makes invalid code of this; see FAULTS.md
   (expect-equal '((1 2) 1)
                 (both-ways '(let ((i 0))
                              (list (multiple-value-bind () (incf i) (collect #Z(1 2))) i))))

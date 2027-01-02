@@ -1,6 +1,6 @@
 ;;;; tests/tools/diagrams.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; Draws the Hasse diagrams of the documents.  From the root of the
@@ -21,6 +21,7 @@
 (defpackage #:cl-power-series/diagrams
   (:documentation "The tool that draws the Hasse diagrams of the documents.")
   (:use #:common-lisp))
+
 (in-package #:cl-power-series/diagrams)
 
 ;;; ------------------------------------------------------------------
@@ -150,7 +151,8 @@ says in words what an edge means.")
            (left (- x (floor width 2))))
       (unless (<= 1 left (+ left width) (1- page-width))
         (complain "~a is too wide for its place." key))
-      (format stream "<rect x=\"~d\" y=\"~d\" width=\"~d\" height=\"26\" rx=\"4\" fill=\"none\" stroke=\"~a\" stroke-width=\"1.5\"/>~%"
+      (format stream "<rect x=\"~d\" y=\"~d\" width=\"~d\" height=\"26\" rx=\"4\" ~
+                      fill=\"none\" stroke=\"~a\" stroke-width=\"1.5\"/>~%"
               left (- y 13) width (if own *blue* *ink*))
       (format stream "<text x=\"~d\" y=\"~d\" text-anchor=\"middle\" fill=\"~a\">~a</text>~%"
               x (+ y 4) *ink* label))))
@@ -177,7 +179,9 @@ says in words what an edge means.")
   (destructuring-bind (&key title width height nodes edges (verb "waits for") &allow-other-keys)
       diagram
     (with-output-to-string (out)
-      (format out "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"~d\" height=\"~d\" viewBox=\"0 0 ~2:*~d ~d\" role=\"img\" font-family=\"ui-monospace, Menlo, Consolas, Noto Sans Mono, monospace\" font-size=\"12\">~%"
+      (format out "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"~d\" height=\"~d\" viewBox=\"0 0 ~2:*~d ~d\" ~
+                   role=\"img\" ~
+                   font-family=\"ui-monospace, Menlo, Consolas, Noto Sans Mono, monospace\" font-size=\"12\">~%"
               width height)
       (format out "<title>~a</title>~%<desc>~%~{~a~%~}</desc>~%"
               title (order-in-words nodes edges verb))

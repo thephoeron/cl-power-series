@@ -1,6 +1,6 @@
 ;;;; kernel/package.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-package.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -24,37 +24,30 @@
 
 ;;;; The package, with the names of SERIES 2.2.11.
 
-;;;; The package initialization stuff is done here now, instead of in s-code.lisp.  This is based a comment by Bruno Haible who said
-;;;;
-;;;; "The important point is that the packages setup when you compile
-;;;; a file must be identical to the packages setup when you load the
-;;;; file....  What will help, 100%, is to have a file which issues
-;;;; all the necessary `defpackage' forms, and make sure this file is
-;;;; loaded before anything else and before any `compile-file'.
+;;;; It is defined in a file of its own, which is loaded before anything else, as Bruno
+;;;; Haible advised for SERIES: the package has to be the same when a file is compiled
+;;;; and when it is loaded.
 
 #+sbcl
 (eval-when (:execute :load-toplevel :compile-toplevel)
   (require :sb-cltl2))
 
 (defpackage #:series-kernel
-    (:use #:cl)
-  (:export 
-   ;;(2) readmacros (#M and #Z)
-
-   ;;(5) declarations and types (note dual meaning of series)
-   #:optimizable-series-function  #:off-line-port  ;series
-   #:series-element-type  #:propagate-alterability
+  (:use #:cl)
+  (:documentation "SERIES: series expressions, and what makes loops of them.")
+  (:export
+   ;; declarations and types (SERIES is one too)
+   #:optimizable-series-function #:off-line-port
+   #:series-element-type #:propagate-alterability
    #:indefinite-extent
-   
-   ;;(10) special functions
+   ;; special functions
    #:alter #:to-alter #:encapsulated #:terminate-producing
    #:next-in #:next-out
-   #:generator 
-   #:gatherer  #:result-of 
+   #:generator
+   #:gatherer #:result-of
    #:gather-next #:gather-result #:gatherlet #:gathering
    #:fgather-next #:fgather-result #:fgatherlet #:fgathering
-
-   ;;(55) main line functions
+   ;; main line functions
    #:make-series #:series #:scan #:scan-multiple #:scan-range
    #:scan-sublists #:scan-fn #:scan-fn-inclusive #:scan-lists-of-lists
    #:scan-lists-of-lists-fringe #:scan-file #:scan-stream #:scan-hash #:scan-alist
@@ -68,13 +61,11 @@
    #:collecting-fn #:cotruncate #:latch #:until #:until-if #:positions
    #:choose #:choose-if #:spread #:expand #:mask #:subseries #:mingle
    #:catenate #:split #:split-if #:producing #:chunk
-
-   ;;(5) variables
-    #:*series-expression-cache*
-    #:*last-series-loop*
-    #:*last-series-error*
-    #:*suppress-series-warnings*
-    )
+   ;; variables
+   #:*series-expression-cache*
+   #:*last-series-loop*
+   #:*last-series-error*
+   #:*suppress-series-warnings*)
   (:shadow
    #:let #:let* #:multiple-value-bind #:funcall #:defun
    #+cmu #:collect #+cmu #:iterate)
@@ -93,5 +84,4 @@
   #+sbcl
   (:import-from "SB-CLTL2" "COMPILER-LET")
   #+ecl
-  (:import-from "SI" "COMPILER-LET")
-)
+  (:import-from "SI" "COMPILER-LET"))

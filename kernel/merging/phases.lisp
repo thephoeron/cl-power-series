@@ -26,16 +26,15 @@
 
 (in-package #:series-kernel)
 
-;;;;                         ---- MERGING A GRAPH ----
-
-;;; This proceeds in several phases
+;;; This proceeds in several phases:
+;;;
 ;;;  (1) check for series/non-series type conflicts.  This operates in
 ;;;      one of two different ways depending on the value of
 ;;;      *SERIES-IMPLICIT-MAP*.  If this control variable is non-nil then:
-;;;      (a) If a frag that does not process any series at all 
+;;;      (a) If a frag that does not process any series at all
 ;;;          (i.e., came from totally non-series stuff in the source) receives
 ;;;          a series for any of its inputs, then it was implicitly mapped
-;;;          by isolate-non-series. (Note, if the output is not connected to 
+;;;          by isolate-non-series. (Note, if the output is not connected to
 ;;;          anything, it is marked as being forced to run.)
 ;;;      (b) If a non-series is supplied where a series is expected, we
 ;;;          coerce it into an infinite series of the single value.
@@ -59,11 +58,11 @@
 ;;;  (4) The structure created above is evaluated doing a sequence of merge steps
 ;;;      that reduces the whole expression to a single frag.
 ;;;
-;;; since implicit mapping is a bit tricky, but quite possibly the
-;;; must useful single part of the series macro package, it deserves a
+;;; Since implicit mapping is a bit tricky, but quite possibly the
+;;; most useful single part of the series macro package, it deserves a
 ;;; few words.  To understand what happens, some initial definitions
 ;;; are necessary.  First, a compile-time-known series function is one
-;;; of the predefiend series functions or a function DEFUNed with an
+;;; of the predefined series functions or a function DEFUNed with an
 ;;; optimizable-series-function declaration. (There may be lots of
 ;;; other functions around manipulating series, but that is not
 ;;; relevant to the implicit mapping that is going on here.) A
@@ -75,16 +74,16 @@
 ;;; Every non-compile-time-known function that receives a
 ;;; compile-time-known series value as an input is mapped.  Note that
 ;;; once a non-compile-time-known function is mapped, the result is a
-;;; compile-time-known series function this may cause ;more mapping to
-;;; occur. Special forms are never mapped.  This is flagged as an
+;;; compile-time-known series function.  This may cause more mapping to
+;;; occur.  Special forms are never mapped.  This is flagged as an
 ;;; error if it appears that it needs to be done.  Note that
 ;;; non-series functions that appear in a context where their value is
 ;;; not used, are flagged to indicate that they must be run anyway.
-;;; This carries through it they are mapped.
+;;; This carries through if they are mapped.
 ;;;
 ;;; In addition to the above, any non-series value that appears where
 ;;; a series is expected is automatically converted into an infinite
-;;; series of that value.  If you side-effects are involved, you might
+;;; series of that value.  If side-effects are involved, you might
 ;;; want multiple evaluation.  However, you will have to specifically
 ;;; indicate this using map-fn or something.  (This may not be the
 ;;; best default in many ways, but it is the only way to make things
@@ -93,24 +92,23 @@
 ;;; lisps and this would force the let to be in a separate expression
 ;;; even though it does not look like it at first glance.)
 
-;;; As an example of all the above consider the following.
-#|
-(let* ((x (car (scan '((1) (2) (3)))))
-       (y (1+ x))
-       (z (collect-sum (* x y))))
-  (print (list x y 4))
-  (print z)
-  (collect (list x (catenate #Z(a) (gensym)))))
-|#
-;;; is equivalent to
-#|
-(let* ((x (#Mcar (scan '((1) (2) (3)))))
-       (y (#M1+ x))
-       (z (collect-sum (#M* x y))))
-  (collect-last (#Mprint (#Mlist x y (series 4))))
-  (print z)
-  (collect (#Mlist x (catenate #Z(a) (series (gensym))))))
-|#
+;;; As an example of all the above consider the following:
+;;;
+;;; (let* ((x (car (scan '((1) (2) (3)))))
+;;;        (y (1+ x))
+;;;        (z (collect-sum (* x y))))
+;;;   (print (list x y 4))
+;;;   (print z)
+;;;   (collect (list x (catenate #Z(a) (gensym)))))
+;;;
+;;; It is equivalent to this:
+;;;
+;;; (let* ((x (#Mcar (scan '((1) (2) (3)))))
+;;;        (y (#M1+ x))
+;;;        (z (collect-sum (#M* x y))))
+;;;   (collect-last (#Mprint (#Mlist x y (series 4))))
+;;;   (print z)
+;;;   (collect (#Mlist x (catenate #Z(a) (series (gensym))))))
 
 ;;; Note that compile-time-known series functions are never
 ;;; mapped. Therefore (collect (collect (scan (scan x)))) is not
@@ -120,11 +118,11 @@
 ;;; guarantee that the restrictions will be satisfied after implicit
 ;;; mapping is applied.
 
-;; Main graph merging function
 (cl:defun mergify (*graph*)
+  "The fragments of *GRAPH* in one fragment."
   (reset-marks)
   (do-coercion)
   (do-substitution)
   (kill-dead-code)
   (cl:let ((splits (do-splitting *graph*)) (*goals* nil))
- (eval splits)))
+    (eval splits)))

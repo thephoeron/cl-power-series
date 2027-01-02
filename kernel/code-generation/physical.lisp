@@ -1,6 +1,6 @@
 ;;;; kernel/code-generation/physical.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -29,15 +29,20 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
   (cl:defun do-alter-prop (value gen)
+    "VALUE, in a cons with what alters it in the series that GEN reads, if that series can be
+altered."
     (if (alter-fn (gen-base gen))
         (cons value (current-alter-info gen))
-       value))
+        value))
 
-  ;; alter-info has priority
   (cl:defun out-value (ret alter-prop flag-off-line?)
+    "Two values for RET, a series output: the form for an element, and the function that alters one.
+The alterable outputs of the fragment come first, then ALTER-PROP, a cons of an input whose
+alterability is passed on and its generator. If FLAG-OFF-LINE? is true, an element of an off-line
+output is in a list, so that it's never NIL."
     (cl:let* ((var (var ret))
               (alter-info (cdr (assoc var (alterable (fr ret))))))
-      (values (cond (alter-info `(list ,var ,@ (cdr alter-info)))
+      (values (cond (alter-info `(list ,var ,@(cdr alter-info)))
                     (alter-prop `(do-alter-prop ,var ,(cdr alter-prop)))
                     ((and flag-off-line? (off-line-spot ret)) `(list ,var))
                     (t var))
@@ -47,9 +52,9 @@
                             ,(subst alter '*alt* (car alter-info)))))
                     (alter-prop `(alter-fn ,(car alter-prop)))))))
 
-  ;; This is used to allow a fragment to accept a physical series in
-  ;; lieu of one computed be another frag.
   (cl:defun add-physical-interface (arg)
+    "Let the input ARG, a series of fragments, take a physical series, and return the variable of
+its generator."
     (cl:let ((frag (fr arg))
              (var (var arg))
              (off-line-spot (off-line-spot arg))
@@ -64,20 +69,16 @@
       (add-nonliteral-aux frag generator 'generator `(generator ,series))
       (if (not off-line-spot)
           (push `(setq ,var (next-in ,generator (go ,end))) (body frag))
-        (setf (body frag)
-              (nsubst-inline
-               `((setq ,var (next-in ,generator
-                                     (go ,(cond (off-line-exit) (t end))))))
-               off-line-spot (body frag))))
+          (setf (body frag)
+                (nsubst-inline
+                 `((setq ,var (next-in ,generator
+                                (go ,(cond (off-line-exit) (t end))))))
+                 off-line-spot (body frag))))
       generator))
 
-  ;; This turns a series output into a non-series output returning a
-  ;; physical series. (Note this assumes that if alterability is being
-  ;; propogated, the corresponding input has already been changed
-  ;; using add-physical-interface.  Alter-prop is a cons of the new
-  ;; input var (a physical series) and the var holding the generator.)
-
   (cl:defun add-physical-out-interface (ret alter-prop)
+    "The fragment of RET, a series output, which returns a physical series after this. ALTER-PROP is
+as for OUT-VALUE, and its input has been through ADD-PHYSICAL-INTERFACE."
     (cl:let* ((frag (fr ret))
               (off-line-spot (off-line-spot ret))
               (new-list (new-var 'list))
@@ -90,12 +91,12 @@
           (setf (var ret) new-out)
           (setf (series-var-p ret) nil)
           (setf (off-line-spot ret) nil)
-	  (add-literal-aux frag new-list 'list '())
- 	  (add-aux frag new-out 'series)
+          (add-literal-aux frag new-list 'list '())
+          (add-aux frag new-out 'series)
           (if (not off-line-spot)
               (setf (body frag) (nconc (body frag) new-body-code))
-            (setf (body frag)
-                  (nsubst-inline new-body-code off-line-spot (body frag))))
+              (setf (body frag)
+                    (nsubst-inline new-body-code off-line-spot (body frag))))
           (push new-epilog-code (epilog frag))
           frag))))
 
@@ -107,9 +108,10 @@
   ;; out.)
   ;;
   ;; It assumes that actual-args must be a list of variables.
-  
-  ;; This is only called from frag->physical
+
   (cl:defun precompute-frag->physical (frag alter-prop-alist)
+    "The code for FRAG, which collects each series whole before it returns it. ALTER-PROP-ALIST has
+the ALTER-PROP for each output of which the alterability is passed on."
     (dolist (r (rets frag))
       (when (series-var-p r)
         (add-physical-out-interface r (cdr (assoc (var r) alter-prop-alist)))))
@@ -117,16 +119,18 @@
       (declare (special *last-series-loop* *user-names*))
       (codify frag)))
 
-  ;; This is only called from series-frag->physical
   (cl:defun f->p-off-line (i frag new-out out-values done flag)
+    "Let FRAG stop at its output I, an off-line one, each time it has an element there, with the
+element in NEW-OUT and I in FLAG, and go on from there when it's called again. DONE is the label
+to leave by."
     (cl:let* ((ret (nth i (rets frag)))
               (off-line-spot (off-line-spot ret))
               (restart (new-var 'restart))
               (out-value (if (null (cdr out-values))
-			     (car out-values)
-                           `(list ,@(mapcar #'(lambda (r o)
-                                                (when (eq r ret) o))
-                                            (rets frag) out-values))))
+                             (car out-values)
+                             `(list ,@(mapcar #'(lambda (r o)
+                                                  (when (eq r ret) o))
+                                              (rets frag) out-values))))
               (new-body-code `((setq ,new-out (cons ,out-value t))
                                (setq ,flag ,i)
                                (go ,done)
@@ -134,30 +138,35 @@
       (push `(if (= ,flag ,i) (go ,restart)) (body frag))
       (setf (body frag) (nsubst-inline new-body-code off-line-spot (body frag)))))
 
-  ;; This is only called from series-frag->physical
   (cl:defun f->p-on-line (frag new-out out-values done flag)
+    "Let FRAG stop at the end of its body, with the elements of all on-line outputs in NEW-OUT. FLAG
+and DONE are as for F->P-OFF-LINE."
     (cl:let* ((out-value (if (null (cdr out-values))
-			     (car out-values)
-                           `(list ,@(mapcar #'(lambda (r o)
-                                                (when (not (off-line-spot r)) o))
-                                            (rets frag) out-values))))
+                             (car out-values)
+                             `(list ,@(mapcar #'(lambda (r o)
+                                                  (when (not (off-line-spot r)) o))
+                                              (rets frag) out-values))))
               (new-body-code `((setq ,new-out (cons ,out-value t))
                                ,@(when flag
-				   `((setq ,flag -1)))
+                                   `((setq ,flag -1)))
                                (go ,done))))
       (setf (body frag) (nconc (body frag) new-body-code))))
 
   (cl:defun image-of-non-null-datum-th (g datum)
+    "The next element of the generator G, a series of lists, whose part number DATUM isn't NIL, as
+that part alone."
     (cl:let (item)
       (loop (setq item (nth datum (basic-do-next-in g)))
-        (when (or (null (gen-state g)) (not (null item)))
-	  (return item)))))
+            (when (or (null (gen-state g)) (not (null item)))
+              (return item)))))
 
   (cl:defun car-image-of-non-null-datum-th (g datum)
+    "As IMAGE-OF-NON-NULL-DATUM-TH, for a part that is a list, without that list."
     (car (image-of-non-null-datum-th g datum)))
 
-;; This is only called from frag->physical
-(cl:defun series-frag->physical (frag alter-prop-alist)
+  (cl:defun series-frag->physical (frag alter-prop-alist)
+    "The code for FRAG, all of whose outputs are series, which computes their elements as they are
+asked for. With more than one output, one series of lists is the base of all."
     (cl:let* ((out-values nil)
               (alterers nil)
               (done-on-line nil)
@@ -166,16 +175,16 @@
               (done (new-var 'done))
               (rts (rets frag))
               (flag (when (some #'off-line-spot rts)
-		      (new-var 'flag)))
+                      (new-var 'flag)))
               (label (when flag
-		       (new-var 'l))))
+                       (new-var 'l))))
       (dolist (r (reverse rts))
         (cl:multiple-value-bind (out-value alterer)
-          (out-value r (cdr (assoc (var r) alter-prop-alist)) (not (= n 1)))
+            (out-value r (cdr (assoc (var r) alter-prop-alist)) (not (= n 1)))
           (push out-value out-values)
           (push alterer alterers)))
       (when flag
-	(add-literal-aux frag flag 'fixnum -1)
+        (add-literal-aux frag flag 'fixnum -1)
         (push label (body frag)))
       (dotimes (i n)
         (cond ((off-line-spot (nth i (rets frag)))
@@ -190,12 +199,12 @@
                                     (cl:let (,new-out)
                                       (tagbody ,@(body frag)
                                                ,@(when (and flag (not done-on-line))
-						   `((go ,label)))
+                                                   `((go ,label)))
                                                ,@(when (branches-to end (body frag)) `(,end))
-					       ,@(epilog frag)
+                                               ,@(epilog frag)
                                                (setq ,new-out nil)
-                                               ,done)
-                                            ,new-out)))))
+                                       ,done)
+                                      ,new-out)))))
         (when (not (= n 1))
           (setq code
                 `(cl:let ((,basic-out ,code))
@@ -215,6 +224,9 @@
         (codify-1 (aux frag) (prolog frag) (list code)))))
 
   (cl:defun frag->physical (frag actual-args &optional (force-precompute? nil))
+    "The code for FRAG as an ordinary function, which takes and returns physical series. ACTUAL-ARGS
+has the variables of its arguments. The series are collected whole at once if FORCE-PRECOMPUTE? is
+true, or if the fragment needs that."
     (cl:let ((alter-prop-alist
               (mapcar #'(lambda (a actual)
                           (prog1 (when (series-var-p a)
@@ -226,6 +238,4 @@
       (if (or force-precompute? (wrappers frag)
               (some #'(lambda (r) (not (series-var-p r))) (rets frag)))
           (precompute-frag->physical frag alter-prop-alist)
-        (series-frag->physical frag alter-prop-alist))))
-
-) ; end of eval-when
+          (series-frag->physical frag alter-prop-alist)))))

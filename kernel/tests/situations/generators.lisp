@@ -1,10 +1,11 @@
 ;;;; kernel/tests/situations/generators.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; Generators, gatherers and PRODUCING, each in every situation that applies to it.
-;;;; Covers the module library, in library/gatherers and library/producing, and the module series-objects.  See ../support.lisp for the situations.
+;;;; Covers the module library, in library/gatherers and library/producing, and the module
+;;;; series-objects.  See ../support.lisp for the situations.
 
 (in-package #:series-kernel/tests)
 

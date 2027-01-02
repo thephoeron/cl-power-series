@@ -1,6 +1,6 @@
 ;;;; tests/tools/measures.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; Checks the first four measures of BUILD-PLAN.md, "What makes the tests
@@ -20,7 +20,8 @@
 (require :sb-cover)
 
 (defpackage #:cl-power-series/tools/measures
-  (:use #:cl))
+  (:use #:cl)
+  (:documentation "The measures of what the tests reach."))
 
 (in-package #:cl-power-series/tools/measures)
 

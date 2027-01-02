@@ -1,6 +1,6 @@
 ;;;; kernel/installation.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -26,10 +26,13 @@
 
 (in-package #:series-kernel)
 
-;;;; SERIES-specific code
-
 (cl:defun install (&key (pkg *package*) (macro t) (shadow t) (implicit-map nil)
-			(remove nil) (shadow-extensions shadow))
+                   (remove nil) (shadow-extensions shadow))
+  "Make SERIES usable in the package PKG, and return T. With MACRO, define the reader macros #Z and
+#M in the current readtable. With SHADOW, let the names of SERIES take the place of those of
+Common Lisp that it defines anew, and with SHADOW-EXTENSIONS those of the Lisp's own extensions.
+IMPLICIT-MAP says whether functions are mapped implicitly. With REMOVE, take SERIES out of PKG
+again."
   (setq *series-implicit-map* implicit-map)
   (when (not (packagep pkg)) (setq pkg (find-package pkg)))
   (cl:let ((spkg (find-package :series-kernel)))
@@ -37,35 +40,33 @@
       (when macro
         (set-dispatch-macro-character #\# #\Z (cl:function series-reader))
         (set-dispatch-macro-character #\# #\M (cl:function abbreviated-map-fn-reader)))
-        (when (not (eq pkg spkg))
-	  ;;This is here because UNTIL and COLLECT are loop clauses.
-	  (cl:multiple-value-bind (sym code) (find-symbol (symbol-name '#:until) pkg)
-	    (when (and sym (eq code :internal)
-		       (not (boundp sym)) (not (fboundp sym)) (null (symbol-plist sym)))
-	      (unintern sym pkg)))
-	  (cl:multiple-value-bind (sym code) (find-symbol (symbol-name '#:collect) pkg)
-	    (when (and sym (eq code :internal)
-		       (not (boundp sym)) (not (fboundp sym)) (null (symbol-plist sym)))
-	      (unintern sym pkg)))
-	  #+(or cmu harlequin-common-lisp)
-	  (unintern 'series :common-lisp-user)
-	  (shadowing-import /ext-conflicts/ pkg)
-	  (use-package :series-kernel pkg)
-	  (when shadow (shadowing-import /series-forms/ pkg))
-	  (unless shadow-extensions
-	    (when /ext-conflicts/
-	      (cl:let* ((ext (find-package :extensions))
-			(syms (mapcar #'(lambda (s)
-					  (find-symbol (symbol-name s) ext))
-				      /ext-conflicts/)))
-		 
-		(shadowing-import syms pkg))))
-	  ))
+      (when (not (eq pkg spkg))
+        ;; This is here because UNTIL and COLLECT are loop clauses.
+        (cl:multiple-value-bind (sym code) (find-symbol (symbol-name '#:until) pkg)
+          (when (and sym (eq code :internal)
+                     (not (boundp sym)) (not (fboundp sym)) (null (symbol-plist sym)))
+            (unintern sym pkg)))
+        (cl:multiple-value-bind (sym code) (find-symbol (symbol-name '#:collect) pkg)
+          (when (and sym (eq code :internal)
+                     (not (boundp sym)) (not (fboundp sym)) (null (symbol-plist sym)))
+            (unintern sym pkg)))
+        #+ (or cmu harlequin-common-lisp)
+        (unintern 'series :common-lisp-user)
+        (shadowing-import +ext-conflicts+ pkg)
+        (use-package :series-kernel pkg)
+        (when shadow (shadowing-import +series-forms+ pkg))
+        (unless shadow-extensions
+          (when +ext-conflicts+
+            (cl:let* ((ext (find-package :extensions))
+                      (syms (mapcar #'(lambda (s)
+                                        (find-symbol (symbol-name s) ext))
+                                    +ext-conflicts+)))
+              (shadowing-import syms pkg))))))
     (when (and remove (member spkg (package-use-list pkg)))
       (unuse-package :series-kernel pkg)
-      (dolist (sym (intersection (union /series-forms/ /ext-conflicts/)
-				 (package-shadowing-symbols pkg)))
-	(unintern sym pkg))))
+      (dolist (sym (intersection (union +series-forms+ +ext-conflicts+)
+                                 (package-shadowing-symbols pkg)))
+        (unintern sym pkg))))
   t)
 
 (pushnew :series-kernel *features*)

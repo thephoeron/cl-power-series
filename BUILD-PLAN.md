@@ -10,14 +10,14 @@ one pull request and one version. It starts as a draft only after Colin approves
 it, and no second pull request is open in this repository meanwhile. The novelty
 survey is done; see [SURVEY.md](SURVEY.md).
 
-**Status: M1, M2 and M3 are released as 0.0.1, 0.0.2 and 0.0.3, M4 is built, and the rest is
-a plan.** M1 to M15, but for M4, revise the plan approved with the pitch. M16 to M29 are new,
+**Status: M1 to M4 are released as 0.0.1 to 0.0.4, M5 is being built, and the rest is a
+plan.** M1 to M15, but for M4, revise the plan approved with the pitch. M16 to M29 are new,
 and replace its list of later releases. The changes to what was approved are under
 [Choices](#choices). Colin settled them all on 2026-12-31 and approved M1, then had the split into modules moved forward from
 M3 to M2. So the missing tests went from M2 to M3. Colin approved the layout of the modules
 on the same day, and put a new M4, the faults that the missing tests showed, before
 everything else. Style and docstrings, once M4, became M5, and each later milestone moved
-up by one. Every later milestone waits for Colin's approval.
+up by one. Colin approved M5 on 2027-01-01. Every later milestone waits for his approval.
 
 - [The releases](#the-releases)
 - [What was wrong or missing](#what-was-wrong-or-missing)
@@ -230,6 +230,22 @@ hyperlattices and generalized-reference. One clashed: `compose`, with alexandria
 serapeum, so composition is `compose-power-series`. A test repeats that comparison at
 every release.
 
+**Keyword arguments.** A frozen generic function has to be able to gain one without breaking a
+caller or a method that somebody else wrote. So each generic function that users call or extend
+with methods, except a reader or writer of a slot and the standard's own, has both `&key` and
+`&allow-other-keys` in its definition from the start, and so has each of its methods.
+
+- With it in the definition, a call may have a keyword argument that no method knows. Code written
+  for a later version runs on methods written for an earlier one.
+- With it in the methods, the definition can name a new keyword argument later. Otherwise the
+  standard makes each older method that doesn't name it an error.
+- It costs a check: a misspelled keyword argument goes unnoticed. So the docstring of the generic
+  function lists the ones it takes, and methods check their values.
+- Where a call is made for each element, as in reading element n, the milestone measures what the
+  keyword arguments cost, and passes the speed gate with them.
+
+A test goes through every exported generic function and its methods, and looks for both.
+
 ## Choices
 
 **All six are settled.** Colin took each as proposed here, on 2026-12-31. The first four
@@ -283,7 +299,7 @@ one file. So **no two modules depend on each other**, and neither do two files.
 | Module | Files | What it holds | Lines |
 |---|---|---|---|
 | `settings` | 1 | The switches, the special variables that the phases share, and the names of the redefined forms | 100 |
-| `utilities` | 6: `types`, `binding`, `sequences`, `forms`, `constants`, `declarations` | What knows nothing of series: number types, lists, taking code apart and building it, constant folding, declarations | 1060 |
+| `utilities` | 7: `expansion`, `types`, `binding`, `sequences`, `forms`, `constants`, `declarations` | What knows nothing of series: number types, lists, taking code apart and building it, constant folding, declarations, and bindings that last while a form is expanded | 1060 |
 | `conditions` | 1 | The numbered errors, warnings and restriction violations | 60 |
 | `fragments` | 3: `structures`, `code`, `operations` | The structures `frag` and `sym`, their code, and joining, copying and linking them | 840 |
 | `walker` | 2: `macroexpansion`, `walk` | Macro expansion with renaming, and the walk over a form by templates | 310 |
@@ -295,7 +311,8 @@ one file. So **no two modules depend on each other**, and neither do two files.
 | `library` | 10: `collectors`, `special-forms`, `mapping`, `iteration`, `alteration`, `scanners`, `transducers`, `gatherers`, `producing`, `literals` | Every series function and macro that users call | 3260 |
 | `installation` | 1 | `install`, and the feature | 50 |
 
-The lines are those of 0.0.2, without the notice at the head of each file.
+The lines are those of 0.0.2, without the notice at the head of each file. `expansion` is new in
+0.0.5, and not among them.
 
 In this Hasse diagram a module stands above those it uses.
 
@@ -405,9 +422,9 @@ package for compatibility.
 
 1. Every top-level form that is left of the original is in exactly one file, equal to the
    form in SERIES's release. Every form or branch that is gone is on a list, with its
-   reason. `tests/tools/forms.lisp` checks both. In M4 it also holds that only the
-   definitions listed for a fault differ. It does so until M5, which changes every file.
-   From there on the comparison of the loops takes over.
+   reason. `tests/tools/forms.lisp` checked both until M5, which changes every file. In M4
+   it also held that only the definitions listed for a fault differ. Since then the
+   comparison of the loops does it.
 2. Each file compiles in a new image that has loaded only what the definition says it needs,
    without a warning about anything undefined. `tests/tools/isolation.lisp` checks this.
 3. The 569 tests pass on every Lisp where they pass now.
@@ -718,8 +735,9 @@ FAULTS.md also lists three weaknesses without a test. They aren't part of this m
 
 - `producing` reads every input off-line. A fix would change loops that give right results,
   so it goes with the operators in M6.
-- `delete1a` doesn't stop when the item isn't in the list, and `defs-1` puts a declaration in
-  one list too many. Nothing in the kernel reaches either, so both go with the style in M5.
+- `delete1a` doesn't stop when the item isn't in the list, and `defs-1` seemed to put a
+  declaration in one list too many. Nothing in the kernel reaches either, so both went with the
+  style in M5, where the second turned out to be right.
 
 ## M5. Style and docstrings (0.0.5)
 
@@ -730,8 +748,11 @@ definition lacks a docstring.
 
 - Bring every file to the style guide of *Learn Lisp The Hard Way*, and check
   the loops after each file.
-- Take the check of the forms out of CI, since every file changes.
-- Make `delete1a` stop at the end of its list, and let `defs-1` place a declaration right.
+- Take the check of the forms out of CI, since every file changes. Before that, compare every
+  definition and every loop with 0.0.4, file by file.
+- Put a check of the layout and the docstrings in its place.
+- Make `delete1a` stop at the end of its list, and test what `defs-1` does with a declaration.
+- Give the constants plus signs, and mend a misspelt internal name. No exported name changes.
 
 ### F5.2 Docstrings
 
@@ -739,14 +760,16 @@ definition lacks a docstring.
 
 ### F5.3 Clasp and ABCL, where the tests don't load
 
-- Replace `compiler-let` with portable code, since the ANSI standard dropped it. The
-  original's test 491 calls it, so the compatibility package keeps a macro of that name.
-  Clasp doesn't have it, which stops the original there.
+- Replace `compiler-let` with portable code, since the ANSI standard dropped it. Clasp doesn't
+  have it, which stops the original there. `expansion-let` binds special variables while the
+  forms in it are expanded, through a symbol macro that the expanders look up.
+- The original's test 491 calls `compiler-let`, so that stays a name of the package: the Lisp's
+  own, or `expansion-let` on Clasp.
 - Rewrite the calls in `destarrify-1` that ABCL's compiler gets wrong. After a call of
   the function itself inside `multiple-value-call`, compiled code passes the values of
   that call twice when another argument follows. With that function interpreted, all 569
   tests pass in ABCL 1.9.2.
-- Run the tests on both.
+- Run the tests on both, and list each fault of the Lisp itself with an example.
 
 ## M6. The graph in CLOS (0.0.6)
 
@@ -764,7 +787,8 @@ them, so these keep working on the new classes, or go to
 
 - Make each operator a funcallable object that carries its fragment, through
   `closer-mop`.
-- Let users add an operator with a fused and an unfused form by methods.
+- Let users add an operator with a fused and an unfused form by methods. These take
+  [later keyword arguments](#the-interface-and-when-it-freezes).
 - Let the first input of `producing` pass in step with the loop where it can, so that its
   loops get shorter.
 - Pass the speed gate.
@@ -787,7 +811,9 @@ the kernel work, fused and unfused.
 ### F7.2 The interface that users extend
 
 - Generic functions for element n, for reading and writing a block of elements, for a
-  generator, for scanning a collection and for collecting into one.
+  generator, for scanning a collection and for collecting into one. They take
+  [later keyword arguments](#the-interface-and-when-it-freezes), and the test for that starts
+  here.
 - Let a scan have several outputs and a collector several inputs, as `scan-alist` and
   `collect-alist` do.
 - Tests in cl-falsify, with a class of series and a collection defined outside the
@@ -865,7 +891,9 @@ each block can't come within twice the time of a loop written for the type.
 ### F11.1 The ring protocol
 
 - `coefficient-ring` as a class, with the operations that a new ring must
-  define, and one dispatch for each block of coefficients.
+  define, and one dispatch for each block of coefficients. They take
+  [later keyword arguments](#the-interface-and-when-it-freezes). A kernel for a block, which a
+  dispatch picks, is an ordinary function without any.
 - `ring-zero-p` returns whether an element counts as zero, and whether that is certain.
   What can't be decided signals `undecided-zero`.
 - `ring-invert` signals `not-invertible`. A field of p elements meets it when it
@@ -899,7 +927,8 @@ protocol as power series. *Stop* if a subclass needs more than one method to wor
 ### F12.1 Expansions
 
 - `relaxed-expansion`, a subclass of the kernel's series class, and its
-  protocol: one method, `compute-term`, gives term n from the terms before it.
+  protocol: one method, `compute-term`, gives term n from the terms before it. It takes
+  [later keyword arguments](#the-interface-and-when-it-freezes) too.
 - `solve-expansion`, for definitions by an equation in the expansion itself, or by
   several equations in several expansions.
 - Terms are computed upwards from the first unknown one, so asking for a late term
@@ -1009,7 +1038,8 @@ question 8, so Colin decides it.
 
 ### F16.1 The valuation protocol
 
-- `uniformizer`, `residue`, `lift-residue` and `residue-ring`, beside `valuation`.
+- `uniformizer`, `residue`, `lift-residue` and `residue-ring`, beside `valuation`. All five
+  take [later keyword arguments](#the-interface-and-when-it-freezes).
 - Valuations are rational numbers, not only integers.
 
 ### F16.2 Series with other exponents
@@ -1245,6 +1275,7 @@ too wide to use: the bound is then returned as a number beside an exact partial 
 ### F29.1 The interface
 
 - Put the list of exported names to Colin, and freeze it.
+- Check once more that every exported generic function takes later keyword arguments.
 - Ask for the last LispWorks run, and make the fixes that it needs.
 
 ### F29.2 Release 1.0.0
@@ -1268,7 +1299,7 @@ says so in ECL 21.2.1, CLISP 2.49.93+, CCL 1.13 and ABCL 1.9.2.
 
 | Question | Lisps | Result |
 |---|---|---|
-| Does the original pass its own suite outside SBCL? | SBCL, ECL, CLISP | Yes, all 567 tests. M1 has since found the same on CCL and CMUCL. On ABCL and Clasp the tests don't load, and F5.3 has the reasons |
+| Does the original pass its own suite outside SBCL? | SBCL, ECL, CLISP | Yes, all 567 tests. M1 has since found the same on CCL and CMUCL. On ABCL and Clasp it doesn't load, and F5.3 has the reasons. Since 0.0.5 all tests of the kernel pass there too |
 | Does the split into 12 modules change anything? | SBCL, CCL, ECL, CLISP | No. In a throwaway copy, made by a script and with the dead code still in, all 569 tests pass on all four. In SBCL the values, reports and loops of all 554 forms are the original's, and each file compiles alone, with only what it depends on loaded, without a warning about anything undefined |
 | Can cl-falsify hold the original tests? | SBCL | Yes. A script wrapped all 567, with their forms and values unchanged, and all passed on the original in 14 seconds |
 | What do the original tests leave out? | SBCL | 12 of 84 exported names, 3 of 51 numbered messages, and 336 of 2040 branch outcomes, as in the pitch |

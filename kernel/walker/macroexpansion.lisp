@@ -1,6 +1,6 @@
 ;;;; kernel/walker/macroexpansion.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -26,84 +26,81 @@
 
 (in-package #:series-kernel)
 
-;; Sample LispWorks' MACROLET walking
+;; How the walker of LispWorks goes through MACROLET:
 ;;
-;; CL-USER 1> (defmacro foo (x) 
+;; CL-USER 1> (defmacro foo (x)
 ;;              `(bar ,x))
 ;; FOO
 ;;
-;; CL-USER 2> (walker:walk-form '(macrolet ((bar (x) `(print ,x))) 
+;; CL-USER 2> (walker:walk-form '(macrolet ((bar (x) `(print ,x)))
 ;;                                  (foo 3)))
-;; (MACROLET ((BAR (X) (LIST (QUOTE PRINT) X))) 
+;; (MACROLET ((BAR (X) (LIST (QUOTE PRINT) X)))
 ;;   (PRINT 3))
 ;;
 ;; CL-USER 3> (walker:walk-form '(macrolet ((bar (x) `(print ,x)))
-;;                                 (macrolet ((baz (x) `(bar ,x))) 
+;;                                 (macrolet ((baz (x) `(bar ,x)))
 ;;                                   (baz 3))))
 ;; (MACROLET ((BAR (X) (LIST (QUOTE PRINT) X)))
-;;   (MACROLET ((BAZ (X) (LIST (QUOTE BAR) X))) 
+;;   (MACROLET ((BAZ (X) (LIST (QUOTE BAR) X)))
 ;;     (PRINT 3)))
 ;;
 ;; CL-USER 4> (walker::walk-form '(macrolet ((bar (x) `(print ,x)))
-;;                                  (macrolet ((baz (x) `(bar ,x)) 
+;;                                  (macrolet ((baz (x) `(bar ,x))
 ;;                                             (froboz (x) `(format t ,x)))
-;;                                    (baz 3) 
+;;                                    (baz 3)
 ;;                                    (froboz 5))))
-;; (MACROLET ((BAR (X) (LIST (QUOTE PRINT) X))) 
-;;   (MACROLET ((BAZ (X) (LIST (QUOTE BAR) X)) 
-;;              (FROBOZ (X) (LIST (QUOTE FORMAT) T X))) 
-;;     (PRINT 3) 
+;; (MACROLET ((BAR (X) (LIST (QUOTE PRINT) X)))
+;;   (MACROLET ((BAZ (X) (LIST (QUOTE BAR) X))
+;;              (FROBOZ (X) (LIST (QUOTE FORMAT) T X)))
+;;     (PRINT 3)
 ;;     (FORMAT T 5)))
-;;
 
-;; Expand a MACROLET form
 (cl:defun expand-macrolet (code)
-  ;; LispWork's WALKER can handle MACROLET. Remove the expanded
-  ;; MACROLET still sticking around - Seems correct (see
-  ;; above). Optimization hint: Walking once and just removing
-  ;; MACROLETs later?
+  "CODE, with the macros that it defines locally expanded in it, if it's a MACROLET or
+SYMBOL-MACROLET form and the Lisp has a walker that does this. Else, CODE itself."
+  ;; The walker of LispWorks can handle MACROLET, but the MACROLET form is
+  ;; still around its expansion (see above), and is taken away here.
   ;;
   ;; CMUCL's PCL walker behaves like LispWorks.
   ;;
-  ;; Clisp's walker doesn't leave the macrolet forms around so it's a
-  ;; little easier.
+  ;; CLISP's walker doesn't leave the MACROLET form around.
   #+:lispworks
-  (loop 
+  (loop
     (unless (and (listp code)
-             (case (car code)
-               ((cl:macrolet cl:symbol-macrolet) t)
-               (t nil)))
+                 (case (car code)
+                   ((cl:macrolet cl:symbol-macrolet) t)
+                   (t nil)))
       (return code))
     (setq code (cons 'progn (cddr (walker::walk-form code)))))
   #+cmu
   (cl:let ((pcl::walk-form-macroexpand-p t))
-    (loop 
-	(unless (and (listp code)
-		     (case (car code)
-		       ((cl:macrolet cl:symbol-macrolet) t)
-		       (t nil)))
-	  (return code))
-	(setq code (cons 'progn (cddr (walker::walk-form code))))))
-  #+clisp
-  (loop 
+    (loop
       (unless (and (listp code)
-		   (case (car code)
-		     ((cl:macrolet cl:symbol-macrolet) t)
-		     (t nil)))
-	(return code))
-      (cl:let ((SYSTEM::*FENV* nil) (SYSTEM::*vENV* nil))
-	(setq code (list 'progn (sys::%expand-form code)))))
-  #-(or :lispworks :cmu :clisp)
+                   (case (car code)
+                     ((cl:macrolet cl:symbol-macrolet) t)
+                     (t nil)))
+        (return code))
+      (setq code (cons 'progn (cddr (walker::walk-form code))))))
+  #+clisp
+  (loop
+    (unless (and (listp code)
+                 (case (car code)
+                   ((cl:macrolet cl:symbol-macrolet) t)
+                   (t nil)))
+      (return code))
+    (cl:let ((system::*fenv* nil) (system::*venv* nil))
+      (setq code (list 'progn (sys::%expand-form code)))))
+  #- (or :lispworks :cmu :clisp)
   code)
 
-;; on lispm '(lambda ...) macroexpands to (function (lambda ...)) ugh!
-
 (cl:defun my-macroexpand (original-code)
+  "ORIGINAL-CODE with its outermost macros expanded, until it's a form that SERIES knows, a call of
+an ordinary function, or a fragment. Operators of SERIES become fragments here."
   (cl:let ((code original-code))
     (setq code (expand-macrolet code))
     (cl:let ((flag (not (frag-p original-code))) head temp)
       (loop
-        (when (not (and flag (consp code))) 
+        (when (not (and flag (consp code)))
           (return code))
         (when (setq temp (or (and (symbolp (setq head (car code)))
                                   (get head 'my-macro))
@@ -111,11 +108,11 @@
                                   (symbolp (car head))
                                   (get (car head) 'my-macro))))
           (setq code (expand-macrolet (cl:funcall temp code))))
-        (when (not (symbolp (setq head (car code)))) 
+        (when (not (symbolp (setq head (car code))))
           (return code))
         (loop
-          (when (not (get (setq head (car code)) 'series-optimizer)) 
-	    (return nil))
+          (when (not (get (setq head (car code)) 'series-optimizer))
+            (return nil))
           (when (not *in-series-expr*)
             (when (and *not-straight-line-code*
                        (cl:funcall (get head 'returns-series) code))
@@ -123,38 +120,40 @@
             (return nil))
           (cl:let ((*call* code))
             (setq code (expand-macrolet (apply (get head 'series-optimizer) (cdr code))))))
-        (when (frag-p code) 
-          (annotate original-code code) 
+        (when (frag-p code)
+          (annotate original-code code)
           (return code))
         (when (get (car code) 'scan-template)
           (return code))
         ;; protects from any macro side-effects
-        (when (eq code original-code) 
-	  (setq code (expand-macrolet (iterative-copy-tree code))))
-	(multiple-value-setq (code flag) 
+        (when (eq code original-code)
+          (setq code (expand-macrolet (iterative-copy-tree code))))
+        (multiple-value-setq (code flag)
           (macroexpand-1 code *env*))
-        (setq code (expand-macrolet code))
-        ))))
+        (setq code (expand-macrolet code))))))
 
-;; special macro-like forms to handle setq forms.  Note psetq is
-;; already a macro.
+;; LAMBDA forms and SETQ have functions of their own in the place of macros.
+;; PSETQ is a macro already.
 
 (cl:defun my-lambda-macro (form)
+  "FORM as a LET, if it's a call of a LAMBDA expression with required parameters alone. Else, FORM
+itself."
   (if (not (consp (car form)))
       form
-    (cl:let ((args (cadar form))
-	     (body (cddar form))
-	     (vals (cdr form)))
-      (if (and (every #'(lambda (a) 
+      (cl:let ((args (cadar form))
+               (body (cddar form))
+               (vals (cdr form)))
+        (if (and (every #'(lambda (a)
                             (and (symbolp a) (not (member a lambda-list-keywords))))
                         args)
-	       (= (length args) (length vals)))
-	  `(let ,(mapcar #'list args vals) . ,body)
-	form))))
+                 (= (length args) (length vals)))
+            `(let ,(mapcar #'list args vals) . ,body)
+            form))))
 
 (setf (get 'lambda 'my-macro) #'my-lambda-macro)
 
 (cl:defun my-setq-macro (form)
+  "FORM, a SETQ of any number of variables, with one SETQ for each."
   (cond ((null (cdr form)) nil)
         ((cdddr form)
          `(progn ,@(do ((l (cdr form) (cddr l))

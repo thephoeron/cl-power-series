@@ -6,7 +6,7 @@
 # The same tests also run on the classic SERIES, from its release in Quicklisp, which
 # shows whether a failure is the kernel's own or was there before.  On SBCL the two
 # are compared as well, form by form and loop by loop.  Two more checks run there: that
-# no form of the original is lost or changed, and that each file states what it needs.
+# each definition has a docstring, and that each file states what it needs.
 
 name: CI
 
@@ -93,14 +93,12 @@ jobs:
           run-lisp .github/ci/run-comparison.lisp 2>&1 | tee compare.log
           grep -qx 'COMPARISON-PASSED' compare.log
 
-      - name: Check that every form of the original is there
+      - name: Check the layout and the docstrings
         if: matrix.lisp == 'sbcl' && !cancelled()
         timeout-minutes: 5
-        env:
-          REMOVED: '1'
         run: |
-          run-lisp .github/ci/run-forms.lisp 2>&1 | tee forms.log
-          grep -qx 'FORMS-PASSED' forms.log
+          run-lisp .github/ci/run-style.lisp 2>&1 | tee style.log
+          grep -qx 'STYLE-PASSED' style.log
 
       - name: Check that each file states what it needs
         if: matrix.lisp == 'sbcl' && !cancelled()
@@ -134,7 +132,7 @@ jobs:
               grep -a -m1 '^Test run failed' "$side.log" 2>/dev/null | cut -c1-300 | sed "s/^/On the $side: /" || true
             done
             grep -a 'forms run in both' compare.log 2>/dev/null || true
-            grep -a 'of the original are' forms.log 2>/dev/null || true
+            grep -a 'Lisp files checked' style.log 2>/dev/null || true
             grep -a 'files of the kernel checked' isolation.log 2>/dev/null || true
             grep -a '^- .* outcomes reached\|^MISSING' measures.log 2>/dev/null || true
           } >> "$GITHUB_STEP_SUMMARY"

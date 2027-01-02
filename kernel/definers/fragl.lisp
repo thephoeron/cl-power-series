@@ -42,108 +42,130 @@
 ;;; information starting on the inputs. The final pass also discards
 ;;; any type declarations which are t.
 
-;;;;                          ---- fragL ----
-
 (cl:defun apply-literal-frag (frag-and-values)
+  "The fragment that the first element of FRAG-AND-VALUES describes, in the graph, with its inputs
+linked to the rest."
   (apply-frag (literal-frag (car frag-and-values)) (cdr frag-and-values)))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
-;; this forms are useful for making code that comes out one way in the
-;; body and another way in the optimizer
+  ;; this forms are useful for making code that comes out one way in the
+  ;; body and another way in the optimizer
 
-(defmacro optif (f1 f2)
-  `(if *optimize-series-expressions* ,f1 ,f2))
+  (defmacro optif (f1 f2)
+    "F1 where series expressions are optimized, and F2 where they aren't, decided where this is
+evaluated."
+    `(if *optimize-series-expressions* ,f1 ,f2))
 
-(defmacro eoptif (f1 f2)
-  (if *optimize-series-expressions* f1 f2))
+  (defmacro eoptif (f1 f2 &environment env)
+    "F1 where series expressions are optimized, and F2 where they aren't, decided when this is
+expanded."
+    (with-expansion-bindings (env)
+      (if *optimize-series-expressions* f1 f2)))
 
-(defmacro eoptif-q (f1 f2)
-  (optif `,f1 `,f2))
+  (defmacro eoptif-q (f1 f2 &environment env)
+    "As EOPTIF, for use where a macro is expanded."
+    (with-expansion-bindings (env)
+      (optif `,f1 `,f2)))
 
-(defmacro optif-q (f1 f2)
-  `(optif ',f1 ',f2))
+  (defmacro optif-q (f1 f2)
+    "The form F1 where series expressions are optimized, and F2 where they aren't, unevaluated."
+    `(optif ',f1 ',f2))
 
-(defmacro non-optq (x) `(eoptif ,x (list 'quote ,x)))
+  (defmacro non-optq (x)
+    "X, evaluated where series expressions are optimized, and as it is where they aren't."
+    `(eoptif ,x (list 'quote ,x)))
 
-(defmacro optq (x) `(eoptif ',x ,x))
+  (defmacro optq (x)
+    "X as it is where series expressions are optimized, and evaluated where they aren't."
+    `(eoptif ',x ,x))
 
-(cl:defun apply-physical-frag (stuff args)
-  (frag->physical (literal-frag stuff)
-		  args))
+  (cl:defun apply-physical-frag (stuff args)
+    "The code for the fragment that STUFF describes, as an ordinary function of the variables ARGS."
+    (frag->physical (literal-frag stuff)
+                    args))
 
-(cl:defun funcall-physical-frag (stuff &rest args)
-  (frag->physical (literal-frag stuff)
-		  args))
+  (cl:defun funcall-physical-frag (stuff &rest args)
+    "As APPLY-PHYSICAL-FRAG, with the variables as arguments."
+    (frag->physical (literal-frag stuff)
+                    args))
 
-(declaim (inline unopt-fragl))
+  (declaim (inline unopt-fragl))
 
-(cl:defun unopt-fragl (stuff)
-  (apply-physical-frag stuff (mapcar #'car (car stuff))))
+  (cl:defun unopt-fragl (stuff)
+    "The code for the fragment that STUFF describes, as an ordinary function of its own variables."
+    (apply-physical-frag stuff (mapcar #'car (car stuff))))
 
-(cl:defun opt-fragl (stuff inputs)
-  `(apply-literal-frag
-     (list ,stuff
-	   ,@inputs)))
+  (cl:defun opt-fragl (stuff inputs)
+    "The form that puts the fragment STUFF into the graph, with its inputs linked to INPUTS. STUFF
+is a form too."
+    `(apply-literal-frag
+      (list ,stuff
+            ,@inputs)))
 
-(cl:defun fragl-2 (stuff args)
-  (optif
+  (cl:defun fragl-2 (stuff args)
+    "The expansion of FRAGL, for the fragment STUFF and the forms ARGS as its inputs."
+    (optif
       (opt-fragl `(quote ,stuff) args)
-    (apply-physical-frag stuff args)))
+      (apply-physical-frag stuff args)))
 
-#|
-(cl:defun fragl-2 (stuff args)
-  (optif
-      `(apply-literal-frag (list (quote ,stuff) ,args))
-    (apply-physical-frag stuff args)))
-|#
+  (defmacro efragl (a stuff &environment env)
+    "As FRAGL, where A has the inputs and STUFF is a form that gives the other parts of the
+fragment."
+    (with-expansion-bindings (env)
+      (optif
+        `(funcall-frag (literal-frag (cons ',a ,stuff)) ,@(mapcar #'car a))
+        (apply-physical-frag (cons a (eval stuff)) (mapcar #'car a)))))
 
-(cl:defmacro efragl (a stuff)
-  (optif	  
-      `(funcall-frag (literal-frag (cons ',a ,stuff)) ,@(mapcar #'car a))
-    (apply-physical-frag (cons a (eval stuff)) (mapcar #'car a))))
+  (declaim (inline fragl-1))
 
-(declaim (inline fragl-1))
+  (cl:defun fragl-1 (stuff)
+    "The expansion of FRAGL for the fragment STUFF, whose inputs are the variables of the same
+names."
+    (fragl-2 stuff (mapcar #'car (car stuff))))
 
-(cl:defun fragl-1 (stuff)
-  (fragl-2 stuff (mapcar #'car (car stuff))))
+  (cl:defun sublis-limits (tree)
+    "TREE with numbers in the place of the names of limits."
+    (sublis `((*limit* . ,most-positive-fixnum)
+              (most-positive-fixnum . ,most-positive-fixnum)
+              (array-total-size-limit . ,array-total-size-limit)
+              (array-dimension-limit . ,array-dimension-limit))
+            tree))
 
-(cl:defun sublis-limits (tree)
-  (sublis `((*limit*                . ,most-positive-fixnum)
-	    (most-positive-fixnum   . ,most-positive-fixnum)
-	    (array-total-size-limit . ,array-total-size-limit)
-	    (array-dimension-limit  . ,array-dimension-limit))
-	  tree))
-
-(cl:defun *fragl-1 (stuff)
-  (optif
+  (cl:defun *fragl-1 (stuff)
+    "The expansion of *FRAGL for the fragment STUFF."
+    (optif
       (opt-fragl (if (not (contains-p '*type* stuff))
-		     (if (not (contains-p '*limit* stuff))
-		         `(quote ,stuff)
-		       `(subst *limit* '*limit* ',stuff))
-		   (if (not (contains-p '*limit* stuff))
-		       `(subst *type* '*type* ',stuff)
-		     `(sublis `((*type* . ,*type*)
-				(*limit* . ,*limit*))
-			      ',stuff)))
-		 (mapcar #'car (car stuff)))
-    (unopt-fragl (list* (car stuff)
-		   (cadr stuff)
-		   (mapcar #'(lambda (data)
-			       (if (or (eq (cadr data) '*type*)
-				       (eq-car (cadr data)
-					       'series-element-type))
-				   (list* (car data) t (cddr data))
-				 (list* (car data)
-					(sublis-limits (cadr data))
-					(cddr data))))
-			   (caddr stuff))
-		   (sublis-limits (cdddr stuff))))))
+                     (if (not (contains-p '*limit* stuff))
+                         `(quote ,stuff)
+                         `(subst *limit* '*limit* ',stuff))
+                     (if (not (contains-p '*limit* stuff))
+                         `(subst *type* '*type* ',stuff)
+                         `(sublis `((*type* . ,*type*)
+                                    (*limit* . ,*limit*))
+                                  ',stuff)))
+                 (mapcar #'car (car stuff)))
+      (unopt-fragl (list* (car stuff)
+                          (cadr stuff)
+                          (mapcar #'(lambda (data)
+                                      (if (or (eq (cadr data) '*type*)
+                                              (eq-car (cadr data)
+                                                      'series-element-type))
+                                          (list* (car data) t (cddr data))
+                                          (list* (car data)
+                                                 (sublis-limits (cadr data))
+                                                 (cddr data))))
+                                  (caddr stuff))
+                          (sublis-limits (cdddr stuff)))))))
 
-) ; end of eval-when
+(defmacro fragl (&rest stuff &environment env)
+  "State a fragment: its args, rets, auxiliary variables, alterable outputs, prolog, body, epilog,
+wrappers and purity. Where series expressions are optimized it goes into the graph, and elsewhere
+it becomes ordinary code."
+  (with-expansion-bindings (env)
+    (fragl-1 stuff)))
 
-(defmacro fragl (&rest stuff)
-  (fragl-1 stuff))
-
-(defmacro *fragl (&rest stuff)
-  (*fragl-1 stuff))
+(defmacro *fragl (&rest stuff &environment env)
+  "As FRAGL, where the symbols *TYPE* and *LIMIT* stand for the values of these variables."
+  (with-expansion-bindings (env)
+    (*fragl-1 stuff)))

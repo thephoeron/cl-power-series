@@ -1,6 +1,6 @@
 ;;;; kernel/merging/dead-code.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -26,23 +26,21 @@
 
 (in-package #:series-kernel)
 
-;;;;                     (2.5) KILL DEAD CODE
-
-;; This is only called from kill-dead-code
 (cl:defun reap-frag (frag)
+  "Take FRAG, which has no outputs, out of the graph, with the outputs that only it used."
   (dolist (a (args frag))
     (cl:let ((r (prv a)))
       (-dflow r a)
       (when (null (nxts r)) (kill-ret r))))
   (setq *graph* (delete frag *graph*)))
 
-;; This is only called from mergify
 (cl:defun kill-dead-code ()
+  "Take the fragments that nothing uses and that needn't run out of the graph."
   (setq *graph* (nreverse *graph*))
   (dofrags (f)
     (dolist (r (rets f))
       (when (and (free-out r) (null (nxts r)))
-	(kill-ret r)))
+        (kill-ret r)))
     (when (not (or (rets f) (must-run f)))
       (reap-frag f)))
   (setq *graph* (nreverse *graph*)))

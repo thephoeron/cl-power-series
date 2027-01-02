@@ -34,6 +34,24 @@
                 (both-ways-after '(defun (setf second-of) (new old) (list new old))
                                  '(funcall #'(setf second-of) 1 2))))
 
+(deftest declaration-beside-a-docstring
+    (:suite definers-branches
+     :claim "DEFUN hands DEFS the docstring of a function with its IGNORE, and both end up in the right place"
+     :tags (defs-1 defun))
+  (expect-equal '(operator (x) "What it does." (declare (ignore x)))
+                (subseq (rest (defs-1 'operator '(x) '("What it does." declare (ignore x))
+                                '(body) nil nil nil nil))
+                        0 4))
+  (expect-equal '(6 "The sum.")
+                (list (both-ways-after '(defun sum-of-the-first (numbers others)
+                                         "The sum."
+                                         (declare (optimizable-series-function)
+                                                  (type (series integer) numbers)
+                                                  (ignore others))
+                                         (collect-sum numbers))
+                                       '(sum-of-the-first #Z(1 2 3) 0))
+                      (documentation 'sum-of-the-first 'function))))
+
 (deftest optimizable-function-of-a-variable
     (:suite definers-branches
      :claim "an optimizable function can give an input back"
@@ -84,16 +102,19 @@
                      (((6) 11 (5)) (collect (choose-if #'evenp x)) (collect-sum x)
                       (collect (choose-if #'oddp x)))))
     (destructuring-bind (values . forms) example
-      (fixed-fault nil values
-                   `(progn
-                      (defun values-in-order (x)
-                        (declare (optimizable-series-function ,(length values)))
-                        (values ,@forms))
-                      (multiple-value-list (values-in-order (scan '(5 6)))))
-                   "the order of the values of a series function")))
-  (expect-equal '(11 2 5)
-                (both-ways '(progn
-                             (defun values-in-order (x)
-                               (declare (optimizable-series-function 3))
-                               (values (collect-sum x) (collect-length x) (collect-first x)))
-                             (multiple-value-list (values-in-order (scan '(5 6))))))))
+      (let ((definition `(defun values-in-order (x)
+                           (declare (optimizable-series-function ,(length values)))
+                           (values ,@forms))))
+        ;; EVAL can expand all of a PROGN before it evaluates any of it, as in Clasp.
+        (eval definition)
+        (fixed-fault nil values
+                     `(progn ,definition
+                             (multiple-value-list (values-in-order (scan '(5 6)))))
+                     "the order of the values of a series function"))))
+  (let ((definition '(defun values-in-order (x)
+                      (declare (optimizable-series-function 3))
+                      (values (collect-sum x) (collect-length x) (collect-first x)))))
+    (eval definition)
+    (expect-equal '(11 2 5)
+                  (both-ways `(progn ,definition
+                                     (multiple-value-list (values-in-order (scan '(5 6)))))))))

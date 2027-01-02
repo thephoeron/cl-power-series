@@ -1,6 +1,6 @@
 ;;;; kernel/merging/splitting.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors, for the changes since SERIES 2.2.11.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors, for the changes since SERIES 2.2.11.
 ;;;; The code is from s-code.lisp of SERIES, whose notice is:
 ;;;;
 ;;;; Copyright Massachusetts Institute of Technology, Cambridge, Massachusetts.
@@ -26,45 +26,39 @@
 
 (in-package #:series-kernel)
 
-;;;;                           (3) DO SPLITTING
-
 ;;; Splitting cuts up the graph at all of the correct places, and
 ;;; creates a lisp expression which, when evaluated will merge
-;;; everything together. Things area done this way so that all of the
+;;; everything together.  Things are done this way so that all of the
 ;;; splitting will happen before any of the merging.  This makes error
 ;;; messages better and allows all the right code motion to happen
 ;;; easily.
 
-;; This splits the graph by dividing it into two parts (part1 and
-;; part2) so that to-follow is in part1, there is no data flow from
-;; part2 to part1 and all of the data flow from part1 to part2
-;; satisfies the predicate CROSSABLE.
-;;
-;; The splitting is done by marker propagation (using the marker
-;; 2). The algorithm used has the effect of minimizing part1, which
-;; among other things, guarantees that it is fully connected.
 (cl:defun split-after (frag crossable)
+  "The graph in two parts, as two values: FRAG with the fragments that have to be with it, and the
+rest. Nothing goes from the second part to the first, and CROSSABLE is true for the output and the
+input of each link that goes from the first to the second. The first part is as small as it can
+be, so it's connected. This sets mark 2, and clears all marks at the end."
   (mark 2 frag)
   (cl:let ((to-follow (list frag)))
     (loop (when (null to-follow)
-	    (return nil))
+            (return nil))
           (cl:let ((frag (pop to-follow)))
             (dolist (a (args frag))
               (cl:let* ((r (prv a)))
-               (when (= (marks (fr r)) 1) ;ie 1 but not 2
-                 (push (fr r) to-follow)
-                 (mark 2 (fr r)))))
+                (when (= (marks (fr r)) 1) ; 1 but not 2
+                  (push (fr r) to-follow)
+                  (mark 2 (fr r)))))
             (dolist (r (rets frag))
               (dolist (a (nxts r))
-                (when (and (= (marks (fr a)) 1) ;ie 1 but not 2
+                (when (and (= (marks (fr a)) 1) ; 1 but not 2
                            (not (cl:funcall crossable r a)))
                   (push (fr a) to-follow)
                   (mark 2 (fr a))))))))
   (cl:let ((part1 nil) (part2 nil))
     (dofrags (f 1)
       (if (marked-p 2 f)
-	  (push f part1)
-	(push f part2)))
+          (push f part1)
+          (push f part2)))
     (reset-marks 0)
     (values (nreverse part1) (nreverse part2))))
 
@@ -73,9 +67,11 @@
 ;;; splitting.  Therefore, no matter how we do things, it will always
 ;;; be possible that either of the parts will have more non-series
 ;;; dflow in it.  To see this, note the following example:
-#|(let ((e (scan x)))
-    (values (foo (reverse (collect e)))
-            (collect-last e (car (bar y))))) |#
+;;;
+;;; (let ((e (scan x)))
+;;;   (values (foo (reverse (collect e)))
+;;;           (collect-last e (car (bar y)))))
+;;;
 ;;; The order of frags on the graph is going to be scan, collect,
 ;;; reverse, foo, bar, car, collect-last.  If you start on either the
 ;;; first frag, or the first non-series dflow, or the last frag, or
@@ -90,15 +86,16 @@
 ;;; first part is connected by minimizing it.
 ;;;
 ;;; Note there is an implicit assumption here that making a cut
-;;; through a bundle of isolated non-series dflows cannot converted a
+;;; through a bundle of isolated non-series dflows cannot convert a
 ;;; non-isolated one into an isolated one.  If this could happen, we
 ;;; would fail to detect some problems, and the overall theory would
 ;;; be overly strict.
 
-;; This is only called from non-series-dflow-split
 (cl:defun do-non-series-dflow-split (ret arg)
+  "Split the graph at the link from RET to ARG, which carries no series, and split both parts
+further. The value is a list that starts with DFLOW."
   (cl:let ((frag1 (fr ret))
-             (frag2 (fr arg)))
+           (frag2 (fr arg)))
     (cl:multiple-value-bind (part1 part2)
         (split-after frag1 #'(lambda (r a)
                                (declare (ignore r))
@@ -110,23 +107,27 @@
       (setq part1 (non-series-dflow-split part1))
       (setq part2 (disconnected-split part2))
       `(dflow ,@(if (eq-car part1 'dflow)
-		    (cdr part1)
-		  (list part1))
+                    (cdr part1)
+                    (list part1))
               ,@(if (eq-car part2 'dflow)
-		    (cdr part2)
-		  (list part2))))))
+                    (cdr part2)
+                    (list part2))))))
 
 ;; HELPER
 (defmacro doing-splitting (&body body)
+  "Evaluate BODY with mark 1 on all fragments of the graph. A graph of one fragment is that
+fragment, quoted."
   `(cond ((null (cdr *graph*)) (list 'quote (car *graph*)))
-         (t (reset-marks 1) (prog1 (progn ,@ body) (reset-marks 0)))))
+         (t (reset-marks 1) (prog1 (progn ,@body) (reset-marks 0)))))
 
 ;; HELPER
 (defmacro doing-splitting1 (&body body)
+  "Evaluate BODY with mark 1 on all fragments of the graph. A graph of one fragment stays as it is."
   `(cond ((null (cdr *graph*)) *graph*)
-         (t (reset-marks 1) (prog1 (progn ,@ body) (reset-marks 0)))))
+         (t (reset-marks 1) (prog1 (progn ,@body) (reset-marks 0)))))
 
 (cl:defun non-series-dflow-split (*graph*)
+  "The graph, split at each link that carries no series."
   (doing-splitting1
     (block top
       (dofrags (f)
@@ -145,16 +146,18 @@
 ;; connected.
 
 (cl:defun disconnected-split (*graph*)
+  "The graph, split where no link goes from one part to another, and then at each link that carries
+no series. The value is a graph, or a list that starts with DFLOW or NO-DFLOW and has the parts."
   (doing-splitting1
     (cl:multiple-value-bind (part1 part2)
         (split-after (car *graph*) #'(lambda (r a) (declare (ignore r a)) nil))
       (cond ((null part2) (non-series-dflow-split part1))
             (t (setq part1 (non-series-dflow-split part1))
-               (setq part2 (disconnected-split part2))
-               `(no-dflow ,part1
-                          ,@(if (eq-car part2 'no-dflow)
-                                (cdr part2)
-			      (list part2))))))))
+             (setq part2 (disconnected-split part2))
+             `(no-dflow ,part1
+                        ,@(if (eq-car part2 'no-dflow)
+                              (cdr part2)
+                              (list part2))))))))
 
 ;; The following breaks the expression up at all the points where
 ;; there is no series data flow between the subexpressions.
@@ -178,18 +181,21 @@
 ;; side-effects is to write a side-effect expression that turns into a
 ;; non-series-computation (via isolate-non-series) or to write
 ;; something in a functional argument to a higher-order series
-;; function.  the functions here make things come out pretty well in
+;; function.  The functions here make things come out pretty well in
 ;; the first case; there is not much anybody could do about the second
 ;; case.
 
 (definline order-num (frags)
+  "The place in the graph of the last of FRAGS."
   (position (car (last frags)) *graph*))
 
 (cl:defun reorder-frags (form)
+  "The graphs in FORM, a value of DISCONNECTED-SPLIT, in the order that their last fragments have in
+the expression, as far as the links allow."
   (cond ((eq-car form 'dflow) (mapcan #'reorder-frags (cdr form)))
         ((eq-car form 'no-dflow)
          (cl:let ((sublists (mapcar #'reorder-frags (cdr form)))
-                    (result nil) min-num min-sublist)
+                  (result nil) min-num min-sublist)
            (setq sublists
                  (mapcar #'(lambda (l) (cons (order-num (car l)) l)) sublists))
            (loop (when (null (cdr sublists))
@@ -200,8 +206,8 @@
                      (setq min-num (car sub) min-sublist sub)))
                  (push (pop (cdr min-sublist)) result)
                  (if (null (cdr min-sublist))
-		     (setq sublists (delete min-sublist sublists))
-                   (setf (car min-sublist) (order-num (cadr min-sublist)))))))
+                     (setq sublists (delete min-sublist sublists))
+                     (setf (car min-sublist) (order-num (cadr min-sublist)))))))
         (t (list form))))
 
 ;; At this next stage, we split based on off-line ports.  (Note that all
@@ -220,8 +226,10 @@
 ;; cause a non-isolated arc to become isolated.  If we cut more than
 ;; one series dflow when splitting we could make something else be
 ;; isolated. Consider the program below.
-#|(let ((e (split #'plusp (scan x))))
-    (collect (#M+ e (f (g e))))) |#
+;;
+;; (let ((e (split #'plusp (scan x))))
+;;   (collect (#M+ e (f (g e)))))
+;;
 ;; Note that the offline output of split is isolated, but neither the
 ;; input of f or the output of g is isolated.  If you cut both dflows
 ;; from the split when doing a split, these two ports look isolated in
@@ -252,12 +260,13 @@
 ;; off-line input which is now still in part1.  This forces complex
 ;; merging cases to be handled.
 
-;; This is only called from off-line-split
 (cl:defun insert-off-line-dummy-frag (ret args)
+  "Put a fragment that changes nothing between the output RET and its inputs ARGS, and return its
+input."
   (cl:let* ((var (new-var 'oo))
-	    (dummy-ret (make-sym :var var :series-var-p t))
-	    (dummy-arg (make-sym :var var :series-var-p t))
-	    (dummy-frag (make-frag :code (code (fr (car (nxts ret)))))))
+            (dummy-ret (make-sym :var var :series-var-p t))
+            (dummy-arg (make-sym :var var :series-var-p t))
+            (dummy-frag (make-frag :code (code (fr (car (nxts ret)))))))
     (+arg dummy-arg dummy-frag)
     (+ret dummy-ret dummy-frag)
     (dolist (arg args)
@@ -266,13 +275,14 @@
     (+dflow ret dummy-arg)
     (cl:let ((spot (member (fr ret) *graph*)))
       (rplacd spot (cons dummy-frag (cdr spot))))
-    (mark 1 dummy-frag) ;so is in currently being considered part.
+    (mark 1 dummy-frag) ; it belongs to the part that is being split
     dummy-arg))
 
-;; This is only called from off-line-split
 (cl:defun do-off-line-split (ret arg)
+  "Split the graph at the link from RET to ARG, one of which at least is off-line, and split both
+parts further. The value is the form that merges them."
   (cl:let ((frag1 (fr ret))
-	   (frag2 (fr arg)))
+           (frag2 (fr arg)))
     (cl:multiple-value-bind (part1 part2)
         (split-after frag1 #'(lambda (r a)
                                (and (eq r ret) (eq a arg))))
@@ -280,42 +290,42 @@
         (if (off-line-spot arg)
             (rrs 23 "~%Constraint cycle passes through the off-line input ~
                        at the end of the data flow from:~%"
-                    (code frag1) "~%to:~%" (code frag2)))
-	(rrs 22 "~%Constraint cycle passes through the off-line output ~
+                 (code frag1) "~%to:~%" (code frag2)))
+        (rrs 22 "~%Constraint cycle passes through the off-line output ~
                        at the start of the data flow from:~%"
-	     (code frag1) "~%to:~%" (code frag2)))
+             (code frag1) "~%to:~%" (code frag2)))
       `(off-line-merge ,(off-line-split part1) ',ret
                        ,(off-line-split part2) ',arg))))
 
 (cl:defun off-line-split (*graph*)
+  "The form that merges the graph, split at each link that has an off-line port."
   (doing-splitting
-   (block top
-     (dofrags (f)
-       (dolist (ret (rets f))
-         (cl:let ((args nil))
-           (dolist (arg (nxts ret))
-             (when (marked-p 1 (fr arg))
-               (cond ((off-line-spot arg)
-                      (setq args (list arg))
-                      (return nil))
-                     ((off-line-spot ret)
-                      (push arg args)))))
-           (when args
-             (when (and (cdr args) (off-line-spot ret))
-               (setq args (list (insert-off-line-dummy-frag ret args))))
-             (return-from top (do-off-line-split ret (car args)))))))
-     `(on-line-merge ',*graph*))))
+    (block top
+      (dofrags (f)
+        (dolist (ret (rets f))
+          (cl:let ((args nil))
+            (dolist (arg (nxts ret))
+              (when (marked-p 1 (fr arg))
+                (cond ((off-line-spot arg)
+                       (setq args (list arg))
+                       (return nil))
+                      ((off-line-spot ret)
+                       (push arg args)))))
+            (when args
+              (when (and (cdr args) (off-line-spot ret))
+                (setq args (list (insert-off-line-dummy-frag ret args))))
+              (return-from top (do-off-line-split ret (car args)))))))
+      `(on-line-merge ',*graph*))))
 
-;; This is only called from do-splitting
 (cl:defun non-series-split (*graph*)
+  "The form that merges the graph, split where no series goes from one part to another, and then at
+the off-line ports."
   (cl:let ((subexprs (disconnected-split *graph*)))
     (setq subexprs (reorder-frags subexprs))
     (cons 'non-series-merge-list
           (mapcar #'off-line-split subexprs))))
 
-;; Main splitting entry point
-
-;; This is only called from mergify
 (cl:defun do-splitting (*graph*)
+  "The form that merges the graph. All splitting is done before any of the merging."
   (reset-marks 0)
   (non-series-split *graph*))

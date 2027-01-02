@@ -1,6 +1,6 @@
 ;;;; kernel/tests/branches/fragments.lisp
 
-;;;; Copyright (c) 2026 the cl-power-series Authors.
+;;;; Copyright (c) 2026-2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; The branches of the module fragments that no other test reaches.
@@ -74,7 +74,11 @@
   (expect-equal '(1) (delete1a 2 (list 1 2)))
   (expect-equal '(1 2) (delete1a 2 (list 1 2 2)))
   (expect-equal nil (delete1a 1 (list 1)))
-  (expect-equal nil (delete1a 3 (list 1))))
+  ;; In the classic SERIES, this ends for no longer list.
+  (if (classic-p)
+      (expect-equal nil (delete1a 3 (list 1)))
+      (dolist (list '(() (1) (1 2) (1 2 3)))
+        (expect-equal list (delete1a 4 (copy-list list))))))
 
 (deftest merge-without-variables
     (:suite fragments-branches
