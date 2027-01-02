@@ -78,7 +78,9 @@
     :components ((:file "defs")
                  (:file "operators" :depends-on ("defs"))
                  (:file "defun" :depends-on ("defs"))
-                 (:file "fragl")))
+                 (:file "fragl")
+                 (:file "fragment-parts" :depends-on ("fragl"))
+                 (:file "series-operators" :depends-on ("operators" "fragment-parts"))))
    (:module "library"
     :depends-on ("definers")
     :components ((:file "collectors")
@@ -131,7 +133,9 @@
                              (:file "generators")
                              (:file "literals")
                              (:file "operators")
-                             (:static-file "user-operators.lisp")))
+                             (:static-file "user-operators.lisp")
+                             (:file "definer")
+                             (:static-file "defined-operators.lisp")))
                (:file "messages")
                (:file "boundaries")
                (:module "branches"

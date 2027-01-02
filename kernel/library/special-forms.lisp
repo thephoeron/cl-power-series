@@ -108,7 +108,8 @@ as well."
                       (setq code (iterative-copy-tree code)))
                     (multiple-value-setq (code flag) (macroexpand-1 code *env*)))))))))
 
-;; What an unoptimized FUNCALL is.  Collectors are macros, so nothing can call one.
+;; What an unoptimized FUNCALL is.  The collectors of SERIES are macros, so nothing can call
+;; one.
 (defmacro funcall-by-name (function &rest expr-list)
   "Call FUNCTION on the values of EXPR-LIST, also when it's the name of a collector."
   (if (and (eq-car function 'function) (symbolp (cadr function))

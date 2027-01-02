@@ -15,6 +15,25 @@
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
+  (defclass series-operator-class (closer-mop:funcallable-standard-class)
+    ((lambda-list
+      :initarg :lambda-list
+      :initform '()
+      :reader operator-lambda-list
+      :documentation "The lambda list that the operators of the class have as functions."))
+    (:documentation "The metaclass of the operators that DEFINE-SERIES-OPERATOR defines. A class
+that DEFCLASS defines can have it too."))
+
+  (defmethod closer-mop:validate-superclass ((class series-operator-class)
+                                             (superclass closer-mop:funcallable-standard-class))
+    "An operator's class can inherit from SERIES-OPERATOR, and from other functions with slots."
+    t)
+
+  (defmethod closer-mop:validate-superclass ((class series-operator-class)
+                                             (superclass standard-class))
+    "It can inherit from ordinary classes as well."
+    t)
+
   (defclass series-operator (closer-mop:funcallable-standard-object)
     ((name
       :initarg :name
@@ -27,8 +46,9 @@
       :reader operator-returns-series
       :documentation "NIL if no call of the operator returns a series."))
     (:metaclass closer-mop:funcallable-standard-class)
-    (:documentation "An operator on series, which can be called as a function. Give a subclass a
-method on OPERATOR-FUSED-FORM and one on APPLY-OPERATOR, and install an instance with (SETF
+    (:documentation "An operator on series, which can be called as a function. DEFINE-SERIES-OPERATOR
+makes a subclass for each. In a subclass that DEFCLASS makes, it's for you to add a method on
+OPERATOR-FUSED-FORM and one on APPLY-OPERATOR, and to install an instance with (SETF
 FIND-SERIES-OPERATOR). With :RETURNS-SERIES NIL it's a collector."))
 
   (defgeneric operator-fused-form (operator arguments &key environment name &allow-other-keys)
@@ -42,7 +62,7 @@ it can have several."))
 is what calling OPERATOR as a function does, and what its name means where a series expression
 isn't optimized.
 
-In a method, the name of a collector begins a series expression. For an argument that gives
+In a method, the name of a collector of SERIES begins a series expression. For an argument that gives
 warning 28, since only at run time is it known to be a series. Apply the collector's own object
 in its place, as in (APPLY (FIND-SERIES-OPERATOR 'COLLECT-SUM) ARGUMENTS)."))
 
@@ -59,14 +79,42 @@ in its place, as in (APPLY (FIND-SERIES-OPERATOR 'COLLECT-SUM) ARGUMENTS)."))
          (apply-operator operator arguments))))
 
   (defmethod print-object ((operator series-operator) stream)
-    "Print OPERATOR with its name."
+    "Print OPERATOR with its name, if it has one. The prototype of its class has none."
     (print-unreadable-object (operator stream :type t :identity t)
-      (prin1 (operator-name operator) stream)))
+      (when (slot-boundp operator 'name)
+        (prin1 (operator-name operator) stream))))
+
+  (cl:defun unfused-call-form (name arguments)
+    "An ordinary call of the operator NAME on the forms ARGUMENTS, which isn't part of a loop."
+    `(cl:funcall (find-series-operator ',name) ,@arguments))
+
+  (defmethod describe-object ((operator series-operator) stream)
+    "Describe OPERATOR by how it's called, what it returns, its docstring, and its slots."
+    (cl:let ((class (class-of operator)))
+      (format stream "~&~s is ~:[a collector~;an operator that returns series~].~%"
+              operator (operator-returns-series operator))
+      (when (typep class 'series-operator-class)
+        (format stream "Lambda list: ~s~%" (operator-lambda-list class)))
+      (format stream "~@[Documentation: ~a~%~]" (documentation operator 't))
+      (dolist (slot (mapcar #'closer-mop:slot-definition-name (closer-mop:class-slots class)))
+        (format stream "Slot ~s: ~:[unbound~;~:*~{~s~}~]~%" slot
+                (when (slot-boundp operator slot)
+                  (list (slot-value operator slot))))))
+    (values))
+
+  (defmethod documentation ((operator series-operator) (doc-type (eql 't)))
+    "The docstring of the class of OPERATOR, if the class is for this operator."
+    (when (typep (class-of operator) 'series-operator-class)
+      (documentation (class-of operator) 'type)))
+
+  (defmethod documentation ((operator series-operator) (doc-type (eql 'function)))
+    "The docstring of OPERATOR as a function, which is that of its class."
+    (documentation operator 't))
 
   (defmethod operator-fused-form ((operator series-operator) arguments
                                   &key (name (operator-name operator)) &allow-other-keys)
     "An ordinary call, which blocks the optimization if a series is among the values."
-    `(cl:funcall (find-series-operator ',name) ,@arguments))
+    (unfused-call-form name arguments))
 
   (defmethod call-returns-series-p ((operator series-operator) call)
     "What OPERATOR says of all its calls."
@@ -110,6 +158,18 @@ parts of its call unevaluated."))
   (cl:defun find-series-operator (name)
     "The operator of SERIES that the symbol NAME names, or NIL."
     (get name 'series-operator))
+
+  (cl:defun collector-name-p (name)
+    "True if the symbol NAME names an operator that doesn't return a series."
+    (cl:let ((operator (find-series-operator name)))
+      (and operator (not (operator-returns-series operator)))))
+
+  (cl:defun collector-function-p (name)
+    "True if NAME is a name as for COLLECTOR-NAME-P, and its function now is that operator."
+    (and (collector-name-p name)
+         (fboundp name)
+         (not (macro-function name))
+         (eq (fdefinition name) (find-series-operator name))))
 
   (cl:defun record-series-operator (name operator)
     "Make the symbol NAME name OPERATOR in series expressions, and nothing else. Return OPERATOR."

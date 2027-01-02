@@ -13,7 +13,7 @@
   (:import-from #:cl-falsify #:expect-equal)
   (:export #:*tested-package* #:tested-symbol #:*series-readtable* #:use-series-syntax
            #:test-file #:*observer*
-           #:both-ways #:both-ways-after #:optimized #:unoptimized
+           #:both-ways #:both-ways-after #:values-of #:optimized #:unoptimized
            #:error-number #:error-number-when-optimized
            #:with-warning-number #:with-violation-number #:with-implicit-mapping
            #:error-number-with-implicit-mapping
@@ -23,7 +23,8 @@
 (defpackage #:series-kernel/tests
   (:documentation "The tests of the kernel.")
   (:use #:common-lisp #:series-kernel/test-support)
-  (:import-from #:cl-falsify #:defsuite #:deftest #:expect #:expect-equal #:expect-values #:skip-trial)
+  (:import-from #:cl-falsify #:defsuite #:deftest #:expect #:expect-equal #:expect-values #:skip-trial
+                #:with-factors #:booleans #:integers #:list-of)
   (:export #:kernel))
 
 (defpackage #:series-kernel/internal-tests

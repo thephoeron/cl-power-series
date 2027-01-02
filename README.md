@@ -57,40 +57,95 @@ beside SERIES in either order:
 
 ## Operators of your own
 
-An operator of SERIES is an object that can be called like a function. To add one, define a
-class and two methods. `operator-fused-form` gives the form that stands for a call in a loop,
-made of other operators. `apply-operator` is what a call does without a loop.
+An operator of SERIES is an object that can be called like a function, and that becomes part of
+the loop in a series expression. There are three ways to add one. The names here are those of
+`series-kernel`, and can change until 0.2.0.
+
+**A definer, for most of them.** `:fused` gives the form that stands for a call in a loop. It's
+made of other operators, and its variables hold the forms in the call, as in a macro:
+
+```lisp
+(define-series-operator running-total (numbers &optional (start 0))
+  (:documentation "The sums so far of the series NUMBERS, counted from START.")
+  (:fused `(collecting-fn 'number (constantly ,start) #'+ ,numbers)))
+
+(collect (running-total (scan '(1 2 3)))) ; => (1 3 6)
+```
+
+`:fragment` states a new loop, by its parts. This is `collect-sum`:
+
+```lisp
+(define-series-operator total (numbers &optional (type 'number))
+  (:documentation "The sum of the series NUMBERS.")
+  (:returns-series nil)
+  (:fragment
+   (:inputs numbers)
+   (:outputs sum)
+   (:variables (sum type (coerce 0 type)))
+   (:body (setq sum (+ sum numbers)))))
+
+(total (scan '(1 2 3)))                          ; => 6
+(mapcar #'total (list (scan '(1 2)) (scan '(3)))) ; => (3 3)
+```
+
+- **Without a loop:** the code for a plain call comes from either option. `:unfused` takes your own,
+  and with `&rest`, `:fused` needs it.
+- **Collectors:** with `:returns-series nil`, a call begins a loop, as a call of `collect-sum` does.
+  The name is a function all the same, so `mapcar` can take it. A call that the Lisp only
+  interprets can give its value without a loop.
+- **Classes:** the operator is the one instance of a class of its own name, whose metaclass is
+  `series-operator-class`. So `find-class`, `typep` and `documentation` work on it. `:slots` and
+  `:superclasses` are for that class.
+
+The docstring of `define-series-operator` has all options and parts.
+[defined-operators.lisp](kernel/tests/situations/defined-operators.lisp) has `positions` and `mask`
+of SERIES written this way as well.
+
+**SERIES's own `defun`, for a function of series.** A package gets it with
+`(series-kernel::install)`, in the place of Common Lisp's. With the declaration
+`optimizable-series-function`, the body becomes part of the loop where the function is called. It
+has the restrictions that [s-doc.txt](kernel/s-doc.txt) describes, and makes no class:
+
+```lisp
+(defun sum-of-squares (numbers)
+  (declare (optimizable-series-function))
+  (collect-sum (map-fn 'number #'* numbers numbers)))
+
+(sum-of-squares (scan '(1 2 3))) ; => 14
+```
+
+**A class and two methods, for the rest,** such as a form that depends on the lexical environment of
+the call. `operator-fused-form` gives the form for a loop, and `apply-operator` is a call without
+one:
 
 ```lisp
 (eval-when (:compile-toplevel :load-toplevel :execute)
 
-  (defclass running-total (series-kernel:series-operator)
+  (defclass doubled (series-operator)
     ()
-    (:metaclass closer-mop:funcallable-standard-class)
-    (:documentation "The sums of a series of numbers so far."))
+    (:metaclass series-operator-class)
+    (:documentation "Each number of a series, times two."))
 
-  (defmethod series-kernel:operator-fused-form ((operator running-total) arguments
-                                                &key &allow-other-keys)
+  (defmethod operator-fused-form ((operator doubled) arguments
+                                  &key environment &allow-other-keys)
     "The form for a loop."
-    `(series-kernel:collecting-fn 'number (constantly 0) #'+ ,@arguments))
+    (declare (ignore environment))
+    `(map-fn 'number #'(lambda (x) (* 2 x)) ,@arguments))
 
-  (defmethod series-kernel:apply-operator ((operator running-total) arguments
-                                           &key &allow-other-keys)
+  (defmethod apply-operator ((operator doubled) arguments &key &allow-other-keys)
     "The series, without a loop."
-    (series-kernel:collecting-fn 'number (constantly 0) #'+ (first arguments)))
+    (map-fn 'number #'(lambda (x) (* 2 x)) (first arguments)))
 
-  (setf (series-kernel:find-series-operator 'running-total) (make-instance 'running-total)))
+  (setf (find-series-operator 'doubled) (make-instance 'doubled)))
 
-(series-kernel:collect (running-total (series-kernel:scan '(1 2 3)))) ; => (1 3 6)
+(collect (doubled (scan '(1 2 3)))) ; => (2 4 6)
 ```
 
-With `:returns-series nil` among the class's `:default-initargs`, it's a collector: its name
-becomes a macro that begins a loop, and `(find-series-operator 'name)` is the function. Use that
-function of other collectors in `apply-operator`, as in
+`:returns-series nil` among the class's `:default-initargs` makes it a collector. In
+`apply-operator`, call the collectors of SERIES by their objects, as in
 `(apply (find-series-operator 'collect-sum) arguments)`. Their names would give warning 28 there,
 because only at run time is it known that an argument is a series.
-[user-operators.lisp](kernel/tests/situations/user-operators.lisp) has one of each. These names
-can change until 0.2.0.
+[user-operators.lisp](kernel/tests/situations/user-operators.lisp) has one of each.
 
 ## The modules of the kernel
 

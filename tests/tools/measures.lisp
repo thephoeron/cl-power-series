@@ -169,7 +169,8 @@
           for found = (mapcan #'situations-tested own)
           for operator = (find-if-not (lambda (test)
                                         (member (test-file test)
-                                                '("situations/names.lisp" "situations/operators.lisp")
+                                                '("situations/names.lisp" "situations/operators.lisp"
+                                                  "situations/definer.lisp")
                                                 :test #'string=))
                                       own)
           do (when (null own)

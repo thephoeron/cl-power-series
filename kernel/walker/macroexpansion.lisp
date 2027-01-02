@@ -111,7 +111,9 @@ an ordinary function, or a fragment. Operators of SERIES become fragments here."
         (when (not (symbolp (setq head (car code))))
           (return code))
         (loop
-          (when (or (frag-p code)
+          ;; An operator of a user's can become a variable, or a call of a LAMBDA expression.
+          (when (or (atom code)
+                    (not (symbolp (car code)))
                     (not (setq operator (find-series-operator (car code)))))
             (return nil))
           (when (not *in-series-expr*)
@@ -124,17 +126,21 @@ an ordinary function, or a fragment. Operators of SERIES become fragments here."
                         (operator-fused-form operator (cdr code)
                                              :environment *env*
                                              :name (car code))))))
-        (when (frag-p code)
-          (annotate original-code code)
-          (return code))
-        (when (get (car code) 'scan-template)
-          (return code))
-        ;; protects from any macro side-effects
-        (when (eq code original-code)
-          (setq code (expand-macrolet (iterative-copy-tree code))))
-        (multiple-value-setq (code flag)
-          (macroexpand-1 code *env*))
-        (setq code (expand-macrolet code))))))
+        (when (atom code)
+          (return (annotate original-code code)))
+        (when (symbolp (car code))
+          (when (get (car code) 'scan-template)
+            (return code))
+          ;; protects from any macro side-effects
+          (when (eq code original-code)
+            (setq code (expand-macrolet (iterative-copy-tree code))))
+          (multiple-value-setq (code flag)
+            ;; A Lisp needn't use the compiler macro of a collector, and then there would be no loop.
+            (if (collector-function-p (car code))
+                (cl:let ((loop (cl:funcall (compiler-macro-function (car code)) code *env*)))
+                  (values loop (not (eq loop code))))
+                (macroexpand-1 code *env*)))
+          (setq code (expand-macrolet code)))))))
 
 ;; LAMBDA forms and SETQ have functions of their own in the place of macros.
 ;; PSETQ is a macro already.

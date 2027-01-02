@@ -15,6 +15,8 @@
   "The clause before this one has taken every symbol.")
  ("definers/defs" "defs-1" :else "(not (symbolp body-code))"
   "The clause before this one has taken every symbol.")
+ ("definers/fragment-parts" "expand-backquotes" :else "(macro-function head)"
+  "A backquote is a macro in SBCL. Where the reader makes a call of a function of it, there's nothing to expand.")
  ("library/collectors" "collect" :else "(and (consp seq-type) (consp (cadr seq-type)))"
   "The optimizer gets a quoted type here, or else it wouldn't know the length. Unoptimized calls take it, but their function is a copy that SB-COVER doesn't count.")
  ("library/collectors" "collect" :else "(consp seq-type)"

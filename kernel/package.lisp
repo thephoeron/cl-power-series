@@ -62,7 +62,8 @@
    #:choose #:choose-if #:spread #:expand #:mask #:subseries #:mingle
    #:catenate #:split #:split-if #:producing #:chunk
    ;; operators as objects, which aren't in SERIES 2.2.11
-   #:series-operator #:find-series-operator #:operator-name
+   #:define-series-operator #:series-operator #:series-operator-class
+   #:find-series-operator #:operator-name #:operator-lambda-list
    #:operator-fused-form #:apply-operator
    ;; variables
    #:*series-expression-cache*

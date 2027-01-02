@@ -3,11 +3,11 @@
 `tests/tools/measures.lisp` writes this file, and CI checks that it's up to date. The
 measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-comprehensive).
 
-- 781 tests
-- 89 exported names, `#Z` and `#M`, each with a test
+- 796 tests
+- 92 exported names, `#Z` and `#M`, each with a test
 - 6 situations, in which each operator has a test or a reason
 - 53 numbered messages, each caused by a test
-- 2202 of 2216 branch outcomes reached in SBCL, and a reason for each of the other 14
+- 2462 of 2476 branch outcomes reached in SBCL, and a reason for each of the other 14
 - 32 faults of the original that tests show, in [FAULTS.md](../FAULTS.md)
 
 ## Names and situations
@@ -56,6 +56,7 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `collect-sum` | `collect-sum-situations` | yes | yes | n/a | yes | yes | yes |
 | `collecting-fn` | `collecting-fn-situations` | yes | yes | yes | yes | yes | yes |
 | `cotruncate` | `cotruncate-situations` | yes | yes | yes | yes | yes | yes |
+| `define-series-operator` | `operators-of-a-compiled-file` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `encapsulated` | `encapsulated-situations` | yes | yes | yes | yes | yes | yes |
 | `expand` | `expand-situations` | yes | yes | yes | yes | yes | yes |
 | `fgather-next` | `fgather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |
@@ -81,6 +82,7 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `next-out` | `next-out-situations` | n/a | yes | n/a | yes | yes | yes |
 | `off-line-port` | `off-line-port-is-allowed` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `operator-fused-form` | `operators-that-a-user-adds` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
+| `operator-lambda-list` | `class-of-an-operator` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `operator-name` | `name-of-an-operator` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `optimizable-series-function` | `optimizable-series-function-fuses` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `positions` | `positions-situations` | yes | yes | n/a | yes | yes | yes |
@@ -105,6 +107,7 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `series` | `series-situations` | n/a | yes | yes | yes | yes | yes |
 | `series-element-type` | `series-element-type-names-the-type` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `series-operator` | `operator-in-a-loop` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
+| `series-operator-class` | `class-of-an-operator` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `split` | `split-situations` | yes | yes | yes | yes | yes | yes |
 | `split-if` | `split-if-situations` | yes | yes | n/a | yes | yes | yes |
 | `spread` | `spread-situations` | yes | yes | yes | yes | yes | yes |

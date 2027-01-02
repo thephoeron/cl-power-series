@@ -282,7 +282,9 @@ file is compiled and loaded first, as a user's would be, and SERIES has nothing 
                                     '(total (scan '(1 2)))))
   (optimized '(total (scan '(1 2))))
   (expect-equal nil (calls-p '#:generator *last-series-loop*))
-  (expect-equal t (not (null (macro-function (find-symbol "TOTAL" '#:series-kernel/tests)))))
+  ;; The collectors of SERIES are macros, and under another name they are functions as well.
+  (expect-equal '(nil (3 7)) (both-ways '(list (macro-function 'total)
+                                          (mapcar #'total (list #Z(1 2) #Z(3 4))))))
   (expect-equal t (both-ways '(cl:let ((text (prin1-to-string (find-series-operator 'twice))))
                                (and (search "DOUBLED" text) (not (search "TWICE" text))))))
   (expect-equal '(nil nil nil)

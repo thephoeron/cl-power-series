@@ -163,6 +163,8 @@ body, and true. If a restriction is violated, those of DEFINER, an ordinary defi
 (cl:defun undefine-optimizable-series-fn (name)
   "Make NAME, which is returned, an operator that isn't of SERIES."
   (when (symbolp name)
+    (when (collector-function-p name)
+      (setf (compiler-macro-function name) nil))
     (remprop name 'series-operator))
   name)
 

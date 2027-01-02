@@ -98,14 +98,14 @@ Nothing in Quicklisp or Ultralisp offers power series at all, as far as a metada
 - **Graph nodes, ports and series operators** are CLOS classes. Generic functions build, merge and print the graph while macros expand, and none of them is left in a fused loop.
 - **Series objects** are CLOS classes. The usual one keeps its elements in a growing vector, so element n is read in constant time once known.
 - **`feedback`** delays a series by one element and may take its own result as input. That is the strict contraction the theory asks for.
-- **What users can extend with ordinary methods:** new classes of series, through a method that gives element n or a generator; new things to scan, such as a collection class of their own; new collectors; and new operators, each with a fused and an unfused form. When a type is declared, the choice is made as the macro expands. Otherwise it costs one dispatch before the loop, and never one for each element.
+- **What users can extend with ordinary methods:** new classes of series, through a method that gives element n or a generator; new things to scan, such as a collection class of their own; new collectors; and new operators, each with a fused and an unfused form. Operators have a definer as well. When a type is declared, the choice is made as the macro expands. Otherwise it costs one dispatch before the loop, and never one for each element.
 - **The MOP, through `closer-mop`, in one place:** an operator as a funcallable instance, so that one object can be called like a function and also carries the fragment used for fusion. Today those are two entries on a symbol's property list. Everything else is plain CLOS.
 
 **Beside the original, and never in its place:**
 
 - **Names:** the kernel's package is `series-kernel` and its system is `cl-power-series/kernel`, which depends on nothing in the algebra. This library defines no system and no package named `series`. In the trial both were loaded in one image, and each worked.
 - **What stays the same:** the names it exports, the macros that shadow `let`, `let*`, `multiple-value-bind`, `funcall` and `defun`, the readers `#Z` and `#M`, printed forms, and the numbered warnings and errors. `(series integer)` stays a type specifier, so the class has another name.
-- **SERIES's own definers stay** where compatibility needs them. New code adds none.
+- **SERIES's own definers stay** where compatibility needs them. New code adds one, `define-series-operator`. Operators are first-class objects, each with a class and a metaclass of its own, so they're a case where a definer is right.
 
 **What it exports for a replacement to build on.** Existing code that asks for `series` can get the kernel through a separate library, CL-MODERN-SERIES. That library needs three promises, and they are part of this library's interface under SemVer:
 
@@ -252,7 +252,7 @@ A separate library for time series is pitched on its own. This is only what the 
   - **Polygons:** for 100 monic cubics, the roots found by the hyperoperation alone were unique, and equal to the polygon's slopes with their multiplicities, as the paper's Theorem 4.1 says.
 
   The checks used my own few lines for the hyperoperation, not the library itself. This becomes an experiment in this library's documentation in 0.3, beside `newton-polygon`, reading slopes and multiplicities both ways, with no dependency either way. It belongs here because it is about polygons over any valuation. The p-adic library can add an example over ℚ_p and point to it.
-- **BAPHOMET:** nothing to show yet. The types are ordinary CLOS classes without custom definers, so a compatibility layer could be added from outside.
+- **BAPHOMET:** nothing to show yet. The types are ordinary CLOS classes, and a definer makes only those of operators, through the MOP. So a compatibility layer could be added from outside.
 - **open-blackfire:** none claimed.
 
 ## Out of scope until after 0.2

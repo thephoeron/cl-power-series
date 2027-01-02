@@ -8,9 +8,16 @@ The kernel of cl-power-series 0.0.6, 2027:
    - Each operator of SERIES, and each function of its DEFUN, is an object that
      FIND-SERIES-OPERATOR gives. It can be called like a function, also where
      the name is a macro. So MAPCAR can take a collector.
-   - Users can add operators: a subclass of SERIES-OPERATOR, with methods on
-     OPERATOR-FUSED-FORM and APPLY-OPERATOR. These names, FIND-SERIES-OPERATOR
-     and OPERATOR-NAME are exported. They aren't in SERIES 2.2.11.
+   - DEFINE-SERIES-OPERATOR defines an operator of a user's own, from a form of
+     other operators or from the parts of a new loop. Each is a class too, of
+     the metaclass SERIES-OPERATOR-CLASS, and OPERATOR-LAMBDA-LIST gives its
+     lambda list.
+   - Users can also write such a class themselves: a subclass of
+     SERIES-OPERATOR, with methods on OPERATOR-FUSED-FORM and APPLY-OPERATOR,
+     and a name that (SETF FIND-SERIES-OPERATOR) gives. These names and
+     OPERATOR-NAME are exported. None of them is in SERIES 2.2.11.
+   - A collector that a user adds is a function, and its compiler macro begins
+     the loop. SERIES's own are macros, as before.
    - An input that PRODUCING reads before anything else, and that only ends the
      form, is on-line, as s-doc.txt says. Loops with one are shorter. All other
      loops are the same as in 0.0.5.

@@ -215,7 +215,7 @@ goes the same slow way.
 | Layer | Names | Arrives | Frozen | Tried first by |
 |---|---|---|---|---|
 | **1. SERIES** | The 84 names, the readers `#Z` and `#M`, `(series integer)`, and `series-kernel/compatibility` | 0.1.0 | **0.1.0** | The original tests, ported, and those added to them |
-| **2. The kernel's new names** | `feedback`, the classes of series and operators, the protocol for elements, scanning and collecting. Since 0.0.6: `series-operator`, `find-series-operator`, `operator-name`, `operator-fused-form` and `apply-operator` | 0.1.0 | **0.2.0** | Power series |
+| **2. The kernel's new names** | `feedback`, the classes of series and operators, the protocol for elements, scanning and collecting. Since 0.0.6: `define-series-operator`, `series-operator`, `series-operator-class`, `find-series-operator`, `operator-name`, `operator-lambda-list`, `operator-fused-form` and `apply-operator` | 0.1.0 | **0.2.0** | Power series |
 | **3. The base** | Rings, polynomials, expansions, `valuation`, `relaxed-product`, the checks | 0.2.0 | **0.3.0** | cl-p-adic 0.1, M1 to M4, or a stand-in in the tests if it hasn't got there |
 | **4. Polygons and quotient rings** | The rest of the valuation protocol, polygons, `quotient-ring` | 0.3.0 | **0.4.0** | The branch solver. cl-p-adic 0.2, if it exists by then |
 | **5. Everything else** | Operations on power series, branches, rational and D-finite functions, exponents, several variables, evaluation | 0.2.0 to 0.8.0 | **1.0.0** | The full review |
@@ -309,12 +309,13 @@ one file. So **no two modules depend on each other**, and neither do two files.
 | `graph` | 5: `types`, `fragmentation`, `special-forms`, `expressions`, `declarations` | Turning an expression into a graph of fragments, and the templates of the special forms | 490 |
 | `code-generation` | 4: `types`, `variables`, `loops`, `physical` | Turning a fragment into a loop, with its variables and their types, and the unfused form | 570 |
 | `merging` | 8: `coercion`, `substitution`, `dead-code`, `ports`, `on-line`, `off-line`, `splitting`, `phases` | The phases that make one fragment of a graph, and `mergify`, which runs them | 1220 |
-| `definers` | 4: `defs`, `operators`, `defun`, `fragl` | `defS`, how an operator gets its name, the series `defun`, and the forms that state a fragment | 410 |
+| `definers` | 6: `defs`, `operators`, `defun`, `fragl`, `fragment-parts`, `series-operators` | `defS`, how an operator gets its name, the series `defun`, the forms that state a fragment, and the definer of users' operators | 410 |
 | `library` | 10: `collectors`, `special-forms`, `mapping`, `iteration`, `alteration`, `scanners`, `transducers`, `gatherers`, `producing`, `literals` | Every series function and macro that users call | 3260 |
 | `installation` | 1 | `install`, and the feature | 50 |
 
 The lines are those of 0.0.2, without the notice at the head of each file. `expansion` is new in
-0.0.5, and the two files called `operators` are new in 0.0.6. They aren't among them.
+0.0.5. The two files called `operators`, `fragment-parts` and `series-operators` are new in 0.0.6.
+They aren't among them.
 
 In this Hasse diagram a module stands above those it uses.
 
@@ -379,7 +380,9 @@ the files in them:
   :components ((:file "defs")
                (:file "operators" :depends-on ("defs"))
                (:file "defun" :depends-on ("defs"))
-               (:file "fragl")))
+               (:file "fragl")
+               (:file "fragment-parts" :depends-on ("fragl"))
+               (:file "series-operators" :depends-on ("operators" "fragment-parts"))))
  (:module "library"
   :depends-on ("definers")
   :components ((:file "collectors")
@@ -794,11 +797,17 @@ passes. *Risk:* 17 original tests call seven internal functions, `make-frag` and
 ### F6.2 Operators
 
 - Make each operator a funcallable object that carries its fragment, through
-  `closer-mop`. It takes the place of two entries on the property list of its name. Collectors
-  stay macros, and their objects are the functions that `mapcar` can take.
+  `closer-mop`. It takes the place of two entries on the property list of its name. The collectors
+  of SERIES stay macros, and their objects are the functions that `mapcar` can take.
 - Let users add an operator with a fused and an unfused form by methods. These take
-  [later keyword arguments](#the-interface-and-when-it-freezes). There is no macro for it: a
-  class, two methods and a `setf` of `find-series-operator` do it.
+  [later keyword arguments](#the-interface-and-when-it-freezes).
+- Give users a definer, `define-series-operator`, as Colin settled on 2027-01-02. Operators are
+  first-class: each has a class of its own, with a metaclass, and each is a function. So they're a
+  case where a definer is right, and not only shorter than a class and two methods. Its option
+  `:fused` makes the loop from other operators. `:fragment` states a new one, with a name for each
+  part that `fragl` takes by position. The code without a loop comes from the same option.
+- Make a user's collector a function with a compiler macro that begins the loop, so its name can go
+  to `mapcar`. Warning 28 isn't given for an argument of such a function.
 - Let the first input of `producing` pass in step with the loop where it can, so that its
   loops get shorter. SERIES's documentation says that it does, so this is
   [a fault](kernel/FAULTS.md#producing-whose-first-inputs-are-off-line) too.

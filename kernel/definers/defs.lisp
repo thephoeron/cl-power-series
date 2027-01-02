@@ -187,9 +187,11 @@ This is an unfinished part of the original, and nothing uses it."
 before it. This is an unfinished part of the original, and nothing uses it."
     (destarrify 'slet1 defs nil nil nil forms)))
 
-(cl:defun process-top (call)
+(cl:defun process-top (call &key function-p)
   "The expansion of CALL, a series expression: a loop, or CALL itself without optimization if it
-breaks a restriction. It's kept in *SERIES-EXPRESSION-CACHE* if that is in use."
+breaks a restriction. It's kept in *SERIES-EXPRESSION-CACHE* if that is in use. FUNCTION-P is true
+if CALL is one of a function. Then it needs no loop, and there's no warning for an argument that may
+be no series."
   (when (and *series-expression-cache*
              (not (hash-table-p *series-expression-cache*)))
     (setq *series-expression-cache* (make-hash-table :test #'eq)))
@@ -197,9 +199,12 @@ breaks a restriction. It's kept in *SERIES-EXPRESSION-CACHE* if that is in use."
                               (gethash call *series-expression-cache*))))
     (cond (cached-value)
           (t (setq cached-value
-                   (top-starting-series-expr call
-                     (codify (mergify (graphify call)))
-                     `(expansion-let ((*optimize-series-expressions* nil)) ,call)))
+                   (cl:let ((*series-from-function-p* function-p))
+                     (top-starting-series-expr call
+                       (codify (mergify (graphify call)))
+                       (if function-p
+                           call
+                           `(expansion-let ((*optimize-series-expressions* nil)) ,call)))))
            (when *series-expression-cache*
              (setf (gethash call *series-expression-cache*) cached-value))
            cached-value))))
