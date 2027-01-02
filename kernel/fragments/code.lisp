@@ -100,7 +100,7 @@ for nothing else."
                           (cadr l) (symbolp (cadr l)))
                  (push (cons (pop (cdr l)) (car l)) alist)
                  (go CLEANL)))
-      (nsublis alist frag)))
+      (nsublis-in-node alist frag)))
 
   (cl:defun apply-wrappers (wrps code &optional (test #'identity))
     "CODE with the wrappers in WRPS for which TEST is true around it, the first innermost."

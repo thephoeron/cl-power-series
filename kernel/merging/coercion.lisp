@@ -29,7 +29,7 @@
 (cl:defun series-coerce (a)
   "Let the input A take a value that isn't a series, the same one in every cycle."
   (when (off-line-spot a)
-    (nsubst nil (off-line-spot a) (fr a)))
+    (nsubst-in-node nil (off-line-spot a) (fr a)))
   (setf (series-var-p a) nil))
 
 (cl:defun add-dummy-source-frag (frag)

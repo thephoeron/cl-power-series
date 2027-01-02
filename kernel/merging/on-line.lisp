@@ -158,7 +158,7 @@ take away: the outputs, the inputs, and the links, as conses of both, if they st
         (dolist (arg (nxts ret))
           (cond ((not (cl:funcall handle-this-dflow ret arg))
                  (setq ret-killable nil))
-                (t (nsubst (var ret) (var arg) (fr arg))
+                (t (nsubst-in-node (var ret) (var arg) (fr arg))
                  (if kill-dflow
                      (-dflow ret arg)
                      (push (cons ret arg) deadflows))
@@ -191,7 +191,7 @@ ARG-FRAG."
       (when (and (series-var-p a) (null (off-line-exit a)))
         (setf (off-line-exit a) b)))
     (make-inputs-off-line arg-frag nil)
-    (nsubst b end frag)
+    (nsubst-in-node b end frag)
     (setf (body frag)
           `((if ,flag (go ,c))
             ,@(flatten-prolog (merge-prologs (aux->prolog (aux frag)) (prolog frag)))

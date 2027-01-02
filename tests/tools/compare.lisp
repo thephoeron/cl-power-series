@@ -203,6 +203,15 @@ macro expansion and the compilation of the forms in the tests of the function li
 ;;; ------------------------------------------------------------------
 ;;; In the image that compares
 
+(defun file-lines (file)
+  "The lines of FILE."
+  (with-open-file (in file :external-format :utf-8)
+    (loop for line = (read-line in nil) while line collect line)))
+
+(defun output-file (file)
+  "The file for what an image prints whose results go to FILE."
+  (merge-pathnames (make-pathname :type "log") file))
+
 (defun side-program (side job file)
   "Start an image that loads SIDE and does JOB, with FILE for its results."
   (uiop:launch-program
@@ -214,10 +223,6 @@ macro expansion and the compilation of the forms in the tests of the function li
                           side job (namestring file))
          "--load" (namestring *this-file*))
    :output (output-file file) :error-output :output))
-
-(defun output-file (file)
-  "The file for what an image prints whose results go to FILE."
-  (merge-pathnames (make-pathname :type "log") file))
 
 (defun finish (program side file)
   "Wait for PROGRAM, the image with SIDE whose results go to FILE. When it failed, print the end of
@@ -234,11 +239,6 @@ its output, and stop."
   "A file for the results of JOB in the image with SIDE."
   (merge-pathnames (format nil "series-~a-~a-~36r.txt" side job (random (expt 36 6) (make-random-state t)))
                    (uiop:temporary-directory)))
-
-(defun file-lines (file)
-  "The lines of FILE."
-  (with-open-file (in file :external-format :utf-8)
-    (loop for line = (read-line in nil) while line collect line)))
 
 (defun fields (line)
   "The parts of a LINE of a trace."

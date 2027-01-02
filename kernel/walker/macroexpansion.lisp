@@ -111,7 +111,8 @@ an ordinary function, or a fragment. Operators of SERIES become fragments here."
         (when (not (symbolp (setq head (car code))))
           (return code))
         (loop
-          (when (not (get (setq head (car code)) 'series-optimizer))
+          (when (or (frag-p code)
+                    (not (get (setq head (car code)) 'series-optimizer)))
             (return nil))
           (when (not *in-series-expr*)
             (when (and *not-straight-line-code*
