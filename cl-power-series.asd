@@ -38,17 +38,17 @@
                  (:file "constants")
                  (:file "declarations" :depends-on ("types" "sequences"))))
    (:file "conditions" :depends-on ("settings" "utilities"))
-   (:file "operators" :depends-on ("package"))
    (:module "fragments"
     :depends-on ("conditions")
     :components ((:file "structures")
                  (:file "code" :depends-on ("structures"))
-                 (:file "operations" :depends-on ("structures"))))
+                 (:file "operations" :depends-on ("structures"))
+                 (:file "operators")))
    (:module "walker"
-    :depends-on ("fragments" "operators")
+    :depends-on ("fragments")
     :components ((:file "macroexpansion")
                  (:file "walk" :depends-on ("macroexpansion"))))
-   (:file "series-objects" :depends-on ("conditions" "operators"))
+   (:file "series-objects" :depends-on ("conditions"))
    (:module "graph"
     :depends-on ("walker")
     :components ((:file "types")

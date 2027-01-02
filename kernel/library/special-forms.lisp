@@ -81,6 +81,10 @@ as well."
 
 (record-kernel-operator 'multiple-value-setq #'multiple-value-setq-opt #'no :returns-series nil)
 
+(record-kernel-operator 'generator #'generator-check #'no
+                        :returns-series nil
+                        :unfused #'generator)
+
 (cl:defun produces-optimizable-series (original-code)
   "True if ORIGINAL-CODE returns a series that can be part of a loop."
   (cl:let ((flag t) operator (code original-code))

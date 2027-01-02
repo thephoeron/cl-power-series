@@ -1,4 +1,4 @@
-;;;; kernel/operators.lisp
+;;;; kernel/fragments/operators.lisp
 
 ;;;; Copyright (c) 2027 the cl-power-series Authors.
 ;;;; Released under the MIT License. See LICENSE for more information.

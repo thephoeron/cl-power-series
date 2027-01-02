@@ -4,7 +4,8 @@
 ;;;; Released under the MIT License. See LICENSE for more information.
 
 ;;;; Operators as objects: the kernel's own, and those that a user adds. The classic SERIES
-;;;; has none, so these tests are skipped there. Covers operators and definers/operators.
+;;;; has none, so these tests are skipped there. Covers fragments/operators and
+;;;; definers/operators.
 
 (in-package #:series-kernel/tests)
 
@@ -147,6 +148,30 @@ file is compiled and loaded first, as a user's would be."
                                                  :not-there-yet 1))
                         (apply-operator (find-series-operator 'collect-sum) (list #Z(1 2))
                                         :not-there-yet 1)))))
+
+(deftest keyword-arguments-of-generic-functions
+    (:suite operators
+     :claim "each exported generic function, and each method on it, takes other keyword arguments"
+     :tags (operator-fused-form apply-operator))
+  (when (classic-p) (skip-trial))
+  (let ((found '()))
+    (do-external-symbols (name '#:series-kernel)
+      (let* ((function (and (fboundp name) (fdefinition name)))
+             (methods (and (typep function 'generic-function)
+                           ;; A slot's reader and writer take what the standard says.
+                           (remove-if #'(lambda (method)
+                                          (typep method 'closer-mop:standard-accessor-method))
+                                      (closer-mop:generic-function-methods function)))))
+        (when methods
+          (push name found)
+          (expect-equal (list name '())
+                        (list name
+                              (remove-if #'(lambda (lambda-list)
+                                             (subsetp '(&key &allow-other-keys) lambda-list))
+                                         (cons (closer-mop:generic-function-lambda-list function)
+                                               (mapcar #'closer-mop:method-lambda-list
+                                                       methods))))))))
+    (expect-equal '(apply-operator operator-fused-form) (sort found #'string<))))
 
 (deftest operators-of-the-kernel
     (:suite operators
