@@ -89,10 +89,12 @@ in its place, as in (APPLY (FIND-SERIES-OPERATOR 'COLLECT-SUM) ARGUMENTS)."))
     `(cl:funcall (find-series-operator ',name) ,@arguments))
 
   (defmethod describe-object ((operator series-operator) stream)
-    "Describe OPERATOR by how it's called, what it returns, its docstring, and its slots."
+    "Describe OPERATOR by how it's called, what it returns, its docstring, and its slots. CLISP
+describes the prototype of a class as well, whose slots have no values."
     (cl:let ((class (class-of operator)))
       (format stream "~&~s is ~:[a collector~;an operator that returns series~].~%"
-              operator (operator-returns-series operator))
+              operator
+              (or (not (slot-boundp operator 'returns-series)) (operator-returns-series operator)))
       (when (typep class 'series-operator-class)
         (format stream "Lambda list: ~s~%" (operator-lambda-list class)))
       (format stream "~@[Documentation: ~a~%~]" (documentation operator 't))

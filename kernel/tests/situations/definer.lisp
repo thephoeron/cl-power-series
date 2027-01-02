@@ -506,11 +506,13 @@ SERIES has nothing to report."
                                                                (describe-object
                                                                 (find-series-operator 'scan) stream)))))
                                '("NAME: SCAN" "Lambda list")))
-  (expect-equal '(t t t t)
+  (expect-equal '(t t t t t)
                 (mapcar #'(lambda (form)
                             (not (null (search "CLASSY" (string-upcase (unoptimized form))))))
                         '((prin1-to-string #'classy)
                           (prin1-to-string (closer-mop:class-prototype (find-class 'classy)))
+                          (with-output-to-string (stream)
+                           (describe-object (closer-mop:class-prototype (find-class 'classy)) stream))
                           #-clasp ; its DESCRIBE fails for any function with slots
                           (with-output-to-string (stream) (describe #'classy stream))
                           #+clasp (prin1-to-string 'classy)

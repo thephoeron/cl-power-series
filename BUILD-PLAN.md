@@ -811,9 +811,11 @@ passes. *Risk:* 17 original tests call seven internal functions, `make-frag` and
 - Let the first input of `producing` pass in step with the loop where it can, so that its
   loops get shorter. SERIES's documentation says that it does, so this is
   [a fault](kernel/FAULTS.md#producing-whose-first-inputs-are-off-line) too.
-- Pass the speed gate. On 2027-01-02, in SBCL 2.7.0, the kernel took 0.96 to 1.00 times as long as
-  the original for fused loops, 0.95 to 0.97 for unfused ones, 1.36 for macro expansion and 0.95
-  for compilation.
+- Pass the speed gate. On 2027-01-02, in SBCL 2.7.0, the kernel took 1.00 to 1.05 times as long as
+  the original for fused loops, 1.00 to 1.01 for unfused ones, 1.38 for macro expansion and 1.04
+  for compilation. These compare the least times of four runs. Two of the runs alone went over the
+  gate, and so did one of the version before the definer, whose loops are the same. So one run on
+  that machine can't tell 1.05 from noise.
 
 ## M7. Series objects in CLOS (0.0.7)
 
