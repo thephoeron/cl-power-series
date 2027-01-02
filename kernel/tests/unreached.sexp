@@ -27,13 +27,6 @@
   "Only the quoted expression of a function gets here, and COLLECT-FN needs a function.")
  ("library/mapping" "basic-collect-fn" :else "(symbolp fun)"
   "Only the quoted expression of a function gets here, and COLLECT-FN needs a function.")
- ("library/producing" "protect-from-setq" :then "(not (off-line-spot in))"
-  "PRODUCING reads every input off-line; see its entry in FAULTS.md.")
- ("library/producing" "protect-from-setq" :else "(off-line-spot in)"
-  "PRODUCING reads every input off-line; see its entry in FAULTS.md.")
- ("library/producing" "basic-prod-form->frag-body" :then
-  "(and (eq state :prolog) (equal actions '((terminate-producing))))"
-  "The function has already replaced every (TERMINATE-PRODUCING); see its entry in FAULTS.md.")
  ("library/scanners" "scan" :else "(eq *type* t)"
   "This part has the type SEQUENCE only, and DECODE-SEQ-TYPE gives that the element type T.")
  ("merging/substitution" "do-substitution" :then "(and (symbolp code) (null (symbol-package code)))"

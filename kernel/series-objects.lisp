@@ -216,7 +216,8 @@ mustn't be used again."
             (t current))))
 
   (defmacro next-in (generator &rest actions)
-    "Return the next element of GENERATOR, or execute ACTIONS when there's none."
+    "Return the next element of GENERATOR, or execute ACTIONS when there's none. After that,
+GENERATOR mustn't be used again."
     `(do-next-in ,generator #'(lambda () ,@actions)))
 
   (cl:defun image-of-datum-th (g datum)

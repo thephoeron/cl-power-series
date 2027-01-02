@@ -574,3 +574,32 @@
       (expect-equal (list body number)
                     (list body (error-number `(producing (out) ((in #Z(1 2)) x)
                                                 (loop (tagbody ,@body)))))))))
+
+(deftest producing-inputs-in-step
+    (:suite library-branches
+     :claim "an input that PRODUCING reads first is on-line, if it ends the form, and so are others right after it"
+     :tags (producing next-in))
+  (flet ((violation (statements &optional (inputs '((in x))))
+           ;; The value of a map over a series and what PRODUCING makes of the same one, and
+           ;; the number of what SERIES reports about that.
+           `(progn (setf *last-series-error* nil)
+                   (list (eval '(let ((x (scan '(1 2 3))) (z (scan '(0 10))))
+                                 (collect (map-fn t #'+ x
+                                           (producing (y) (,@inputs (n 0) d (e 0))
+                                             (loop (tagbody ,@statements
+                                                            (next-out y (+ e (* 10 d))))))))))
+                         (second *last-series-error*)))))
+    (fixed-fault nil '((11 22 33) nil)
+                 (violation '((setq d (next-in in (terminate-producing)))))
+                 "PRODUCING whose first inputs are off-line")
+    (fixed-fault nil '((11 32) nil)
+                 (violation '((setq d (next-in in (terminate-producing)))
+                                  (setq e (next-in more (terminate-producing))))
+                                '((in x) (more z)))
+                 "PRODUCING whose first inputs are off-line")
+    ;; Something comes before these, or they do something else at the end.
+    (dolist (statements '(((setq n (1+ n)) (setq d (next-in in (terminate-producing))))
+                          (again (setq d (next-in in (terminate-producing)))
+                           (if (minusp d) (go again)))
+                          ((setq d (next-in in (setq n 1) (terminate-producing))))))
+      (expect-equal '((11 22 33) 23) (optimized (violation statements))))))

@@ -3,12 +3,12 @@
 `tests/tools/measures.lisp` writes this file, and CI checks that it's up to date. The
 measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-comprehensive).
 
-- 776 tests
+- 777 tests
 - 89 exported names, `#Z` and `#M`, each with a test
 - 6 situations, in which each operator has a test or a reason
 - 53 numbered messages, each caused by a test
-- 2203 of 2220 branch outcomes reached in SBCL, and a reason for each of the other 17
-- 31 faults of the original that tests show, in [FAULTS.md](../FAULTS.md)
+- 2202 of 2216 branch outcomes reached in SBCL, and a reason for each of the other 14
+- 32 faults of the original that tests show, in [FAULTS.md](../FAULTS.md)
 
 ## Names and situations
 
@@ -192,9 +192,6 @@ From `unreached.sexp`. Each is one way out of a test in the code, in SBCL's coun
 | `library/gatherers` | `gatherlet-1` | else | `(listp f)` | GATHERERIFY always ends in a list, a FUNCTION or a LOCALLY form. |
 | `library/mapping` | `basic-collect-fn` | then | `(symbolp fun)` | Only the quoted expression of a function gets here, and COLLECT-FN needs a function. |
 | `library/mapping` | `basic-collect-fn` | else | `(symbolp fun)` | Only the quoted expression of a function gets here, and COLLECT-FN needs a function. |
-| `library/producing` | `protect-from-setq` | then | `(not (off-line-spot in))` | PRODUCING reads every input off-line; see its entry in FAULTS.md. |
-| `library/producing` | `protect-from-setq` | else | `(off-line-spot in)` | PRODUCING reads every input off-line; see its entry in FAULTS.md. |
-| `library/producing` | `basic-prod-form->frag-body` | then | `(and (eq state :prolog) (equal actions '((terminate-producing))))` | The function has already replaced every (TERMINATE-PRODUCING); see its entry in FAULTS.md. |
 | `library/scanners` | `scan` | else | `(eq *type* t)` | This part has the type SEQUENCE only, and DECODE-SEQ-TYPE gives that the element type T. |
 | `merging/substitution` | `do-substitution` | then | `(and (symbolp code) (null (symbol-package code)))` | Only constants and functions get here, and a symbol without a package is neither. |
 | `merging/substitution` | `do-substitution` | else | `(symbol-package code)` | Only constants and functions get here, and a symbol without a package is neither. |

@@ -1,8 +1,8 @@
 # Faults of the original
 
 The tests of 0.0.3 found 20 of these. The work on those found eight more, and random
-expressions, compared with the same on plain lists, found the last three. SERIES 2.2.11 has all
-31: the same tests run on it in CI. Since 0.0.4 the kernel is mended, and each entry says how.
+expressions, compared with the same on plain lists, found three. The last is a weakness that
+was known without a test before. SERIES 2.2.11 has all 32: the same tests run on it in CI. Since 0.0.4 the kernel is mended, and each entry says how.
 A test calls `fixed-fault` with the name below. It expects the fault in SERIES, and the right
 result in the kernel. [changes.sexp](changes.sexp) lists the results that each fix changes.
 
@@ -243,8 +243,8 @@ changes nothing.
 `collect-sum` is a macro.
 
 *Fixed*: SERIES's own `funcall` turns such a call into one of the collector. Other functions
-that call one, such as `mapcar` and `apply`, still can't take a collector. For that it has to be
-a function with an optimizer, which the plan has for M7.
+that call one, such as `mapcar` and `apply`, still can't take the collector by its name. Since
+0.0.6 they can take its object, `(find-series-operator 'collect-sum)`.
 
 ### LAMBDA forms with more than required parameters
 
@@ -341,6 +341,27 @@ never run.
 *Fixed*: the first place checks for a list, and the unoptimized code doesn't show the type to
 `make-sequence`.
 
+## A loop that isn't made
+
+### PRODUCING whose first inputs are off-line
+
+```lisp
+(let ((x (scan '(1 2 3))))
+  (collect (map-fn t #'+ x
+                   (producing (y) ((in x) e)
+                     (loop (tagbody (setq e (next-in in (terminate-producing)))
+                                    (next-out y (* 10 e))))))))
+```
+
+SERIES reports restriction violation 23 and makes no loop. Its own documentation says that an
+input of `producing` is on-line if the body reads it before anything else and only ends there.
+Here it was off-line all the same. Where that broke no restriction, the loop was longer than it
+had to be.
+
+*Fixed*: `basic-prod-form->frag-body` (`library/producing`) looks for the jump that it puts in the
+place of `(terminate-producing)`, and no longer for the form that is gone by then. Each loop with
+such an input is shorter, and for each element it has one jump less. The values are the same.
+
 ## Inside the kernel
 
 ### BIND-IF* with one other form
@@ -352,13 +373,8 @@ other form or several, it works. Nothing in the kernel uses it with one.
 
 ## Without a test
 
-- **PRODUCING reads every input off-line.** The code that would let the first input of
-  `producing` pass in step with the loop looks for `(terminate-producing)`, and the
-  function has already replaced that. The results are right and the loops are longer than
-  they need to be. *A fix* changes the loops that `producing` makes, so it's left for the operators
-  of 0.0.6.
-
-Two entries were here until 0.0.5. `delete1a` didn't stop when it had to take an item out of a
+Nothing is left here. One entry was here until 0.0.6, and is now
+[a fault with a test](#producing-whose-first-inputs-are-off-line). Two more were here until 0.0.5. `delete1a` didn't stop when it had to take an item out of a
 longer list without it. Now it ends with the list. `defs-1` was said to put a declaration in one
 list too many when documentation comes with it. It does so for a list of the two, but it takes a
 cons of them, which is what `defun` gives it. Both have tests now.
