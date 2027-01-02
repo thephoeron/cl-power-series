@@ -86,6 +86,44 @@ or a part of a constant."
                     (loop while (consp form) do (check (pop form))))))
       (check code)))
 
+  (cl:defun place-variables (place)
+    "The variables that get a new value when PLACE does. (CAR X) is a place in the value of X, so
+that has none, but a new value for (GETF X :KEY) is one for X."
+    (if (atom place)
+        (list place)
+        (case (car place)
+          (values (mapcan #'place-variables (cdr place)))
+          (getf (place-variables (second place)))
+          ((the ldb mask-field) (place-variables (third place)))
+          (t '()))))
+
+  (cl:defun set-variables (form)
+    "The variables that FORM sets itself, if it's a call of SETQ or of a macro of Common Lisp that
+sets places."
+    (cl:flet ((places (list)
+                (mapcan #'place-variables list)))
+      (case (car form)
+        ((setq psetq setf psetf) (places (loop for (place) on (cdr form) by #'cddr collect place)))
+        (multiple-value-setq (copy-list (second form)))
+        ((incf decf pop remf) (places (list (second form))))
+        ((push pushnew) (places (list (third form))))
+        (rotatef (places (cdr form)))
+        (shiftf (places (butlast (cdr form)))))))
+
+  (cl:defun check-settings (name values code)
+    "Report an error if CODE sets one of VALUES, the names of parameters and slots. What else reads
+the same series would get the new value in a loop, and the old one without."
+    (cl:labels ((check (form)
+                  (when (consp form)
+                    (cl:let ((set (find-if #'(lambda (item) (member item values))
+                                           (set-variables form))))
+                      (when set
+                        (definition-error name "the :FRAGMENT sets ~s, a parameter or a slot, with ~s. ~
+                                                Set a variable of its own in its place."
+                                          set (car form))))
+                    (loop while (consp form) do (check (pop form))))))
+      (check code)))
+
   (cl:defun check-types (name variables)
     "Report an error if a type in VARIABLES has the name of one of them. It would get the new symbol
 of that variable too. Only the form SERIES-ELEMENT-TYPE takes a variable."
@@ -174,6 +212,7 @@ gets before it starts. RETURNS-SERIES says what the outputs are by default."
         (cl:let ((names (append values (mapcar #'car variables))))
           (check-names name (append names (remove-if-not #'symbolp body))
                        (list (mapcar #'cddr variables) (cdr code)))
+          (check-settings name values (list (mapcar #'cddr variables) (cdr code)))
           (check-types name variables)
           (list inputs outputs variables
                 (mapcar #'(lambda (entry)

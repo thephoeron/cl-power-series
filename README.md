@@ -88,6 +88,8 @@ made of other operators, and its variables hold the forms in the call, as in a m
 (mapcar #'total (list (scan '(1 2)) (scan '(3)))) ; => (3 3)
 ```
 
+- **Inputs:** a `:fragment` can't set a parameter, since the series may have other readers. It's an
+  error in the definition.
 - **Without a loop:** the code for a plain call comes from either option. `:unfused` takes your own,
   and with `&rest`, `:fused` needs it.
 - **Collectors:** with `:returns-series nil`, a call begins a loop, as a call of `collect-sum` does.

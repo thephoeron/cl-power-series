@@ -814,9 +814,11 @@ passes. *Risk:* 17 original tests call seven internal functions, `make-frag` and
 - Pass the speed gate. On 2027-01-02, in SBCL 2.7.0, the kernel took 0.87 to 1.01 times as long as
   the original for three of the fused loops, 0.98 to 1.00 for unfused ones, 1.36 for macro expansion
   and 1.01 for compilation. These compare the least times of three runs. The fourth fused loop, over
-  a vector of floats, took 1.18, which is over the gate. Its machine code is the same as the
-  original's but for addresses. Between runs its time varied from 2.4 to 5.0 ms in the original and
-  from 2.8 to 4.7 ms in the kernel, so that machine can't measure this loop to 1.05.
+  a vector of floats, took 1.18 there, though its 73 instructions are the same as the original's. So
+  ten compiled copies of it from each side were timed in turns, in one image, 300 times each. The
+  fastest copy took 2.63 ms on both sides, and the slowest 3.09 in the original and 3.12 in the
+  kernel. Copies of the same code differ by more than the gate, most likely with where they land in
+  memory, and the kernel's loop is as fast as the original's.
 
 ## M7. Series objects in CLOS (0.0.7)
 

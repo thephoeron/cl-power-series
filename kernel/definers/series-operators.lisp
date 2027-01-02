@@ -304,7 +304,10 @@ operator is an instance of it, and (FIND-SERIES-OPERATOR 'NAME) is that.
 The parts of a :FRAGMENT are lists too, all but the second optional:
 
 (:INPUTS {input}*) names the parameters that are series. In the body each has the next element as its
-value. Every other parameter and slot has the value that it has before the loop. None can be set.
+value. Every other parameter and slot has the value that it has before the loop. None can be set: it's
+an error if the code does that with SETQ, SETF, INCF, PUSH or another operator of Common Lisp like
+these, even where it binds the name again. What other macros and the :WRAPPERS do isn't checked. A
+place inside the value, like (CAR ITEM), can be set.
 
 (:OUTPUTS {output}*) names the variables that have the values to return: elements of a series, or
 what's there after the loop for a collector.
