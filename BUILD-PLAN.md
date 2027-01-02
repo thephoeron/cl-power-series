@@ -10,14 +10,15 @@ one pull request and one version. It starts as a draft only after Colin approves
 it, and no second pull request is open in this repository meanwhile. The novelty
 survey is done; see [SURVEY.md](SURVEY.md).
 
-**Status: M1 to M4 are released as 0.0.1 to 0.0.4, M5 is being built, and the rest is a
+**Status: M1 to M5 are released as 0.0.1 to 0.0.5, M6 is being built, and the rest is a
 plan.** M1 to M15, but for M4, revise the plan approved with the pitch. M16 to M29 are new,
 and replace its list of later releases. The changes to what was approved are under
 [Choices](#choices). Colin settled them all on 2026-12-31 and approved M1, then had the split into modules moved forward from
 M3 to M2. So the missing tests went from M2 to M3. Colin approved the layout of the modules
 on the same day, and put a new M4, the faults that the missing tests showed, before
 everything else. Style and docstrings, once M4, became M5, and each later milestone moved
-up by one. Colin approved M5 on 2027-01-01. Every later milestone waits for his approval.
+up by one. Colin approved M5 on 2027-01-01 and M6 on 2027-01-02. Every later milestone waits
+for his approval.
 
 - [The releases](#the-releases)
 - [What was wrong or missing](#what-was-wrong-or-missing)

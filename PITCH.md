@@ -1,7 +1,7 @@
 # Pitch: CL-POWER-SERIES (working name) — formal power series that compute their own coefficients, on a modernized SERIES, in portable Common Lisp
 
 Date: 2026-12-31, revised six times the same day · Status: **approved by Colin on 2026-12-31, with every pick below and with the replacement for SERIES moved to a library of its own; pitch only, no code yet; novelty survey done: partly novel (prior art note: FriCAS has lazy power series with a fixed-point operator and p-adic numbers, but inside its own system and language; Weyl and math-utils, Common Lisp libraries in neither Quicklisp nor Ultralisp, have truncated Puiseux-capable series and memoized Laurent series respectively; one Rosetta Code solution already keeps a power series in a SERIES object); no modernized SERIES was found either; its own library, not a fold-in**
-Author: Claude (generated on request) · Orchestrator: "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
+Author: Claude (generated on request) · Orchestrator: "the Phoeron" Colin J.E. Lupton <thephoeron@me.com>
 
 ## In short
 

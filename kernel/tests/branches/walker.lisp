@@ -93,7 +93,15 @@
       (expect-equal '((3 2) t)
                     (loops-made `(let ((x #Z(1 2)))
                                    (list (collect-sum x)
-                                         (expansion-let ,off (collect-length #Z(1 2))))))))))
+                                         (expansion-let ,off (collect-length #Z(1 2)))))))
+      ;; What the walk over an expression has bound stays so for the macros inside.
+      (loop for (outer inner value) in `((,on ,off 2) (,off ,on 1))
+            do (expect-equal (list (list 3 value) t)
+                             (loops-made `(expansion-let ,outer
+                                            (let ((x #Z(1 2)))
+                                              (expansion-let ,on
+                                                (list (collect-sum x)
+                                                      (expansion-let ,inner (eoptif 1 2))))))))))))
 
 (deftest compiler-let-template-binds
     (:suite walker-branches

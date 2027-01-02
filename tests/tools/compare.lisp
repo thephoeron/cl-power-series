@@ -213,13 +213,22 @@ macro expansion and the compilation of the forms in the tests of the function li
                                   (sb-posix:setenv \"COMPARE_FILE\" ~s 1))"
                           side job (namestring file))
          "--load" (namestring *this-file*))
-   :output nil :error-output nil))
+   :output (output-file file) :error-output :output))
 
-(defun finish (program side)
-  "Wait for PROGRAM, and stop when it failed."
-  (let ((code (uiop:wait-process program)))
+(defun output-file (file)
+  "The file for what an image prints whose results go to FILE."
+  (merge-pathnames (make-pathname :type "log") file))
+
+(defun finish (program side file)
+  "Wait for PROGRAM, the image with SIDE whose results go to FILE. When it failed, print the end of
+its output, and stop."
+  (let ((code (uiop:wait-process program))
+        (output (output-file file)))
     (unless (eql code 0)
-      (error "The image with the ~a ended with ~d." side code))))
+      (format t "~&The end of ~a:~%~{  ~a~%~}" (namestring output) (last (file-lines output) 40))
+      (finish-output)
+      (error "The image with the ~a ended with ~d." side code))
+    (delete-file output)))
 
 (defun result-file (side job)
   "A file for the results of JOB in the image with SIDE."
@@ -287,7 +296,7 @@ Returns true when there's neither."
   (let* ((sides '("classic" "kernel"))
          (files (mapcar (lambda (side) (result-file side "trace")) sides))
          (programs (mapcar (lambda (side file) (side-program side "trace" file)) sides files)))
-    (mapc #'finish programs sides)
+    (mapc #'finish programs sides files)
     (destructuring-bind (classic kernel) (mapcar #'file-lines files)
       (mapc #'delete-file files)
       (let* ((runs (count-if (lambda (line) (> (count #\Tab line) 1)) classic))
@@ -311,7 +320,7 @@ Returns true when there's neither."
           do (dolist (position (if (evenp round) '(0 1) '(1 0)))
                (let* ((side (nth position sides))
                       (file (result-file side "measure")))
-                 (finish (side-program side "measure" file) side)
+                 (finish (side-program side "measure" file) side file)
                  (push (with-standard-io-syntax (uiop:read-file-form file)) (nth position results))
                  (delete-file file))))
     (format t "~&~%Least times of ~d rounds in turns; ratios are kernel to classic. The gate: time 1.05 for

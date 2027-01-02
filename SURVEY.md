@@ -1,7 +1,7 @@
 # Novelty survey: CL-POWER-SERIES (working name)
 
 Date: 2026-12-31, revised five times the same day · Written with the on-demand pitch, [PITCH.md](PITCH.md)
-Author: Claude (generated on request) · Orchestrator: "the Phoeron" Colin J.E. Lupton <thephoeron@protonmail.com>
+Author: Claude (generated on request) · Orchestrator: "the Phoeron" Colin J.E. Lupton <thephoeron@me.com>
 
 ## Summary
 

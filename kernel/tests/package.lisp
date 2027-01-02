@@ -65,7 +65,7 @@
                    #:*fragl-1 #:2mapcan #:3mapcan #:annotate #:apply-literal-frag #:atom-or-car
                    #:aux-ordering #:bind-if #:bind-if* #:clean-tagbody #:codify
                    #:compiler-let-template #:compute-binds-and-decls #:decode-seq-type
-                   #:defs-1 #:delete1a #:deserialize-type #:detangle2 #:do-substitution
+                   #:defs-1 #:delete1a #:deserialize-type #:detangle2 #:do-substitution #:eoptif
                    #:find-alter-form #:find-alter-forms #:funcase #:name #:generator0 #:init-elem
                    #:install #:lift-out-vars #:lister-p #:m-&-r2 #:make-nullable
                    #:make-read-arg-completely #:merge-frags #:my-lambda-macro #:my-multi-setq #:nmerge

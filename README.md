@@ -125,7 +125,7 @@ developed it further, with fixes and tests by the people whom
 
 The pitch, survey and build plan, the port of the tests, the added tests, and the tools
 were written by Claude (Anthropic), who will also make the changes to the kernel. "the Phoeron"
-Colin J.E. Lupton <thephoeron@protonmail.com> proposed the library and its kernel,
+Colin J.E. Lupton <thephoeron@me.com> proposed the library and its kernel,
 approved the pitch and the plan, settled how the tests are split, and orchestrates
 and maintains the project.
 
