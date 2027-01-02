@@ -75,7 +75,8 @@
                    #:wrs
                    ;; These are the kernel's own, and not in the classic SERIES.
                    #:copy-fragment #:frag->list #:list->frag1 #:map-node #:node-contains-p
-                   #:nmap-node #:nsublis-in-node #:nsubst-in-node #:rets #:var #:fr #:prv #:nxts #:impure #:must-run)))
+                   #:nmap-node #:nsublis-in-node #:nsubst-in-node #:rets #:var #:fr #:prv #:nxts #:impure #:must-run
+                   #:slet1)))
   (take-names '#:series-kernel/test-support switches)
   (dolist (package '(#:series-kernel/tests #:series-kernel/internal-tests))
     (funcall (tested-symbol '#:install) :pkg package :macro nil)

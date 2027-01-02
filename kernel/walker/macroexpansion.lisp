@@ -98,7 +98,7 @@ SYMBOL-MACROLET form and the Lisp has a walker that does this. Else, CODE itself
 an ordinary function, or a fragment. Operators of SERIES become fragments here."
   (cl:let ((code original-code))
     (setq code (expand-macrolet code))
-    (cl:let ((flag (not (frag-p original-code))) head temp)
+    (cl:let ((flag (not (frag-p original-code))) head operator temp)
       (loop
         (when (not (and flag (consp code)))
           (return code))
@@ -112,15 +112,16 @@ an ordinary function, or a fragment. Operators of SERIES become fragments here."
           (return code))
         (loop
           (when (or (frag-p code)
-                    (not (get (setq head (car code)) 'series-optimizer)))
+                    (not (setq operator (find-series-operator (car code)))))
             (return nil))
           (when (not *in-series-expr*)
             (when (and *not-straight-line-code*
-                       (cl:funcall (get head 'returns-series) code))
+                       (call-returns-series-p operator code))
               (rrs 20 "~%Not straight-line code~%" *not-straight-line-code*))
             (return nil))
           (cl:let ((*call* code))
-            (setq code (expand-macrolet (apply (get head 'series-optimizer) (cdr code))))))
+            (setq code (expand-macrolet
+                        (operator-fused-form operator (cdr code) :environment *env*)))))
         (when (frag-p code)
           (annotate original-code code)
           (return code))

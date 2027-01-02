@@ -111,8 +111,12 @@ test in a package that both sides have."
       (dolist (test (funcall (find-symbol "LIST-TESTS" '#:cl-falsify)))
         (setf name (funcall (find-symbol "TEST-NAME" '#:cl-falsify) test))
         (let ((report (funcall (find-symbol "RUN" '#:cl-falsify) name :print nil :seed 1 :replay nil)))
-          (format out "~a~c~:[failed~;passed~]~%" name #\Tab
-                  (funcall (find-symbol "REPORT-PASSED-P" '#:cl-falsify) report)))))))
+          (format out "~a~c~a~%" name #\Tab
+                  (cond ((not (funcall (find-symbol "REPORT-PASSED-P" '#:cl-falsify) report)) "failed")
+                        ((plusp (getf (funcall (find-symbol "REPORT-COUNTS" '#:cl-falsify) report)
+                                      :skipped 0))
+                         "skipped")
+                        (t "passed"))))))))
 
 (defparameter *measured*
   '(("fused: sum of chosen squares" 20
@@ -255,6 +259,13 @@ its output, and stop."
         (when (= (length fields) 4)
           (setf (rest (first tests)) (append (rest (first tests)) (list (rest fields)))))))))
 
+(defun tests-that (did lines)
+  "The names of the tests that, by the LINES of a trace, DID what this string says."
+  (loop for line in lines
+        for (name result . rest) = (fields line)
+        when (and (null rest) (string= did result))
+          collect name))
+
 (defun differences (classic kernel)
   "What differs between two lists that BY-TEST makes: lists of the test, the number of the
 form and the kinds of difference, each with what the two sides gave."
@@ -304,11 +315,17 @@ Returns true when there's neither."
                                     (let ((parts (fields line)))
                                       (or (< (length parts) 4) (string= (third parts) "COMMON-LISP:NIL"))))
                                   classic))
-             (failures (count-if (lambda (line) (search (format nil "~cfailed" #\Tab) line))
-                                 (append classic kernel))))
+             (failures (length (tests-that "failed" (append classic kernel))))
+             ;; What the classic doesn't have is tested in the kernel alone.
+             (new (set-difference (tests-that "skipped" classic) (tests-that "skipped" kernel)
+                                  :test #'string=)))
         (format t "~&~d forms run in both, with ~d loops, in ~d tests, of which ~d failed on a side.~%"
                 runs loops (- (length classic) runs) failures)
-        (and (check-differences (differences (by-test classic) (by-test kernel)))
+        (format t "~d of the tests are about what only the kernel has.~%" (length new))
+        (and (check-differences
+              (differences (remove-if (lambda (test) (member (first test) new :test #'string=))
+                                      (by-test classic))
+                           (by-test kernel)))
              (zerop failures) (plusp runs))))))
 
 (defun compare-measures (rounds)

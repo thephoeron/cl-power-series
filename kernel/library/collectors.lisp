@@ -43,11 +43,13 @@ doesn't say what to make, and only a proper subtype of it is allowed."
   type)
 
 ;; CODEGEN
-(cl:defun make-sequence-form (length)
-  "The form for a loop that makes a sequence of the type SEQ-TYPE and the length LENGTH.
+(eval-when (:compile-toplevel :load-toplevel :execute)
+
+  (cl:defun make-sequence-form (length)
+    "The form for a loop that makes a sequence of the type SEQ-TYPE and the length LENGTH.
 Unoptimized, this is also in the code for a list or a set, in a place that never runs. There it
 mustn't show the type, or SBCL gives a full warning."
-  `(make-sequence ,(optif 'seq-type '(any-type seq-type)) ,length))
+    `(make-sequence ,(optif 'seq-type '(any-type seq-type)) ,length)))
 
 ;; API
 (defS collect (seq-type &optional (items nil items-p))

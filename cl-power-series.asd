@@ -22,6 +22,7 @@
   :author "Richard C. Waters, Fernando D. Mato Mira, Raymond Toy and others; Claude (Anthropic) from 2026"
   :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@me.com>"
   :license "M.I.T.'s own permissive notice, in kernel/LICENSE"
+  :depends-on ("closer-mop")
   :pathname "kernel/"
   :in-order-to ((asdf:test-op (asdf:test-op "cl-power-series/kernel/tests")))
   :components
@@ -37,16 +38,17 @@
                  (:file "constants")
                  (:file "declarations" :depends-on ("types" "sequences"))))
    (:file "conditions" :depends-on ("settings" "utilities"))
+   (:file "operators" :depends-on ("package"))
    (:module "fragments"
     :depends-on ("conditions")
     :components ((:file "structures")
                  (:file "code" :depends-on ("structures"))
                  (:file "operations" :depends-on ("structures"))))
    (:module "walker"
-    :depends-on ("fragments")
+    :depends-on ("fragments" "operators")
     :components ((:file "macroexpansion")
                  (:file "walk" :depends-on ("macroexpansion"))))
-   (:file "series-objects" :depends-on ("conditions"))
+   (:file "series-objects" :depends-on ("conditions" "operators"))
    (:module "graph"
     :depends-on ("walker")
     :components ((:file "types")
@@ -74,6 +76,7 @@
    (:module "definers"
     :depends-on ("merging")
     :components ((:file "defs")
+                 (:file "operators" :depends-on ("defs"))
                  (:file "defun" :depends-on ("defs"))
                  (:file "fragl")))
    (:module "library"
@@ -126,7 +129,9 @@
                              (:file "mapping")
                              (:file "alteration")
                              (:file "generators")
-                             (:file "literals")))
+                             (:file "literals")
+                             (:file "operators")
+                             (:static-file "user-operators.lisp")))
                (:file "messages")
                (:file "boundaries")
                (:module "branches"

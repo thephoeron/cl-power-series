@@ -167,9 +167,9 @@ violation 24."
       (rrs 24 "~%Using GENERATOR blocks optimization " form))
     (cons 'generator0 (cdr form)))
 
-  (setf (get 'generator 'series-optimizer) #'generator-check)
-
-  (setf (get 'generator 'returns-series) #'no)
+  (record-kernel-operator 'generator #'generator-check #'no
+                          :returns-series nil
+                          :unfused #'generator)
 
   (cl:defun generator0 (s)
     "Make a generator for the series S. This is the function behind the macro GENERATOR."

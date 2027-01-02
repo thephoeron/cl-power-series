@@ -61,6 +61,9 @@
    #:collecting-fn #:cotruncate #:latch #:until #:until-if #:positions
    #:choose #:choose-if #:spread #:expand #:mask #:subseries #:mingle
    #:catenate #:split #:split-if #:producing #:chunk
+   ;; operators as objects, which aren't in SERIES 2.2.11
+   #:series-operator #:find-series-operator #:operator-name
+   #:operator-fused-form #:apply-operator
    ;; variables
    #:*series-expression-cache*
    #:*last-series-loop*

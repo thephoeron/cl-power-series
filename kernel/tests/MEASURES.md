@@ -3,11 +3,11 @@
 `tests/tools/measures.lisp` writes this file, and CI checks that it's up to date. The
 measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-comprehensive).
 
-- 766 tests
-- 84 exported names, `#Z` and `#M`, each with a test
+- 776 tests
+- 89 exported names, `#Z` and `#M`, each with a test
 - 6 situations, in which each operator has a test or a reason
 - 53 numbered messages, each caused by a test
-- 2189 of 2206 branch outcomes reached in SBCL, and a reason for each of the other 17
+- 2203 of 2220 branch outcomes reached in SBCL, and a reason for each of the other 17
 - 31 faults of the original that tests show, in [FAULTS.md](../FAULTS.md)
 
 ## Names and situations
@@ -29,6 +29,7 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `*series-expression-cache*` | `series-expression-cache-keeps-expansions` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `*suppress-series-warnings*` | `suppress-series-warnings-hides-warnings` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `alter` | `alter-situations` | yes | yes | yes | yes | yes | yes |
+| `apply-operator` | `operators-that-a-user-adds` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `catenate` | `catenate-situations` | yes | yes | yes | yes | yes | yes |
 | `choose` | `choose-situations` | yes | yes | yes | yes | yes | yes |
 | `choose-if` | `choose-if-situations` | yes | yes | n/a | yes | yes | yes |
@@ -61,6 +62,7 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `fgather-result` | `fgather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |
 | `fgathering` | `fgathering-situations` | yes | yes | n/a | yes | yes | yes |
 | `fgatherlet` | `fgatherlet-situations` | yes | yes | n/a | yes | yes | yes |
+| `find-series-operator` | `operators-that-a-user-adds` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `gather-next` | `gather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |
 | `gather-result` | `gather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |
 | `gatherer` | `gatherer-situations` | yes | yes | n/a | yes | yes | yes |
@@ -78,6 +80,8 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `next-in` | `next-in-situations` | yes | yes | n/a | yes | yes | yes |
 | `next-out` | `next-out-situations` | n/a | yes | n/a | yes | yes | yes |
 | `off-line-port` | `off-line-port-is-allowed` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
+| `operator-fused-form` | `operators-that-a-user-adds` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
+| `operator-name` | `name-of-an-operator` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `optimizable-series-function` | `optimizable-series-function-fuses` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `positions` | `positions-situations` | yes | yes | n/a | yes | yes | yes |
 | `previous` | `previous-situations` | yes | yes | n/a | yes | yes | yes |
@@ -100,6 +104,7 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `scan-symbols` | `scan-symbols-situations` | yes | yes | n/a | yes | yes | yes |
 | `series` | `series-situations` | n/a | yes | yes | yes | yes | yes |
 | `series-element-type` | `series-element-type-names-the-type` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
+| `series-operator` | `operator-in-a-loop` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `split` | `split-situations` | yes | yes | yes | yes | yes | yes |
 | `split-if` | `split-if-situations` | yes | yes | n/a | yes | yes | yes |
 | `spread` | `spread-situations` | yes | yes | yes | yes | yes | yes |

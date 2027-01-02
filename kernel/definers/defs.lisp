@@ -63,16 +63,13 @@ OPT-EXPR as its discriminator and its optimizer only while it's expanded."
                          '*optimize-series-expressions*
                          `(and *optimize-series-expressions* ,trigger))
                     ,(if local-p
-                         (cl:let ((retprop (gensym))
-                                  (optprop (gensym))
+                         (cl:let ((operator (gensym))
                                   (result (gensym)))
-                           `(cl:let ((,retprop (get ',name 'returns-series))
-                                     (,optprop (get ',name 'series-optimizer)))
-                              (setf (get ',name 'returns-series) (function ,disc-expr))
-                              (setf (get ',name 'series-optimizer) (function ,opt-expr))
+                           `(cl:let ((,operator (find-series-operator ',name))
+                                     ,result)
+                              (record-kernel-operator ',name #',opt-expr #',disc-expr)
                               (setq ,result (process-top call))
-                              (setf (get ',name 'series-optimizer) ,optprop)
-                              (setf (get ',name 'returns-series) ,retprop)
+                              (record-series-operator ',name ,operator)
                               ,result))
                          `(process-top call))
                     ,unopt)
@@ -105,9 +102,9 @@ which can call NAME itself."
   ;;  it forces NAME to be a macro instead of a function.
   ;; The discriminator says whether or not series are being returned.
   (cl:defun defS-1 (name arglist doc body optimizer trigger discriminator local-p)
-    "Three values for the function or macro NAME of SERIES, as DEFS takes its parts: the definition,
-the expression that says if it returns a series, and the one that optimizes a call. If LOCAL-P is
-true, it's for a local definition."
+    "Four values for the function or macro NAME of SERIES, as DEFS takes its parts: the definition,
+the expression that says if it returns a series, the one that optimizes a call, and the one for the
+function that it is without optimization, or NIL. If LOCAL-P is true, it's for a local definition."
     (cl:let* ((body-code body)
               (dcl (when (consp doc)
                      (prog1 (cdr doc) (setq doc (car doc)))))
@@ -140,7 +137,11 @@ true, it's for a local definition."
                            (compute-series-funform
                             name arglist doc dcl body-code nil))))
               disc-expr
-              opt-expr)))
+              opt-expr
+              (cond ((symbolp body-code) nil)
+                    (trigger
+                     `(lambda ,@(cdr (compute-series-funform nil arglist nil dcl body-code nil))))
+                    (t name)))))
 
   (defmacro defS (name arglist doc body &key optimizer trigger discriminator)
     "Define NAME, with the lambda list ARGLIST, as an operator of SERIES. DOC is a docstring, or a
@@ -154,12 +155,14 @@ DISCRIMINATOR is a form that says whether the form in the variable CALL returns 
 default a macro doesn't, and a function does."
     (cl:multiple-value-bind (topdef
                              discriminator-expr
-                             optimizer-expr)
+                             optimizer-expr
+                             unfused-expr)
         (defS-1 name arglist doc body optimizer trigger discriminator nil)
       `(eval-when (:compile-toplevel :load-toplevel :execute)
          ,topdef
-         (setf (get ',name 'returns-series) (cl:function ,discriminator-expr))
-         (setf (get ',name 'series-optimizer) (cl:function ,optimizer-expr))
+         (record-kernel-operator ',name #',optimizer-expr #',discriminator-expr
+                                 ,@(when (eq discriminator-expr 'no) '(:returns-series nil))
+                                 ,@(when unfused-expr `(:unfused #',unfused-expr)))
          ',name)))
 
   (defmacro slet1 (def &body forms)

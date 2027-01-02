@@ -118,3 +118,15 @@
     (expect-equal '(11 2 5)
                   (both-ways `(progn ,definition
                                      (multiple-value-list (values-in-order (scan '(5 6)))))))))
+
+(deftest local-definition-of-an-operator
+    (:suite definers-branches
+     :claim "SLET1 defines a function for its body, and for a macro it gives error 60 as the original does"
+     :tags (slet1))
+  (let ((form '(slet1 (total (numbers) "The sum." (collect-sum numbers))
+                (list (total #Z(1 2))))))
+    (expect-equal '(3) (both-ways form)))
+  (expect-equal 5 (both-ways '(slet1 () (+ 2 3))))
+  (expect-equal 60 (error-number-when-optimized
+                    '(slet1 (total-of (numbers) "The sum." (collect-sum numbers) :trigger t)
+                      (total-of (scan '(1 2)))))))
