@@ -117,9 +117,9 @@
     (expect-equal t (eq to (nsubst-in-node 'z 'b to)))
     (expect-equal '(z ((print z)) a ((setq a 1)))
                   (list (var in) (body to) (var out) (body from)))
-    (nsublis-in-node '((z . y) (x . w) (g . v)) to)
-    (expect-equal '(y w ((print y)) (v))
-                  (list (var in) (off-line-spot in) (body to) (epilog to)))))
+    (nsublis-in-node '((z . y) (x . w) (e . u) (g . v)) to)
+    (expect-equal '(y w u ((print y)) (v))
+                  (list (var in) (off-line-spot in) (off-line-exit in) (body to) (epilog to)))))
 
 (deftest copies-of-a-fragment
     (:suite fragments-branches
