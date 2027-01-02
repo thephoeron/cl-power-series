@@ -1,5 +1,22 @@
 _____________________________________________________________________________
 
+The kernel of cl-power-series 0.0.6, 2027:
+
+   - FRAG and SYM, which make up the graph of a series expression, are CLOS
+     classes. They were lists. The functions that make them, and those that read
+     and write their parts, have the same names.
+   - Each operator of SERIES, and each function of its DEFUN, is an object that
+     FIND-SERIES-OPERATOR gives. It can be called like a function, also where
+     the name is a macro. So MAPCAR can take a collector.
+   - Users can add operators: a subclass of SERIES-OPERATOR, with methods on
+     OPERATOR-FUSED-FORM and APPLY-OPERATOR. These names, FIND-SERIES-OPERATOR
+     and OPERATOR-NAME are exported. They aren't in SERIES 2.2.11.
+   - An input that PRODUCING reads before anything else, and that only ends the
+     form, is on-line, as s-doc.txt says. Loops with one are shorter. All other
+     loops are the same as in 0.0.5.
+   - The kernel uses closer-mop.
+_____________________________________________________________________________
+
 The kernel of cl-power-series 0.0.5, 2027:
 
    - Each file follows the style guide of Learn Lisp The Hard Way, and every

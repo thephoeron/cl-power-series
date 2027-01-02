@@ -4,11 +4,11 @@ A planned portable library of formal power series for Common Lisp: series that
 compute and remember their own coefficients, over any coefficient ring. It is
 to stand on a modernized SERIES, split into modules and rewritten with CLOS.
 
-**Status: 0.0.4, the kernel with 31 faults fixed.** The kernel is SERIES 2.2.11 with its
-whole history, in a package of its own and in 12 ASDF modules. The code for Lisps and
-switches that are gone is out, and only what the fixes need differs from the original. All
-of its tests are ported to [cl-falsify](https://github.com/thephoeron/cl-falsify), and 193
-more reach what those leave out. There are no power series yet.
+**Status: 0.0.6, the kernel with its graph and its operators as CLOS objects.** The kernel is
+SERIES 2.2.11 with its whole history, in a package of its own and in 12 ASDF modules. 32 faults
+of the original are fixed, and the loops that no fault touches are the original's. All of its
+tests are ported to [cl-falsify](https://github.com/thephoeron/cl-falsify), and 209 more reach
+what those leave out. There are no power series yet.
 
 - [PITCH.md](PITCH.md): the approved pitch, with the design, the trials, the
   premises checked, and the sources.
@@ -44,6 +44,7 @@ The library isn't in Quicklisp yet. Clone it into Quicklisp's
 (ql:quickload "cl-power-series/kernel")
 ```
 
+It uses [closer-mop](https://github.com/pcostanza/closer-mop) from Quicklisp, and nothing else.
 The package is `series-kernel`. It has the names of SERIES, and it can be loaded
 beside SERIES in either order:
 
@@ -53,6 +54,40 @@ beside SERIES in either order:
 
 [s-doc.txt](kernel/s-doc.txt) is the original's own documentation, and
 [HISTORY](kernel/HISTORY) has the change log that stood in its code.
+
+## Operators of your own
+
+An operator of SERIES is an object that can be called like a function. To add one, define a
+class and two methods. `operator-fused-form` gives the form that stands for a call in a loop,
+made of other operators. `apply-operator` is what a call does without a loop.
+
+```lisp
+(eval-when (:compile-toplevel :load-toplevel :execute)
+
+  (defclass running-total (series-kernel:series-operator)
+    ()
+    (:metaclass closer-mop:funcallable-standard-class)
+    (:documentation "The sums of a series of numbers so far."))
+
+  (defmethod series-kernel:operator-fused-form ((operator running-total) arguments
+                                                &key &allow-other-keys)
+    "The form for a loop."
+    `(series-kernel:collecting-fn 'number (constantly 0) #'+ ,@arguments))
+
+  (defmethod series-kernel:apply-operator ((operator running-total) arguments
+                                           &key &allow-other-keys)
+    "The series, without a loop."
+    (series-kernel:collecting-fn 'number (constantly 0) #'+ (first arguments)))
+
+  (setf (series-kernel:find-series-operator 'running-total) (make-instance 'running-total)))
+
+(series-kernel:collect (running-total (series-kernel:scan '(1 2 3)))) ; => (1 3 6)
+```
+
+With `:returns-series nil` among the class's `:default-initargs`, it's a collector: its name
+becomes a macro that begins a loop, and `(find-series-operator 'name)` is the function.
+[user-operators.lisp](kernel/tests/situations/user-operators.lisp) has one of each. These names
+can change until 0.2.0.
 
 ## The modules of the kernel
 
@@ -69,30 +104,30 @@ A module stands above those it uses. The
 ```
 
 They are the 567 tests of SERIES, one for one, two that compare each with the original
-from SERIES's release, and 195 more. The added tests use every exported name in each
+from SERIES's release, and 209 more. The added tests use every exported name in each
 situation that applies to it, cause every numbered message, and reach every branch in
 SBCL that can be reached. [MEASURES.md](kernel/tests/MEASURES.md) lists all of it.
 
 The same tests run on the classic SERIES as well, so they say what the original does. They
-show 31 faults in it, from refused declarations to wrong results. In the kernel all of them
+show 32 faults in it, from refused declarations to wrong results. In the kernel all of them
 are fixed. [FAULTS.md](kernel/FAULTS.md) describes each, and
 [changes.sexp](kernel/changes.sexp) lists every result in the tests that a fix changes.
 
-These are the results of 2027-01-01 on Linux, in the most recent binary release of each
+These are the results of 2027-01-02 on Linux, in the most recent binary release of each
 Lisp. For ECL and CLISP that is Ubuntu 24.04's package.
 
 | Lisp | On the kernel | On the classic SERIES |
 |---|---|---|
-| SBCL 2.7.0 | All 764 pass | 763 pass, 1 skipped |
-| Clozure CL 1.14 | All 764 pass | 758 pass, 6 skipped |
-| CMUCL 21f | All 764 pass | 758 pass, 6 skipped |
-| ECL 21.2.1 | All 764 pass | 758 pass, 6 skipped |
-| CLISP 2.49.93+ | All 764 pass | 758 pass, 6 skipped |
-| ABCL 1.10.0 | All 764 pass | The tests don't load |
-| Clasp 3.0.1-432, nightly | All 764 pass | The tests don't load |
+| SBCL 2.7.0 | All 778 pass | 765 pass, 13 skipped |
+| Clozure CL 1.14 | All 778 pass | 760 pass, 18 skipped |
+| CMUCL 21f | All 778 pass | 760 pass, 18 skipped |
+| ECL 21.2.1 | All 778 pass | 760 pass, 18 skipped |
+| CLISP 2.49.93+ | All 778 pass | 760 pass, 18 skipped |
+| ABCL 1.10.0 | All 778 pass | The tests don't load |
+| Clasp 3.0.1-432, nightly | All 778 pass | The tests don't load |
 
-The tests that others skip are of loops that never end in the classic SERIES, and those need
-SBCL's time limit.
+On the classic SERIES, 13 tests are skipped because they are about what only the kernel has.
+The five that only SBCL runs are of loops that never end there, and need SBCL's time limit.
 LispWorks and Allegro CL haven't been tried.
 
 On ABCL and Clasp the tests load since 0.0.5. The classic SERIES doesn't load there in full:
@@ -105,7 +140,7 @@ SERIES's release in Quicklisp:
 
 - `tests/tools/classic.lisp` runs the tests on the classic SERIES.
 - `tests/tools/compare.lisp` runs them in two SBCL images and compares the values, the
-  reports and the generated loops. In SBCL 2.7.0 they are 1402 forms with 1107 loops. 196
+  reports and the generated loops. In SBCL 2.7.0 they are 1410 forms with 1108 loops. 236
   of the forms differ, each listed for a fault that is fixed. It also measures the speed
   of both.
 - `tests/tools/style.lisp` checks that every definition in the kernel, the tests and the
