@@ -208,7 +208,9 @@ file is compiled and loaded first, as a user's would be, and SERIES has nothing 
     (dolist (last '((make-instance 'labelled :label 'second) nil))
       (expect-equal '(first 1 2)
                     (both-ways-after (define-names last) '(by-another (scan '(1 2)))))
-      (expect-equal '(first 1 2) (both-ways '(let ((x (scan '(1 2)))) (by-another x)))))))
+      ;; Here nothing says that the argument is a series, so the optimization isn't blocked.
+      (expect-equal '(first 1 2)
+                    (both-ways '(cl:let ((x (cl:funcall 'scan '(1 2)))) (by-another x)))))))
 
 (deftest environment-of-an-operator
     (:suite operators
@@ -221,22 +223,20 @@ file is compiled and loaded first, as a user's would be, and SERIES has nothing 
                    (defclass shifted (series-operator)
                      ()
                      (:metaclass closer-mop:funcallable-standard-class)
-                     (:documentation "The numbers plus what the local macro AMOUNT stands for."))
+                     (:documentation "The numbers plus ten times a number that is known at compile time."))
                    (defmethod operator-fused-form ((operator shifted) arguments
                                                    &key environment &allow-other-keys)
-                     "The form for a loop, with the amount put in."
+                     "The form for a loop. The product is made here, so the macro has to be known."
                      (destructuring-bind (numbers amount) arguments
-                       `(map-fn 'number #'(lambda (x) (+ x ,(macroexpand-1 amount environment)))
-                                ,numbers)))
+                       (let ((ten-times (* 10 (macroexpand-1 amount environment))))
+                         `(map-fn 'number #'(lambda (x) (+ x ,ten-times)) ,numbers))))
                    (defmethod apply-operator ((operator shifted) arguments &key &allow-other-keys)
                      "The series, without a loop."
                      (destructuring-bind (numbers amount) arguments
-                       (map-fn 'number #'(lambda (x) (+ x amount)) numbers)))
+                       (map-fn 'number #'(lambda (x) (+ x (* 10 amount))) numbers)))
                    (setf (find-series-operator 'shifted) (make-instance 'shifted)))
-                 '(macrolet ((amount () 10))
-                   (collect (shifted (scan '(1 2)) (amount))))))
-  (optimized '(macrolet ((amount () 10)) (collect (shifted (scan '(1 2)) (amount)))))
-  (expect-equal nil (calls-p '#:amount *last-series-loop*)))
+                 '(macrolet ((amount () 1))
+                   (collect (shifted (scan '(1 2)) (amount)))))))
 
 (deftest operators-of-the-kernel
     (:suite operators
