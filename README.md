@@ -211,6 +211,9 @@ SERIES's release in Quicklisp:
 - `tests/tools/measures.lisp` finds each name, situation, message and branch that has
   neither a test nor a reason, and writes MEASURES.md.
 
+Another one, `tests/tools/copies.lisp`, times copies of one loop from the kernel and from that
+release. It shows how far the times of the same code differ on a machine. CI doesn't run it.
+
 ## About this library
 
 The kernel is Richard C. Waters's SERIES. Fernando D. Mato Mira and Raymond Toy
