@@ -381,7 +381,7 @@ cons of them, which is what `defun` gives it. Both have tests now.
 
 ## In one Lisp
 
-These are faults of the Lisp. Each example is plain Common Lisp, and one uses the MOP.
+These are faults of the Lisp. Each example is plain Common Lisp, and three use the MOP.
 
 - **ECL 21.2.1 and ABCL 1.10.0** compile a `return` from inside `mapcar` so that only `mapcar` ends,
   and the code around it goes on. This gives `(0)` and should give `nil`:
@@ -441,3 +441,31 @@ These are faults of the Lisp. Each example is plain Common Lisp, and one uses th
 
   Operators are such objects since 0.0.6, and the kernel makes their closures with CMUCL's own
   `kernel:instance-lambda`.
+
+- **ABCL 1.10.0** compiles what a compiler macro returns without expanding all macros in it first.
+  This is an error, and should give `1`:
+
+  ```lisp
+  (defun f (x) x)
+  (define-compiler-macro f (x) `(symbol-macrolet ((y ,x)) y))
+  (funcall (compile nil '(lambda () (f 1))))
+  ```
+
+  A user's collector begins its loop by a compiler macro since 0.0.6, which expands the loop itself
+  on ABCL.
+
+- **CLISP 2.49.93+** keeps no docstring for a name whose function is a funcallable object. **Clasp
+  3.0.1** signals an error when it describes such an object. The first `print` gives `nil` in CLISP
+  and should give the string:
+
+  ```lisp
+  (defclass f (closer-mop:funcallable-standard-object) ()
+    (:metaclass closer-mop:funcallable-standard-class))
+  (setf (fdefinition 'g) (make-instance 'f)
+        (documentation 'g 'function) "What G does.")
+  (print (documentation 'g 'function))
+  (describe #'g)
+  ```
+
+  `(documentation #'name 'function)` and `(describe-object #'name *standard-output*)` work for an
+  operator on both.

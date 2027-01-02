@@ -7,7 +7,7 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 - 92 exported names, `#Z` and `#M`, each with a test
 - 6 situations, in which each operator has a test or a reason
 - 53 numbered messages, each caused by a test
-- 2462 of 2476 branch outcomes reached in SBCL, and a reason for each of the other 14
+- 2455 of 2470 branch outcomes reached in SBCL, and a reason for each of the other 15
 - 32 faults of the original that tests show, in [FAULTS.md](../FAULTS.md)
 
 ## Names and situations
@@ -189,6 +189,7 @@ From `unreached.sexp`. Each is one way out of a test in the code, in SBCL's coun
 | `code-generation/variables` | `lift-out-vars` | then | `(listp x)` | The keys that it tests are the names of the variables, which are symbols. |
 | `definers/defs` | `defs-1` | then | `(symbolp body-code)` | The clause before this one has taken every symbol. |
 | `definers/defs` | `defs-1` | else | `(not (symbolp body-code))` | The clause before this one has taken every symbol. |
+| `definers/fragment-parts` | `expand-backquotes` | else | `(macro-function head)` | A backquote is a macro in SBCL. Where the reader makes a call of a function of it, there's nothing to expand. |
 | `library/collectors` | `collect` | else | `(and (consp seq-type) (consp (cadr seq-type)))` | The optimizer gets a quoted type here, or else it wouldn't know the length. Unoptimized calls take it, but their function is a copy that SB-COVER doesn't count. |
 | `library/collectors` | `collect` | else | `(consp seq-type)` | The optimizer gets a quoted type here, or else it wouldn't know the length. Unoptimized calls take it, but their function is a copy that SB-COVER doesn't count. |
 | `library/gatherers` | `gatherlet-1` | else | `(listp f)` | GATHERERIFY always ends in a list, a FUNCTION or a LOCALLY form. |

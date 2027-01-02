@@ -268,6 +268,12 @@ SERIES has nothing to report."
                 (:epilog (push :end result) (setq result (reverse result))))))
   (without-report '(:start (got 1 1) (got 2 2) :end) '(framed 1 2))
   (without-report '(:start :end) '(framed))
+  ;; Without any element, no more than the epilog is left, which needs the variable that it sets.
+  (values-of '(define-series-operator stacked (items)
+               (:returns-series nil)
+               (:fragment (:inputs items) (:outputs all) (:variables (all list '()))
+                (:body (push items all)) (:epilog (setq all (nreverse all))))))
+  (without-report '(nil (1 2)) '(list (stacked (scan '())) (stacked (scan '(1 2)))))
   (values-of '(define-series-operator cells-of (list-of-items)
                (:fragment
                 (:outputs item)
@@ -332,6 +338,7 @@ SERIES has nothing to report."
                (:fragment (:inputs items) (:outputs count) (:variables (count integer integer))
                 (:body (setq count (if items (+ count 1) count))))))
   (without-report 5 '(counted-from 3 (scan '(a b))))
+  (expect-equal nil (search "TYPE 3" (remove #\Newline (prin1-to-string *last-series-loop*))))
   ;; A type that has an unknown one inside isn't used in part.
   (values-of '(define-series-operator gathered (items type)
                (:returns-series nil)
@@ -438,6 +445,16 @@ SERIES has nothing to report."
   (values-of '(define-series-operator in-reverse (items) (:unfused (scan (reverse (collect items))))))
   (expect-equal '(2 4) (both-ways '(collect (map-fn t #'(lambda (row) (largest (in-reverse (scan row))))
                                              (scan '((1 2) (4 3)))))))
+  (let ((call '(largest (in-reverse (scan '(1 2)))))
+        (*suppress-series-warnings* t))
+    (expect-equal t (eq call (cl:funcall (compiler-macro-function 'largest) call nil))))
+  ;; There, the whole call is one loop, with the LET inside it.
+  (without-report '(3 5) '(collect (map-fn t #'(lambda (row)
+                                                 (largest (let ((numbers (scan row)))
+                                                            (map-fn t #'1+ numbers))))
+                                    (scan '((1 2) (4 3))))))
+  (expect-equal '(nil nil) (list (calls-p '#:make-phys *last-series-loop*)
+                                 (calls-p '#:generator *last-series-loop*)))
   ;; It can be given one element at a time.
   (expect-equal '(5) (both-ways '(multiple-value-list
                                   (gathering ((best largest)) (next-out best 4) (next-out best 5)))))
@@ -489,10 +506,11 @@ SERIES has nothing to report."
                                                                (describe-object
                                                                 (find-series-operator 'scan) stream)))))
                                '("NAME: SCAN" "Lambda list")))
-  (expect-equal '(t t t)
+  (expect-equal '(t t t t)
                 (mapcar #'(lambda (form)
                             (not (null (search "CLASSY" (string-upcase (unoptimized form))))))
                         '((prin1-to-string #'classy)
+                          (prin1-to-string (closer-mop:class-prototype (find-class 'classy)))
                           #-clasp ; its DESCRIBE fails for any function with slots
                           (with-output-to-string (stream) (describe #'classy stream))
                           #+clasp (prin1-to-string 'classy)

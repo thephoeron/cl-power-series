@@ -135,10 +135,10 @@ an ordinary function, or a fragment. Operators of SERIES become fragments here."
           (when (eq code original-code)
             (setq code (expand-macrolet (iterative-copy-tree code))))
           (multiple-value-setq (code flag)
-            ;; A Lisp needn't use the compiler macro of a collector, and then there would be no loop.
+            ;; The compiler would do this for a collector later, when the macros in the call have
+            ;; made loops of their own already.
             (if (collector-function-p (car code))
-                (cl:let ((loop (cl:funcall (compiler-macro-function (car code)) code *env*)))
-                  (values loop (not (eq loop code))))
+                (values (cl:funcall (compiler-macro-function (car code)) code *env*) nil)
                 (macroexpand-1 code *env*)))
           (setq code (expand-macrolet code)))))))
 

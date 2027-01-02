@@ -190,8 +190,8 @@ before it. This is an unfinished part of the original, and nothing uses it."
 (cl:defun process-top (call &key function-p)
   "The expansion of CALL, a series expression: a loop, or CALL itself without optimization if it
 breaks a restriction. It's kept in *SERIES-EXPRESSION-CACHE* if that is in use. FUNCTION-P is true
-if CALL is one of a function. Then it needs no loop, and there's no warning for an argument that may
-be no series."
+if CALL is one of a function. Then there's no warning for an argument that may be no series, and a
+CALL that can't be a loop is returned as it is, as a compiler macro should."
   (when (and *series-expression-cache*
              (not (hash-table-p *series-expression-cache*)))
     (setq *series-expression-cache* (make-hash-table :test #'eq)))
