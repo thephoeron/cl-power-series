@@ -46,9 +46,11 @@ isn't optimized."))
 
   (defmethod initialize-instance :after ((operator series-operator) &key)
     "Make OPERATOR a function that goes through APPLY-OPERATOR."
+    ;; CMUCL looks for the variables of a closure in the wrong place when a funcallable
+    ;; object calls it, unless the closure is made for that.
     (closer-mop:set-funcallable-instance-function
      operator
-     #'(lambda (&rest arguments)
+     #'(#-cmu lambda #+cmu kernel:instance-lambda (&rest arguments)
          (apply-operator operator arguments))))
 
   (defmethod print-object ((operator series-operator) stream)

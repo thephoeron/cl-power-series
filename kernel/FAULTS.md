@@ -381,7 +381,7 @@ cons of them, which is what `defun` gives it. Both have tests now.
 
 ## In one Lisp
 
-These are faults of the Lisp, and each example is plain Common Lisp.
+These are faults of the Lisp. Each example is plain Common Lisp, and one uses the MOP.
 
 - **ECL 21.2.1 and ABCL 1.10.0** compile a `return` from inside `mapcar` so that only `mapcar` ends,
   and the code around it goes on. This gives `(0)` and should give `nil`:
@@ -425,3 +425,19 @@ These are faults of the Lisp, and each example is plain Common Lisp.
   is `nil` and `nil`, and should be `t` and `t`, as it is in 1.10.0. So an optimized `scan-range` of
   that type is a type error there, as it was in every Lisp before 0.0.4, and one test fails.
   With `(unsigned-byte 8)` or `(integer 0 2)` it's right.
+
+- **CMUCL 21f** gives a closure the wrong variables when a funcallable object calls it. This gives
+  a list of the closure itself, and should give `(5)`:
+
+  ```lisp
+  (defclass f (closer-mop:funcallable-standard-object) ()
+    (:metaclass closer-mop:funcallable-standard-class))
+  (defun closure (x) #'(lambda () (list x)))
+  (compile 'closure)
+  (let ((f (make-instance 'f)))
+    (closer-mop:set-funcallable-instance-function f (closure 5))
+    (funcall f))
+  ```
+
+  Operators are such objects since 0.0.6, and the kernel makes their closures with CMUCL's own
+  `kernel:instance-lambda`.

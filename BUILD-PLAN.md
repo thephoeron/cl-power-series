@@ -1317,7 +1317,7 @@ says so in ECL 21.2.1, CLISP 2.49.93+, CCL 1.13 and ABCL 1.9.2.
 | Can cl-falsify hold the original tests? | SBCL | Yes. A script wrapped all 567, with their forms and values unchanged, and all passed on the original in 14 seconds |
 | What do the original tests leave out? | SBCL | 12 of 84 exported names, 3 of 51 numbered messages, and 336 of 2040 branch outcomes, as in the pitch |
 | Can a class be both a power series and a series object that is a structure? | SBCL, ECL, CLISP, CCL, ABCL | No, an error on all five. Between two standard classes it works on all five |
-| Can an operator be called like a function and carry its fragment? | The same five | Yes |
+| Can an operator be called like a function and carry its fragment? | The same five | Yes. M6 has since found the same on Clasp, and on CMUCL with a lambda form of its own |
 | Do definitions that refer to each other fuse? | SBCL | Yes: sine and cosine through one delay for both, written by hand on the original SERIES, gave one loop, no warning, and 60 right terms |
 | Does one protocol serve all the needs above? | SBCL, ECL, CLISP, CCL | Yes, 13 checks of 13: mutual definitions, matrix coefficients, numbers that may be 0, a prime field's integral, a float exponent, √2 in ℤ₇ to 60 digits, causality, and polygons with lower bounds and rational valuations. Naive products only |
 | What does unboxed storage save? | SBCL | Over 10⁶ double floats: a block read in 0.7 ms against 2.6, one element for each call no faster (17 ms against 13). Filling the vector allocated 33 MB either way, probably because a generic call boxes every float that it is given. So writing needs blocks as much as reading does |
