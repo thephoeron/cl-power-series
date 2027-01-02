@@ -121,7 +121,9 @@ an ordinary function, or a fragment. Operators of SERIES become fragments here."
             (return nil))
           (cl:let ((*call* code))
             (setq code (expand-macrolet
-                        (operator-fused-form operator (cdr code) :environment *env*)))))
+                        (operator-fused-form operator (cdr code)
+                                             :environment *env*
+                                             :name (car code))))))
         (when (frag-p code)
           (annotate original-code code)
           (return code))

@@ -53,9 +53,11 @@
            (mean (collect-sum ,items) ,count ,default)))))
 
   (defmethod apply-operator ((operator collect-mean) arguments &key &allow-other-keys)
-    "The mean, from two passes over the numbers."
+    "The mean, from two passes over the numbers. A call of a collector by name would give warning 28."
     (destructuring-bind (numbers &optional default) arguments
-      (mean (collect-sum numbers) (collect-length numbers) default)))
+      (mean (funcall (find-series-operator 'collect-sum) numbers)
+            (funcall (find-series-operator 'collect-length) numbers)
+            default)))
 
   (setf (find-series-operator 'collect-mean) (make-instance 'collect-mean)))
 

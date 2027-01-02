@@ -7,7 +7,7 @@ to stand on a modernized SERIES, split into modules and rewritten with CLOS.
 **Status: 0.0.6, the kernel with its graph and its operators as CLOS objects.** The kernel is
 SERIES 2.2.11 with its whole history, in a package of its own and in 12 ASDF modules. 32 faults
 of the original are fixed, and the loops that no fault touches are the original's. All of its
-tests are ported to [cl-falsify](https://github.com/thephoeron/cl-falsify), and 209 more reach
+tests are ported to [cl-falsify](https://github.com/thephoeron/cl-falsify), and 212 more reach
 what those leave out. There are no power series yet.
 
 - [PITCH.md](PITCH.md): the approved pitch, with the design, the trials, the
@@ -85,7 +85,10 @@ made of other operators. `apply-operator` is what a call does without a loop.
 ```
 
 With `:returns-series nil` among the class's `:default-initargs`, it's a collector: its name
-becomes a macro that begins a loop, and `(find-series-operator 'name)` is the function.
+becomes a macro that begins a loop, and `(find-series-operator 'name)` is the function. Use that
+function of other collectors in `apply-operator`, as in
+`(apply (find-series-operator 'collect-sum) arguments)`. Their names would give warning 28 there,
+because only at run time is it known that an argument is a series.
 [user-operators.lisp](kernel/tests/situations/user-operators.lisp) has one of each. These names
 can change until 0.2.0.
 
@@ -104,7 +107,7 @@ A module stands above those it uses. The
 ```
 
 They are the 567 tests of SERIES, one for one, two that compare each with the original
-from SERIES's release, and 209 more. The added tests use every exported name in each
+from SERIES's release, and 212 more. The added tests use every exported name in each
 situation that applies to it, cause every numbered message, and reach every branch in
 SBCL that can be reached. [MEASURES.md](kernel/tests/MEASURES.md) lists all of it.
 
@@ -118,15 +121,15 @@ Lisp. For ECL and CLISP that is Ubuntu 24.04's package.
 
 | Lisp | On the kernel | On the classic SERIES |
 |---|---|---|
-| SBCL 2.7.0 | All 778 pass | 765 pass, 13 skipped |
-| Clozure CL 1.14 | All 778 pass | 760 pass, 18 skipped |
-| CMUCL 21f | All 778 pass | 760 pass, 18 skipped |
-| ECL 21.2.1 | All 778 pass | 760 pass, 18 skipped |
-| CLISP 2.49.93+ | All 778 pass | 760 pass, 18 skipped |
-| ABCL 1.10.0 | All 778 pass | The tests don't load |
-| Clasp 3.0.1-432, nightly | All 778 pass | The tests don't load |
+| SBCL 2.7.0 | All 781 pass | 765 pass, 16 skipped |
+| Clozure CL 1.14 | All 781 pass | 760 pass, 21 skipped |
+| CMUCL 21f | All 781 pass | 760 pass, 21 skipped |
+| ECL 21.2.1 | All 781 pass | 760 pass, 21 skipped |
+| CLISP 2.49.93+ | All 781 pass | 760 pass, 21 skipped |
+| ABCL 1.10.0 | All 781 pass | The tests don't load |
+| Clasp 3.0.1-432, nightly | All 781 pass | The tests don't load |
 
-On the classic SERIES, 13 tests are skipped because they are about what only the kernel has.
+On the classic SERIES, 16 tests are skipped because they are about what only the kernel has.
 The five that only SBCL runs are of loops that never end there, and need SBCL's time limit.
 LispWorks and Allegro CL haven't been tried.
 

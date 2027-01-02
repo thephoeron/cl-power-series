@@ -130,3 +130,17 @@
   (expect-equal 60 (error-number-when-optimized
                     '(slet1 (total-of (numbers) "The sum." (collect-sum numbers) :trigger t)
                       (total-of (scan '(1 2)))))))
+
+(deftest operator-after-a-local-definition
+    (:suite definers-branches
+     :claim "a name that had an operator has it again after SLET1"
+     :tags (slet1))
+  (when (classic-p) (skip-trial)) ; that one has no operators to compare
+  (let ((operator (find-series-operator 'collect-sum)))
+    (expect-equal 2 (optimized '(slet1 (collect-sum (numbers) "The number of them."
+                                        (collect-length numbers)
+                                        :optimizer `(collect-length ,numbers)
+                                        :trigger t)
+                                 (collect-sum (scan '(1 2))))))
+    (expect-equal 3 (optimized '(collect-sum (scan '(1 2)))))
+    (expect-equal t (eq operator (find-series-operator 'collect-sum)))))

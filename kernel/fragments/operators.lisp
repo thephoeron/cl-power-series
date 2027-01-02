@@ -31,15 +31,20 @@
 method on OPERATOR-FUSED-FORM and one on APPLY-OPERATOR, and install an instance with (SETF
 FIND-SERIES-OPERATOR). With :RETURNS-SERIES NIL it's a collector."))
 
-  (defgeneric operator-fused-form (operator arguments &key environment &allow-other-keys)
+  (defgeneric operator-fused-form (operator arguments &key environment name &allow-other-keys)
     (:documentation "The form that stands for a call of OPERATOR on the forms ARGUMENTS, in a
 series expression. It's made of other operators of SERIES, and evaluates each of ARGUMENTS once.
-ENVIRONMENT is the lexical environment of the call."))
+ENVIRONMENT is the lexical environment of the call. NAME is the name of OPERATOR in the call, since
+it can have several."))
 
   (defgeneric apply-operator (operator arguments &key &allow-other-keys)
     (:documentation "The values of OPERATOR for ARGUMENTS, a list of series and other values. This
 is what calling OPERATOR as a function does, and what its name means where a series expression
-isn't optimized."))
+isn't optimized.
+
+In a method, the name of a collector begins a series expression. For an argument that gives
+warning 28, since only at run time is it known to be a series. Apply the collector's own object
+in its place, as in (APPLY (FIND-SERIES-OPERATOR 'COLLECT-SUM) ARGUMENTS)."))
 
   (defgeneric call-returns-series-p (operator call)
     (:documentation "True if CALL, a call of OPERATOR, returns a series."))
@@ -59,9 +64,9 @@ isn't optimized."))
       (prin1 (operator-name operator) stream)))
 
   (defmethod operator-fused-form ((operator series-operator) arguments
-                                  &key &allow-other-keys)
+                                  &key (name (operator-name operator)) &allow-other-keys)
     "An ordinary call, which blocks the optimization if a series is among the values."
-    `(cl:funcall (find-series-operator ',(operator-name operator)) ,@arguments))
+    `(cl:funcall (find-series-operator ',name) ,@arguments))
 
   (defmethod call-returns-series-p ((operator series-operator) call)
     "What OPERATOR says of all its calls."

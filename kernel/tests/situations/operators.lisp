@@ -17,12 +17,14 @@
 
 (defun user-operator-results (names arguments)
   "What the functions called NAMES in user-operators.lisp give for ARGUMENTS, as one list. The
-file is compiled and loaded first, as a user's would be."
+file is compiled and loaded first, as a user's would be, and SERIES has nothing to report."
+  (setf *last-series-error* nil)
   (let ((*standard-output* (make-broadcast-stream)))
     (uiop:with-temporary-file (:pathname output :type (pathname-type (compile-file-pathname "a")))
       (load (compile-file (asdf:system-relative-pathname "cl-power-series"
                                                          "kernel/tests/situations/user-operators.lisp")
                           :output-file output))))
+  (expect-equal nil *last-series-error*)
   (mapcar #'(lambda (name)
               (apply (find-symbol (symbol-name name) '#:series-kernel/user-operators) arguments))
           names))
@@ -181,6 +183,60 @@ file is compiled and loaded first, as a user's would be."
                                                (mapcar #'closer-mop:method-lambda-list
                                                        methods))))))))
     (expect-equal '(apply-operator operator-fused-form) (sort found #'string<))))
+
+(deftest operator-with-two-names
+    (:suite operators
+     :claim "a call by one name of an operator doesn't depend on its other name, also without a fused form"
+     :tags (find-series-operator operator-fused-form))
+  (when (classic-p) (skip-trial))
+  (both-ways-after
+   '(progn
+     (defclass labelled (series-operator)
+       ((label :initarg :label :reader label-of :documentation "What goes before the elements."))
+       (:default-initargs :returns-series nil)
+       (:metaclass closer-mop:funcallable-standard-class)
+       (:documentation "A list of a label and the elements."))
+     (defmethod apply-operator ((operator labelled) arguments &key &allow-other-keys)
+       "The list, without a loop."
+       (cons (label-of operator) (apply (find-series-operator 'collect) arguments))))
+   nil)
+  (flet ((define-names (last)
+           `(progn (setf (find-series-operator 'by-one-name) (make-instance 'labelled :label 'first))
+                   (setf (find-series-operator 'by-another) (find-series-operator 'by-one-name))
+                   (setf (find-series-operator 'by-one-name) ,last)
+                   nil)))
+    (dolist (last '((make-instance 'labelled :label 'second) nil))
+      (expect-equal '(first 1 2)
+                    (both-ways-after (define-names last) '(by-another (scan '(1 2)))))
+      (expect-equal '(first 1 2) (both-ways '(let ((x (scan '(1 2)))) (by-another x)))))))
+
+(deftest environment-of-an-operator
+    (:suite operators
+     :claim "the fused form is asked for with the lexical environment of the call"
+     :tags (operator-fused-form))
+  (when (classic-p) (skip-trial))
+  (expect-equal '(11 12)
+                (both-ways-after
+                 '(progn
+                   (defclass shifted (series-operator)
+                     ()
+                     (:metaclass closer-mop:funcallable-standard-class)
+                     (:documentation "The numbers plus what the local macro AMOUNT stands for."))
+                   (defmethod operator-fused-form ((operator shifted) arguments
+                                                   &key environment &allow-other-keys)
+                     "The form for a loop, with the amount put in."
+                     (destructuring-bind (numbers amount) arguments
+                       `(map-fn 'number #'(lambda (x) (+ x ,(macroexpand-1 amount environment)))
+                                ,numbers)))
+                   (defmethod apply-operator ((operator shifted) arguments &key &allow-other-keys)
+                     "The series, without a loop."
+                     (destructuring-bind (numbers amount) arguments
+                       (map-fn 'number #'(lambda (x) (+ x amount)) numbers)))
+                   (setf (find-series-operator 'shifted) (make-instance 'shifted)))
+                 '(macrolet ((amount () 10))
+                   (collect (shifted (scan '(1 2)) (amount))))))
+  (optimized '(macrolet ((amount () 10)) (collect (shifted (scan '(1 2)) (amount)))))
+  (expect-equal nil (calls-p '#:amount *last-series-loop*)))
 
 (deftest operators-of-the-kernel
     (:suite operators
