@@ -90,3 +90,62 @@
     (+dflow out in)
     (merge-frags from to)
     (expect-equal '(((setq a 1) (print b)) nil nil) (list (body to) (aux to) (prolog to)))))
+
+(defun part-list (node)
+  "The parts of NODE, as MAP-NODE goes through them."
+  (let ((parts '()))
+    (map-node #'(lambda (part) (push part parts)) node)
+    (nreverse parts)))
+
+(deftest walks-over-a-graph
+    (:suite fragments-branches
+     :claim "the walks over a fragment go through its parts and its ports, and through no other fragment"
+     :tags (map-node nmap-node nsubst-in-node nsublis-in-node node-contains-p))
+  (when (classic-p) (skip-trial)) ; that one goes through lists
+  (let* ((in (port 'b :series-var-p t :off-line-spot 'x :off-line-exit 'e))
+         (out (port 'a))
+         (from (fragment '() (list out) '((setq a 1))))
+         (to (fragment (list in) '() '((print b)) :code 'f :aux '(((c t))) :epilog '(g)
+                                                  :wrappers '((#'h :loop)) :alterable '((i j))
+                                                  :prolog '(((setq c 2))))))
+    (+dflow out in)
+    (nmap-node #'copy-tree to) ; the walks below alter it
+    (expect-equal '(f b t x e (((c t))) ((i j)) (((setq c 2))) ((print b)) (g) ((#'h :loop)))
+                  (part-list to))
+    (expect-equal '(t t t nil) (list (node-contains-p 'x to) (node-contains-p 'c to)
+                                     (node-contains-p 'x in) (node-contains-p 'a to)))
+    (expect-equal t (eq to (nsubst-in-node 'z 'b to)))
+    (expect-equal '(z ((print z)) a ((setq a 1)))
+                  (list (var in) (body to) (var out) (body from)))
+    (nsublis-in-node '((z . y) (x . w) (e . u) (g . v)) to)
+    (expect-equal '(y w u ((print y)) (v))
+                  (list (var in) (off-line-spot in) (off-line-exit in) (body to) (epilog to)))))
+
+(deftest copies-of-a-fragment
+    (:suite fragments-branches
+     :claim "a copy of a fragment shares no variable, port or link with it"
+     :tags (copy-node copy-fragment frag->list list->frag1))
+  (when (classic-p) (skip-trial)) ; that one copies lists
+  (let* ((a (make-symbol "A-1")) (b (make-symbol "B-2")) (x (make-symbol "X"))
+         (out (port a :series-var-p t))
+         (in (port b :series-var-p t :off-line-spot x))
+         (source (port 'c :series-var-p t))
+         (original (fragment (list in) (list out) `(,x (setq ,a (1+ ,b)))
+                             :code '(some code) :must-run t :impure :fun)))
+    (fragment '() (list source) '())
+    (+dflow source in)
+    (dolist (copy (list (copy-fragment original) (list->frag1 (frag->list original))))
+      (let* ((new-in (first (args copy))) (new-out (first (rets copy)))
+             (new-a (var new-out)) (new-b (var new-in)) (new-x (off-line-spot new-in)))
+        (expect-equal '("A-" "B-" "X-")
+                      (mapcar #'(lambda (symbol)
+                                  (string-right-trim "0123456789" (symbol-name symbol)))
+                              (list new-a new-b new-x)))
+        (expect-equal nil (intersection (list a b x) (list new-a new-b new-x)))
+        (expect-equal `(,new-x (setq ,new-a (1+ ,new-b))) (body copy))
+        (expect-equal (list t t nil nil :fun)
+                      (list (eq copy (fr new-in)) (eq copy (fr new-out)) (prv new-in) (nxts new-out)
+                            (impure copy)))))
+    (expect-equal '(some code) (code (copy-fragment original)))
+    (expect-equal t (must-run (copy-fragment original)))
+    (expect-equal (list source `(,x (setq ,a (1+ ,b)))) (list (prv in) (body original)))))

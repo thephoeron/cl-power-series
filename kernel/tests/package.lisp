@@ -13,7 +13,7 @@
   (:import-from #:cl-falsify #:expect-equal)
   (:export #:*tested-package* #:tested-symbol #:*series-readtable* #:use-series-syntax
            #:test-file #:*observer*
-           #:both-ways #:both-ways-after #:optimized #:unoptimized
+           #:both-ways #:both-ways-after #:values-of #:optimized #:unoptimized
            #:error-number #:error-number-when-optimized
            #:with-warning-number #:with-violation-number #:with-implicit-mapping
            #:error-number-with-implicit-mapping
@@ -23,7 +23,8 @@
 (defpackage #:series-kernel/tests
   (:documentation "The tests of the kernel.")
   (:use #:common-lisp #:series-kernel/test-support)
-  (:import-from #:cl-falsify #:defsuite #:deftest #:expect #:expect-equal #:expect-values #:skip-trial)
+  (:import-from #:cl-falsify #:defsuite #:deftest #:expect #:expect-equal #:expect-values #:skip-trial
+                #:with-factors #:booleans #:integers #:list-of)
   (:export #:kernel))
 
 (defpackage #:series-kernel/internal-tests
@@ -65,14 +66,18 @@
                    #:*fragl-1 #:2mapcan #:3mapcan #:annotate #:apply-literal-frag #:atom-or-car
                    #:aux-ordering #:bind-if #:bind-if* #:clean-tagbody #:codify
                    #:compiler-let-template #:compute-binds-and-decls #:decode-seq-type
-                   #:defs-1 #:delete1a #:deserialize-type #:detangle2 #:do-substitution
+                   #:defs-1 #:delete1a #:deserialize-type #:detangle2 #:do-substitution #:eoptif
                    #:find-alter-form #:find-alter-forms #:funcase #:name #:generator0 #:init-elem
                    #:install #:lift-out-vars #:lister-p #:m-&-r2 #:make-nullable
                    #:make-read-arg-completely #:merge-frags #:my-lambda-macro #:my-multi-setq #:nmerge
                    #:noverlap #:bag #:ordered-set #:null-or #:nullable-p #:off-line-merge #:on-line-merge
                    #:produces-optimizable-series #:rrs #:truefy-type
                    #:undefine-optimizable-series-fn #:variable-p #:worsen-purity #:wrap-code
-                   #:wrs)))
+                   #:wrs
+                   ;; These are the kernel's own, and not in the classic SERIES.
+                   #:copy-fragment #:frag->list #:list->frag1 #:map-node #:node-contains-p
+                   #:nmap-node #:nsublis-in-node #:nsubst-in-node #:rets #:var #:fr #:prv #:nxts #:impure #:must-run
+                   #:find-series-operator #:slet1)))
   (take-names '#:series-kernel/test-support switches)
   (dolist (package '(#:series-kernel/tests #:series-kernel/internal-tests))
     (funcall (tested-symbol '#:install) :pkg package :macro nil)

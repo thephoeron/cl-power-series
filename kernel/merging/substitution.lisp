@@ -49,7 +49,7 @@ the variables that it goes to, where that's sure to mean the same."
       (setq killable (not (null (nxts ret))))
       (dolist (arg (nxts ret))
         (cond ((and (not (off-line-spot arg))
-                    (not (contains-p (var arg) (rets (fr arg))))
+                    (notany #'(lambda (r) (node-contains-p (var arg) r)) (rets (fr arg)))
                     (cond ((or (and (eq-car code 'function) (symbolp (cadr code)))
                                (and (symbolp code) (null (symbol-package code))) ; gensyms
                                (keywordp code) ; keywords
@@ -61,7 +61,7 @@ the variables that it goes to, where that's sure to mean the same."
                                                      (list (prolog (fr arg))
                                                            (body (fr arg))
                                                            (epilog (fr arg))))))))
-               (nsubst code (var arg) (fr arg))
+               (nsubst-in-node code (var arg) (fr arg))
                (-dflow ret arg)
                (-arg arg))
               (t (setq killable nil))))

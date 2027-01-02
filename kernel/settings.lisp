@@ -73,6 +73,10 @@ time.")
   (defvar *in-series-expr* nil
     "The topmost series expression that is being processed, or NIL outside of one.")
 
+  (defvar *series-from-function-p* nil
+    "True while the call of a function is made a loop, where any argument can be a series that only
+run time shows. Then there's no warning 28.")
+
   (defvar *testing-errors* nil
     "True while a test runs that expects an error. Then ERS throws the number of the error to the
 tag :TESTING-ERRORS in place of signaling it.")

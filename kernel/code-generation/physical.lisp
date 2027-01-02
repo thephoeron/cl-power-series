@@ -232,7 +232,7 @@ true, or if the fragment needs that."
                           (prog1 (when (series-var-p a)
                                    (list* (var a) actual
                                           (add-physical-interface a)))
-                            (nsubst actual (var a) frag)))
+                            (nsubst-in-node actual (var a) frag)))
                       (args frag) actual-args)))
       (setf (args frag) nil)
       (if (or force-precompute? (wrappers frag)

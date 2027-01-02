@@ -3,12 +3,12 @@
 `tests/tools/measures.lisp` writes this file, and CI checks that it's up to date. The
 measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-comprehensive).
 
-- 764 tests
-- 84 exported names, `#Z` and `#M`, each with a test
+- 796 tests
+- 92 exported names, `#Z` and `#M`, each with a test
 - 6 situations, in which each operator has a test or a reason
 - 53 numbered messages, each caused by a test
-- 2185 of 2202 branch outcomes reached in SBCL, and a reason for each of the other 17
-- 31 faults of the original that tests show, in [FAULTS.md](../FAULTS.md)
+- 2463 of 2478 branch outcomes reached in SBCL, and a reason for each of the other 15
+- 32 faults of the original that tests show, in [FAULTS.md](../FAULTS.md)
 
 ## Names and situations
 
@@ -29,6 +29,7 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `*series-expression-cache*` | `series-expression-cache-keeps-expansions` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `*suppress-series-warnings*` | `suppress-series-warnings-hides-warnings` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `alter` | `alter-situations` | yes | yes | yes | yes | yes | yes |
+| `apply-operator` | `operators-that-a-user-adds` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `catenate` | `catenate-situations` | yes | yes | yes | yes | yes | yes |
 | `choose` | `choose-situations` | yes | yes | yes | yes | yes | yes |
 | `choose-if` | `choose-if-situations` | yes | yes | n/a | yes | yes | yes |
@@ -55,12 +56,14 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `collect-sum` | `collect-sum-situations` | yes | yes | n/a | yes | yes | yes |
 | `collecting-fn` | `collecting-fn-situations` | yes | yes | yes | yes | yes | yes |
 | `cotruncate` | `cotruncate-situations` | yes | yes | yes | yes | yes | yes |
+| `define-series-operator` | `operators-of-a-compiled-file` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `encapsulated` | `encapsulated-situations` | yes | yes | yes | yes | yes | yes |
 | `expand` | `expand-situations` | yes | yes | yes | yes | yes | yes |
 | `fgather-next` | `fgather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |
 | `fgather-result` | `fgather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |
 | `fgathering` | `fgathering-situations` | yes | yes | n/a | yes | yes | yes |
 | `fgatherlet` | `fgatherlet-situations` | yes | yes | n/a | yes | yes | yes |
+| `find-series-operator` | `operators-that-a-user-adds` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `gather-next` | `gather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |
 | `gather-result` | `gather-next-and-result-situations` | yes | yes | n/a | yes | yes | yes |
 | `gatherer` | `gatherer-situations` | yes | yes | n/a | yes | yes | yes |
@@ -78,6 +81,9 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `next-in` | `next-in-situations` | yes | yes | n/a | yes | yes | yes |
 | `next-out` | `next-out-situations` | n/a | yes | n/a | yes | yes | yes |
 | `off-line-port` | `off-line-port-is-allowed` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
+| `operator-fused-form` | `operators-that-a-user-adds` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
+| `operator-lambda-list` | `class-of-an-operator` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
+| `operator-name` | `name-of-an-operator` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `optimizable-series-function` | `optimizable-series-function-fuses` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `positions` | `positions-situations` | yes | yes | n/a | yes | yes | yes |
 | `previous` | `previous-situations` | yes | yes | n/a | yes | yes | yes |
@@ -100,6 +106,8 @@ measures are those of [the build plan](../../BUILD-PLAN.md#what-makes-the-tests-
 | `scan-symbols` | `scan-symbols-situations` | yes | yes | n/a | yes | yes | yes |
 | `series` | `series-situations` | n/a | yes | yes | yes | yes | yes |
 | `series-element-type` | `series-element-type-names-the-type` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
+| `series-operator` | `operator-in-a-loop` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
+| `series-operator-class` | `class-of-an-operator` | not an operator | not an operator | not an operator | not an operator | not an operator | not an operator |
 | `split` | `split-situations` | yes | yes | yes | yes | yes | yes |
 | `split-if` | `split-if-situations` | yes | yes | n/a | yes | yes | yes |
 | `spread` | `spread-situations` | yes | yes | yes | yes | yes | yes |
@@ -181,15 +189,13 @@ From `unreached.sexp`. Each is one way out of a test in the code, in SBCL's coun
 | `code-generation/variables` | `lift-out-vars` | then | `(listp x)` | The keys that it tests are the names of the variables, which are symbols. |
 | `definers/defs` | `defs-1` | then | `(symbolp body-code)` | The clause before this one has taken every symbol. |
 | `definers/defs` | `defs-1` | else | `(not (symbolp body-code))` | The clause before this one has taken every symbol. |
+| `definers/fragment-parts` | `expand-backquotes` | else | `(macro-function head)` | A backquote is a macro in SBCL. Where the reader makes a call of a function of it, there's nothing to expand. |
 | `library/collectors` | `collect` | else | `(and (consp seq-type) (consp (cadr seq-type)))` | The optimizer gets a quoted type here, or else it wouldn't know the length. Unoptimized calls take it, but their function is a copy that SB-COVER doesn't count. |
 | `library/collectors` | `collect` | else | `(consp seq-type)` | The optimizer gets a quoted type here, or else it wouldn't know the length. Unoptimized calls take it, but their function is a copy that SB-COVER doesn't count. |
 | `library/gatherers` | `gatherlet-1` | else | `(listp f)` | GATHERERIFY always ends in a list, a FUNCTION or a LOCALLY form. |
 | `library/gatherers` | `gatherlet-1` | else | `(listp f)` | GATHERERIFY always ends in a list, a FUNCTION or a LOCALLY form. |
 | `library/mapping` | `basic-collect-fn` | then | `(symbolp fun)` | Only the quoted expression of a function gets here, and COLLECT-FN needs a function. |
 | `library/mapping` | `basic-collect-fn` | else | `(symbolp fun)` | Only the quoted expression of a function gets here, and COLLECT-FN needs a function. |
-| `library/producing` | `protect-from-setq` | then | `(not (off-line-spot in))` | PRODUCING reads every input off-line; see its entry in FAULTS.md. |
-| `library/producing` | `protect-from-setq` | else | `(off-line-spot in)` | PRODUCING reads every input off-line; see its entry in FAULTS.md. |
-| `library/producing` | `basic-prod-form->frag-body` | then | `(and (eq state :prolog) (equal actions '((terminate-producing))))` | The function has already replaced every (TERMINATE-PRODUCING); see its entry in FAULTS.md. |
 | `library/scanners` | `scan` | else | `(eq *type* t)` | This part has the type SEQUENCE only, and DECODE-SEQ-TYPE gives that the element type T. |
 | `merging/substitution` | `do-substitution` | then | `(and (symbolp code) (null (symbol-package code)))` | Only constants and functions get here, and a symbol without a package is neither. |
 | `merging/substitution` | `do-substitution` | else | `(symbol-package code)` | Only constants and functions get here, and a symbol without a package is neither. |

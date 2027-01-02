@@ -54,8 +54,7 @@ set to it."
                      (if code
                          (setq code (delete last-form code))
                          (setq prologs (delete-last-prolog prologs)))
-                     (when (and (not (contains-p r code))
-                                (not (contains-p r prologs)))
+                     (when (not (contains-p r (list (cddr last-form) code prologs)))
                        (setq aux (delete-aux r aux)))
                      (setq rets (caddr last-form)))
                     (t (setq rets r))))

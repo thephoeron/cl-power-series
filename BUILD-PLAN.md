@@ -10,14 +10,15 @@ one pull request and one version. It starts as a draft only after Colin approves
 it, and no second pull request is open in this repository meanwhile. The novelty
 survey is done; see [SURVEY.md](SURVEY.md).
 
-**Status: M1 to M4 are released as 0.0.1 to 0.0.4, M5 is being built, and the rest is a
+**Status: M1 to M5 are released as 0.0.1 to 0.0.5, M6 is built, and the rest is a
 plan.** M1 to M15, but for M4, revise the plan approved with the pitch. M16 to M29 are new,
 and replace its list of later releases. The changes to what was approved are under
 [Choices](#choices). Colin settled them all on 2026-12-31 and approved M1, then had the split into modules moved forward from
 M3 to M2. So the missing tests went from M2 to M3. Colin approved the layout of the modules
 on the same day, and put a new M4, the faults that the missing tests showed, before
 everything else. Style and docstrings, once M4, became M5, and each later milestone moved
-up by one. Colin approved M5 on 2027-01-01. Every later milestone waits for his approval.
+up by one. Colin approved M5 on 2027-01-01 and M6 on 2027-01-02. Every later milestone waits
+for his approval.
 
 - [The releases](#the-releases)
 - [What was wrong or missing](#what-was-wrong-or-missing)
@@ -214,7 +215,7 @@ goes the same slow way.
 | Layer | Names | Arrives | Frozen | Tried first by |
 |---|---|---|---|---|
 | **1. SERIES** | The 84 names, the readers `#Z` and `#M`, `(series integer)`, and `series-kernel/compatibility` | 0.1.0 | **0.1.0** | The original tests, ported, and those added to them |
-| **2. The kernel's new names** | `feedback`, the classes of series and operators, the protocol for elements, scanning and collecting | 0.1.0 | **0.2.0** | Power series |
+| **2. The kernel's new names** | `feedback`, the classes of series and operators, the protocol for elements, scanning and collecting. Since 0.0.6: `define-series-operator`, `series-operator`, `series-operator-class`, `find-series-operator`, `operator-name`, `operator-lambda-list`, `operator-fused-form` and `apply-operator` | 0.1.0 | **0.2.0** | Power series |
 | **3. The base** | Rings, polynomials, expansions, `valuation`, `relaxed-product`, the checks | 0.2.0 | **0.3.0** | cl-p-adic 0.1, M1 to M4, or a stand-in in the tests if it hasn't got there |
 | **4. Polygons and quotient rings** | The rest of the valuation protocol, polygons, `quotient-ring` | 0.3.0 | **0.4.0** | The branch solver. cl-p-adic 0.2, if it exists by then |
 | **5. Everything else** | Operations on power series, branches, rational and D-finite functions, exponents, several variables, evaluation | 0.2.0 to 0.8.0 | **1.0.0** | The full review |
@@ -224,8 +225,8 @@ cl-modern-series on layer 1, cl-p-adic on layers 3 and 4. cl-time-series uses la
 well, in optional systems.
 
 **Names.** Those in the pitch's part 6 are approved. The other names here are working
-names, and each milestone's plan settles its own. 92 of them were compared with the
-exports of SERIES, alexandria, serapeum, closer-mop, iterate, cl-falsify, cl-isaac,
+names, and each milestone's plan settles its own. 92 of them, and the five that M6 adds, were
+compared with the exports of SERIES, alexandria, serapeum, closer-mop, iterate, cl-falsify, cl-isaac,
 hyperlattices and generalized-reference. One clashed: `compose`, with alexandria and
 serapeum, so composition is `compose-power-series`. A test repeats that comparison at
 every release.
@@ -244,7 +245,8 @@ with methods, except a reader or writer of a slot and the standard's own, has bo
 - Where a call is made for each element, as in reading element n, the milestone measures what the
   keyword arguments cost, and passes the speed gate with them.
 
-A test goes through every exported generic function and its methods, and looks for both.
+A test goes through every exported generic function and its methods, and looks for both. It's
+there since 0.0.6.
 
 ## Choices
 
@@ -301,18 +303,19 @@ one file. So **no two modules depend on each other**, and neither do two files.
 | `settings` | 1 | The switches, the special variables that the phases share, and the names of the redefined forms | 100 |
 | `utilities` | 7: `expansion`, `types`, `binding`, `sequences`, `forms`, `constants`, `declarations` | What knows nothing of series: number types, lists, taking code apart and building it, constant folding, declarations, and bindings that last while a form is expanded | 1060 |
 | `conditions` | 1 | The numbered errors, warnings and restriction violations | 60 |
-| `fragments` | 3: `structures`, `code`, `operations` | The structures `frag` and `sym`, their code, and joining, copying and linking them | 840 |
+| `fragments` | 4: `structures`, `code`, `operations`, `operators` | The classes `frag` and `sym`, their code, and joining, copying and linking them. The class of operators | 840 |
 | `walker` | 2: `macroexpansion`, `walk` | Macro expansion with renaming, and the walk over a form by templates | 310 |
 | `series-objects` | 1 | Physical series, image series, generators, and printing | 240 |
 | `graph` | 5: `types`, `fragmentation`, `special-forms`, `expressions`, `declarations` | Turning an expression into a graph of fragments, and the templates of the special forms | 490 |
 | `code-generation` | 4: `types`, `variables`, `loops`, `physical` | Turning a fragment into a loop, with its variables and their types, and the unfused form | 570 |
 | `merging` | 8: `coercion`, `substitution`, `dead-code`, `ports`, `on-line`, `off-line`, `splitting`, `phases` | The phases that make one fragment of a graph, and `mergify`, which runs them | 1220 |
-| `definers` | 3: `defs`, `defun`, `fragl` | `defS`, the series `defun`, and the forms that state a fragment | 410 |
+| `definers` | 6: `defs`, `operators`, `defun`, `fragl`, `fragment-parts`, `series-operators` | `defS`, how an operator gets its name, the series `defun`, the forms that state a fragment, and the definer of users' operators | 410 |
 | `library` | 10: `collectors`, `special-forms`, `mapping`, `iteration`, `alteration`, `scanners`, `transducers`, `gatherers`, `producing`, `literals` | Every series function and macro that users call | 3260 |
 | `installation` | 1 | `install`, and the feature | 50 |
 
 The lines are those of 0.0.2, without the notice at the head of each file. `expansion` is new in
-0.0.5, and not among them.
+0.0.5. The two files called `operators`, `fragment-parts` and `series-operators` are new in 0.0.6.
+They aren't among them.
 
 In this Hasse diagram a module stands above those it uses.
 
@@ -330,6 +333,7 @@ the files in them:
  (:module "utilities"
   :depends-on ("package")
   :components ((:file "types")
+               (:file "expansion")
                (:file "binding")
                (:file "sequences" :depends-on ("binding"))
                (:file "forms" :depends-on ("sequences"))
@@ -340,7 +344,8 @@ the files in them:
   :depends-on ("conditions")
   :components ((:file "structures")
                (:file "code" :depends-on ("structures"))
-               (:file "operations" :depends-on ("structures"))))
+               (:file "operations" :depends-on ("structures"))
+               (:file "operators")))
  (:module "walker"
   :depends-on ("fragments")
   :components ((:file "macroexpansion")
@@ -373,8 +378,11 @@ the files in them:
  (:module "definers"
   :depends-on ("merging")
   :components ((:file "defs")
+               (:file "operators" :depends-on ("defs"))
                (:file "defun" :depends-on ("defs"))
-               (:file "fragl")))
+               (:file "fragl")
+               (:file "fragment-parts" :depends-on ("fragl"))
+               (:file "series-operators" :depends-on ("operators" "fragment-parts"))))
  (:module "library"
   :depends-on ("definers")
   :components ((:file "collectors")
@@ -413,7 +421,7 @@ package for compatibility.
 - M4 changes only the definitions that a fault needs.
 - M5 brings one file at a time to the style guide.
 - M6 turns the two structures into classes in `fragments/structures`, and the operators in
-  `definers`.
+  `fragments/operators` and `definers`.
 - M7 replaces the series objects in `series-objects`, and touches `code-generation/physical`
   and `library/scanners`.
 - M8 adds `feedback` as a file in `library`.
@@ -773,25 +781,45 @@ definition lacks a docstring.
 
 ## M6. The graph in CLOS (0.0.6)
 
-*Done when* the loops are the same as before and the speed gate passes. *Risk:* 17
-original tests call seven internal functions, `make-frag` and `make-general-setq` among
-them, so these keep working on the new classes, or go to
-[Colin](#tests-of-internals).
+*Done when* the loops are the same as before, but for those of `producing`, and the speed gate
+passes. *Risk:* 17 original tests call seven internal functions, `make-frag` and
+`make-general-setq` among them, so these keep working on the new classes, or go to
+[Colin](#tests-of-internals). They do keep working, unchanged.
 
 ### F6.1 Fragments and ports
 
 - Turn both structures into classes, as in the trial, with generic functions
-  for the walks over them.
+  for the walks over them. They were lists, and a substitution in one went through its links too.
+  Now each method says which parts a walk goes through.
+- Keep `find-alter-form`, `gather-sanitize`, `slet1` and `slet*`, which nothing uses, as Colin
+  settled on 2027-01-02.
 
 ### F6.2 Operators
 
 - Make each operator a funcallable object that carries its fragment, through
-  `closer-mop`.
+  `closer-mop`. It takes the place of two entries on the property list of its name. The collectors
+  of SERIES stay macros, and their objects are the functions that `mapcar` can take.
 - Let users add an operator with a fused and an unfused form by methods. These take
   [later keyword arguments](#the-interface-and-when-it-freezes).
+- Give users a definer, `define-series-operator`, as Colin settled on 2027-01-02. Operators are
+  first-class: each has a class of its own, with a metaclass, and each is a function. So they're a
+  case where a definer is right, and not only shorter than a class and two methods. Its option
+  `:fused` makes the loop from other operators. `:fragment` states a new one, with a name for each
+  part that `fragl` takes by position. The code without a loop comes from the same option.
+- Make a user's collector a function with a compiler macro that begins the loop, so its name can go
+  to `mapcar`. Warning 28 isn't given for an argument of such a function.
 - Let the first input of `producing` pass in step with the loop where it can, so that its
-  loops get shorter.
-- Pass the speed gate.
+  loops get shorter. SERIES's documentation says that it does, so this is
+  [a fault](kernel/FAULTS.md#producing-whose-first-inputs-are-off-line) too.
+- Pass the speed gate. On 2027-01-02, in SBCL 2.7.0, the kernel took 0.87 to 1.01 times as long as
+  the original for three of the fused loops, 0.98 to 1.00 for unfused ones, 1.36 for macro expansion
+  and 1.01 for compilation. These compare the least times of three runs. The fourth fused loop, over
+  a vector of floats, took 1.18 there. Its machine code is the same as the original's, but for the
+  address of a function that it calls once before the loop. So ten compiled copies of it from each
+  side were timed in turns, in one image, 300 times each, as `tests/tools/copies.lisp` does. The
+  fastest copy took 2.63 ms on both sides, and the slowest 3.09 in the original and 3.12 in the
+  kernel. Copies of the same code differ by more than the gate, most likely with where they land in
+  memory, and the kernel's loop is as fast as the original's.
 
 ## M7. Series objects in CLOS (0.0.7)
 
@@ -1304,7 +1332,7 @@ says so in ECL 21.2.1, CLISP 2.49.93+, CCL 1.13 and ABCL 1.9.2.
 | Can cl-falsify hold the original tests? | SBCL | Yes. A script wrapped all 567, with their forms and values unchanged, and all passed on the original in 14 seconds |
 | What do the original tests leave out? | SBCL | 12 of 84 exported names, 3 of 51 numbered messages, and 336 of 2040 branch outcomes, as in the pitch |
 | Can a class be both a power series and a series object that is a structure? | SBCL, ECL, CLISP, CCL, ABCL | No, an error on all five. Between two standard classes it works on all five |
-| Can an operator be called like a function and carry its fragment? | The same five | Yes |
+| Can an operator be called like a function and carry its fragment? | The same five | Yes. M6 has since found the same on Clasp, and on CMUCL with a lambda form of its own |
 | Do definitions that refer to each other fuse? | SBCL | Yes: sine and cosine through one delay for both, written by hand on the original SERIES, gave one loop, no warning, and 60 right terms |
 | Does one protocol serve all the needs above? | SBCL, ECL, CLISP, CCL | Yes, 13 checks of 13: mutual definitions, matrix coefficients, numbers that may be 0, a prime field's integral, a float exponent, √2 in ℤ₇ to 60 digits, causality, and polygons with lower bounds and rational valuations. Naive products only |
 | What does unboxed storage save? | SBCL | Over 10⁶ double floats: a block read in 0.7 ms against 2.6, one element for each call no faster (17 ms against 13). Filling the vector allocated 33 MB either way, probably because a generic call boxes every float that it is given. So writing needs blocks as much as reading does |

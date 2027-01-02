@@ -73,21 +73,21 @@ as well."
   "The fragment of a SETQ of the variable VAR to EXP."
   (my-multi-setq (list var) exp `(setq ,var ,exp)))
 
-(setf (get 'setq 'series-optimizer) #'setq-opt)
-
-(setf (get 'setq 'returns-series) #'no)
+(record-kernel-operator 'setq #'setq-opt #'no :returns-series nil)
 
 (cl:defun multiple-value-setq-opt (vars exp)
   "The fragment of a MULTIPLE-VALUE-SETQ of the variables VARS to EXP."
   (my-multi-setq vars exp `(multiple-value-setq ,vars ,exp)))
 
-(setf (get 'multiple-value-setq 'series-optimizer) #'multiple-value-setq-opt)
+(record-kernel-operator 'multiple-value-setq #'multiple-value-setq-opt #'no :returns-series nil)
 
-(setf (get 'multiple-value-setq 'returns-series) #'no)
+(record-kernel-operator 'generator #'generator-check #'no
+                        :returns-series nil
+                        :unfused #'generator)
 
 (cl:defun produces-optimizable-series (original-code)
   "True if ORIGINAL-CODE returns a series that can be part of a loop."
-  (cl:let ((flag t) pred (code original-code))
+  (cl:let ((flag t) operator (code original-code))
     (loop
       (cond ((not (and flag (consp code) (symbolp (car code))))
              (return nil))
@@ -96,9 +96,9 @@ as well."
             ((eq (car code) 'the)
              (return (produces-optimizable-series (caddr code))))
             (t
-             (setq pred (get (car code) 'returns-series))
-             (cond (pred
-                    (return (cl:funcall pred code)))
+             (setq operator (find-series-operator (car code)))
+             (cond (operator
+                    (return (call-returns-series-p operator code)))
                    ((not-expr-like-special-form-p (car code))
                     (return nil))
                    ((not (macro-function (car code)))
@@ -108,11 +108,12 @@ as well."
                       (setq code (iterative-copy-tree code)))
                     (multiple-value-setq (code flag) (macroexpand-1 code *env*)))))))))
 
-;; What an unoptimized FUNCALL is.  Collectors are macros, so nothing can call one.
+;; What an unoptimized FUNCALL is.  The collectors of SERIES are macros, so nothing can call
+;; one.
 (defmacro funcall-by-name (function &rest expr-list)
   "Call FUNCTION on the values of EXPR-LIST, also when it's the name of a collector."
   (if (and (eq-car function 'function) (symbolp (cadr function))
-           (get (cadr function) 'series-optimizer))
+           (find-series-operator (cadr function)))
       (cons (cadr function) expr-list)
       `(cl:funcall ,function ,@expr-list)))
 
@@ -123,7 +124,7 @@ becomes part of it, and so does an operator of SERIES, a collector too."
   funcall-by-name
   :optimizer
   (cond ((and (eq-car function 'function) (symbolp (cadr function))
-              (get (cadr function) 'series-optimizer))
+              (find-series-operator (cadr function)))
          (cons (cadr function) expr-list))
         ((not (simple-quoted-lambda function))
          (list* 'cl:funcall function expr-list))
@@ -136,13 +137,13 @@ becomes part of it, and so does an operator of SERIES, a collector too."
   (cl:let* ((function (my-macroexpand (cadr call)))
             (expr-list (cddr call)))
     (or (and (eq-car function 'function) (symbolp (cadr function))
-             (get (cadr function) 'series-optimizer))
+             (find-series-operator (cadr function)))
         (and (simple-quoted-lambda function)
              (some #'produces-optimizable-series expr-list))))
   :discriminator
   (cl:let* ((function (my-macroexpand (cadr call))))
     (or (and (eq-car function 'function) (symbolp (cadr function))
-             (get (cadr function) 'series-optimizer))
+             (find-series-operator (cadr function)))
         (and (simple-quoted-lambda function)
              (produces-optimizable-series
               (car (last (simple-quoted-lambda-body function))))))))
@@ -218,11 +219,7 @@ expression a value can be a series."
   :trigger (produces-optimizable-series (caddr call))
   :discriminator (produces-optimizable-series (car (last call))))
 
-(setf (get 'cl:multiple-value-bind 'series-optimizer)
-      (get 'multiple-value-bind 'series-optimizer))
-
-(setf (get 'cl:multiple-value-bind 'returns-series)
-      (get 'multiple-value-bind 'returns-series))
+(record-series-operator 'cl:multiple-value-bind (find-series-operator 'multiple-value-bind))
 
 ;; EXTENSION
 (defS let (pairs &rest body)
@@ -244,9 +241,7 @@ variable can be a series."
       (return t)))
   :discriminator (produces-optimizable-series (car (last call))))
 
-(setf (get 'cl:let 'series-optimizer) (get 'let 'series-optimizer))
-
-(setf (get 'cl:let 'returns-series) (get 'let 'returns-series))
+(record-series-operator 'cl:let (find-series-operator 'let))
 
 ;; EXTENSION
 (defS let* (pairs &rest body)
@@ -269,6 +264,4 @@ expression the value of a variable can be a series."
       (return t)))
   :discriminator (produces-optimizable-series (car (last call))))
 
-(setf (get 'cl:let* 'series-optimizer) (get 'let* 'series-optimizer))
-
-(setf (get 'cl:let* 'returns-series) (get 'let* 'returns-series))
+(record-series-operator 'cl:let* (find-series-operator 'let*))

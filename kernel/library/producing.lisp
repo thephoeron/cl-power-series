@@ -91,7 +91,8 @@ PROPAGATIONS are the pairs of input and output that the declarations name."
 (cl:defun basic-prod-form->frag-body (forms input-alist series-output-alist)
   "FORMS, the statements of the TAGBODY in a PRODUCING form, as the body of a fragment. The alists
 have the ports for the variables. This says for each port that it carries a series, and where it's
-off-line."
+off-line. An input that is read before anything else passes in step with the loop, if it ends the
+form when it runs out."
   (setq forms ; this replaces the form in quoted lists too
         (subst `(go ,end) `(terminate-producing) forms :test #'equal))
   (cl:let ((revbody nil)
@@ -107,13 +108,14 @@ off-line."
                             (cl:let* ((source (cadr from))
                                       (arg (cdr (assoc source input-alist)))
                                       (actions (cddr from))
+                                      (ends-p (equal actions `((go ,end))))
                                       (e (new-var 'ee))
                                       (d (new-var 'dd))
                                       (-x- (new-var '-xxx-)))
                               (setf (series-var-p arg) t)
-                              (cond ((and (eq state :prolog)
-                                          (equal actions '((terminate-producing)))))
-                                    ((equal actions '((terminate-producing)))
+                              (cond ((and ends-p (eq state :prolog)) ; it's on-line
+                                     nil)
+                                    (ends-p
                                      (setf (off-line-spot arg) -x-) (push -x- revbody))
                                     (t (setq state :middle)
                                      (setf (off-line-spot arg) -x-)
@@ -267,7 +269,10 @@ before the evaluation of the body begins and can be used in any way desired in t
 if an input variable is associated with a series, then the variable is given a generator
 corresponding to this series as its initial value.  The only valid way to use the variable in the
 body is in a call on NEXT-IN, of the form (SETQ var (NEXT-IN input {action}*)), and there can be
-only one such call for it.
+only one such call for it.  Once the actions have been executed, that call mustn't be reached again.
+
+An input is on-line, so that it passes in step with the loop, if that call comes before everything
+but other such calls, and its only action is (TERMINATE-PRODUCING).  Any other input is off-line.
 
 The body ends when it evaluates (TERMINATE-PRODUCING)."
   non-opt-producing

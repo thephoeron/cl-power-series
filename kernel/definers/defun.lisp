@@ -75,7 +75,7 @@ declared IGNORE, and OUTS the number of values, or NIL if it isn't declared."
                                (setf (prv arg) nil)
                                (dolist (a (cdr (nxts ret)))
                                  ;; input used more than once.
-                                 (nsubst (var arg) (var a) (fr a)))
+                                 (nsubst-in-node (var arg) (var a) (fr a)))
                                (list arg)))))
                   arg-frag-rets arglist))
     (dolist (e type-alist)
@@ -163,8 +163,9 @@ body, and true. If a restriction is violated, those of DEFINER, an ordinary defi
 (cl:defun undefine-optimizable-series-fn (name)
   "Make NAME, which is returned, an operator that isn't of SERIES."
   (when (symbolp name)
-    (remprop name 'series-optimizer)
-    (remprop name 'returns-series))
+    (when (collector-function-p name)
+      (setf (compiler-macro-function name) nil))
+    (remprop name 'series-operator))
   name)
 
 ;; EXTENSION

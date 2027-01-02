@@ -7,9 +7,9 @@
 
 (asdf:defsystem "cl-power-series"
   :description "Formal power series on a modernized SERIES. Only the kernel is there yet."
-  :version "0.0.5"
+  :version "0.0.6"
   :author "Claude (Anthropic)"
-  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
+  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@me.com>"
   :license "MIT"
   :homepage "https://github.com/thephoeron/cl-power-series"
   :source-control (:git "https://github.com/thephoeron/cl-power-series.git")
@@ -18,10 +18,11 @@
 
 (asdf:defsystem "cl-power-series/kernel"
   :description "Richard C. Waters's SERIES 2.2.11 in a package of its own, to be modernized step by step."
-  :version "0.0.5"
+  :version "0.0.6"
   :author "Richard C. Waters, Fernando D. Mato Mira, Raymond Toy and others; Claude (Anthropic) from 2026"
-  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
+  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@me.com>"
   :license "M.I.T.'s own permissive notice, in kernel/LICENSE"
+  :depends-on ("closer-mop")
   :pathname "kernel/"
   :in-order-to ((asdf:test-op (asdf:test-op "cl-power-series/kernel/tests")))
   :components
@@ -41,7 +42,8 @@
     :depends-on ("conditions")
     :components ((:file "structures")
                  (:file "code" :depends-on ("structures"))
-                 (:file "operations" :depends-on ("structures"))))
+                 (:file "operations" :depends-on ("structures"))
+                 (:file "operators")))
    (:module "walker"
     :depends-on ("fragments")
     :components ((:file "macroexpansion")
@@ -74,8 +76,11 @@
    (:module "definers"
     :depends-on ("merging")
     :components ((:file "defs")
+                 (:file "operators" :depends-on ("defs"))
                  (:file "defun" :depends-on ("defs"))
-                 (:file "fragl")))
+                 (:file "fragl")
+                 (:file "fragment-parts" :depends-on ("fragl"))
+                 (:file "series-operators" :depends-on ("operators" "fragment-parts"))))
    (:module "library"
     :depends-on ("definers")
     :components ((:file "collectors")
@@ -93,9 +98,9 @@
 
 (asdf:defsystem "cl-power-series/kernel/tests"
   :description "The tests of the kernel in cl-falsify: all 567 of SERIES's own, ported, and those that they leave out."
-  :version "0.0.5"
+  :version "0.0.6"
   :author "Claude (Anthropic), from the tests of SERIES by Richard C. Waters and others"
-  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@protonmail.com>"
+  :maintainer "\"the Phoeron\" Colin J.E. Lupton <thephoeron@me.com>"
   :license "MIT, and M.I.T.'s own permissive notice for the ported tests"
   :depends-on ("cl-power-series/kernel" "cl-falsify")
   :pathname "kernel/tests/"
@@ -126,7 +131,11 @@
                              (:file "mapping")
                              (:file "alteration")
                              (:file "generators")
-                             (:file "literals")))
+                             (:file "literals")
+                             (:file "operators")
+                             (:static-file "user-operators.lisp")
+                             (:file "definer")
+                             (:static-file "defined-operators.lisp")))
                (:file "messages")
                (:file "boundaries")
                (:module "branches"

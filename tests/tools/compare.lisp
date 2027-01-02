@@ -111,8 +111,12 @@ test in a package that both sides have."
       (dolist (test (funcall (find-symbol "LIST-TESTS" '#:cl-falsify)))
         (setf name (funcall (find-symbol "TEST-NAME" '#:cl-falsify) test))
         (let ((report (funcall (find-symbol "RUN" '#:cl-falsify) name :print nil :seed 1 :replay nil)))
-          (format out "~a~c~:[failed~;passed~]~%" name #\Tab
-                  (funcall (find-symbol "REPORT-PASSED-P" '#:cl-falsify) report)))))))
+          (format out "~a~c~a~%" name #\Tab
+                  (cond ((not (funcall (find-symbol "REPORT-PASSED-P" '#:cl-falsify) report)) "failed")
+                        ((plusp (getf (funcall (find-symbol "REPORT-COUNTS" '#:cl-falsify) report)
+                                      :skipped 0))
+                         "skipped")
+                        (t "passed"))))))))
 
 (defparameter *measured*
   '(("fused: sum of chosen squares" 20
@@ -203,6 +207,15 @@ macro expansion and the compilation of the forms in the tests of the function li
 ;;; ------------------------------------------------------------------
 ;;; In the image that compares
 
+(defun file-lines (file)
+  "The lines of FILE."
+  (with-open-file (in file :external-format :utf-8)
+    (loop for line = (read-line in nil) while line collect line)))
+
+(defun output-file (file)
+  "The file for what an image prints whose results go to FILE."
+  (merge-pathnames (make-pathname :type "log") file))
+
 (defun side-program (side job file)
   "Start an image that loads SIDE and does JOB, with FILE for its results."
   (uiop:launch-program
@@ -213,23 +226,23 @@ macro expansion and the compilation of the forms in the tests of the function li
                                   (sb-posix:setenv \"COMPARE_FILE\" ~s 1))"
                           side job (namestring file))
          "--load" (namestring *this-file*))
-   :output nil :error-output nil))
+   :output (output-file file) :error-output :output))
 
-(defun finish (program side)
-  "Wait for PROGRAM, and stop when it failed."
-  (let ((code (uiop:wait-process program)))
+(defun finish (program side file)
+  "Wait for PROGRAM, the image with SIDE whose results go to FILE. When it failed, print the end of
+its output, and stop."
+  (let ((code (uiop:wait-process program))
+        (output (output-file file)))
     (unless (eql code 0)
-      (error "The image with the ~a ended with ~d." side code))))
+      (format t "~&The end of ~a:~%~{  ~a~%~}" (namestring output) (last (file-lines output) 40))
+      (finish-output)
+      (error "The image with the ~a ended with ~d." side code))
+    (delete-file output)))
 
 (defun result-file (side job)
   "A file for the results of JOB in the image with SIDE."
   (merge-pathnames (format nil "series-~a-~a-~36r.txt" side job (random (expt 36 6) (make-random-state t)))
                    (uiop:temporary-directory)))
-
-(defun file-lines (file)
-  "The lines of FILE."
-  (with-open-file (in file :external-format :utf-8)
-    (loop for line = (read-line in nil) while line collect line)))
 
 (defun fields (line)
   "The parts of a LINE of a trace."
@@ -245,6 +258,13 @@ macro expansion and the compilation of the forms in the tests of the function li
         ;; The line that says whether the test passed has two fields.
         (when (= (length fields) 4)
           (setf (rest (first tests)) (append (rest (first tests)) (list (rest fields)))))))))
+
+(defun tests-that (did lines)
+  "The names of the tests that, by the LINES of a trace, DID what this string says."
+  (loop for line in lines
+        for (name result . rest) = (fields line)
+        when (and (null rest) (string= did result))
+          collect name))
 
 (defun differences (classic kernel)
   "What differs between two lists that BY-TEST makes: lists of the test, the number of the
@@ -287,7 +307,7 @@ Returns true when there's neither."
   (let* ((sides '("classic" "kernel"))
          (files (mapcar (lambda (side) (result-file side "trace")) sides))
          (programs (mapcar (lambda (side file) (side-program side "trace" file)) sides files)))
-    (mapc #'finish programs sides)
+    (mapc #'finish programs sides files)
     (destructuring-bind (classic kernel) (mapcar #'file-lines files)
       (mapc #'delete-file files)
       (let* ((runs (count-if (lambda (line) (> (count #\Tab line) 1)) classic))
@@ -295,11 +315,17 @@ Returns true when there's neither."
                                     (let ((parts (fields line)))
                                       (or (< (length parts) 4) (string= (third parts) "COMMON-LISP:NIL"))))
                                   classic))
-             (failures (count-if (lambda (line) (search (format nil "~cfailed" #\Tab) line))
-                                 (append classic kernel))))
+             (failures (length (tests-that "failed" (append classic kernel))))
+             ;; What the classic doesn't have is tested in the kernel alone.
+             (new (set-difference (tests-that "skipped" classic) (tests-that "skipped" kernel)
+                                  :test #'string=)))
         (format t "~&~d forms run in both, with ~d loops, in ~d tests, of which ~d failed on a side.~%"
                 runs loops (- (length classic) runs) failures)
-        (and (check-differences (differences (by-test classic) (by-test kernel)))
+        (format t "~d of the tests are about what only the kernel has.~%" (length new))
+        (and (check-differences
+              (differences (remove-if (lambda (test) (member (first test) new :test #'string=))
+                                      (by-test classic))
+                           (by-test kernel)))
              (zerop failures) (plusp runs))))))
 
 (defun compare-measures (rounds)
@@ -311,7 +337,7 @@ Returns true when there's neither."
           do (dolist (position (if (evenp round) '(0 1) '(1 0)))
                (let* ((side (nth position sides))
                       (file (result-file side "measure")))
-                 (finish (side-program side "measure" file) side)
+                 (finish (side-program side "measure" file) side file)
                  (push (with-standard-io-syntax (uiop:read-file-form file)) (nth position results))
                  (delete-file file))))
     (format t "~&~%Least times of ~d rounds in turns; ratios are kernel to classic. The gate: time 1.05 for

@@ -46,8 +46,6 @@
             p1)
         p2))
 
-  ;; Many of the functions in this file depend on the fact that frags and syms
-  ;; are list structures, whose parts the standard puts in the order of the slots.
   (cl:defun merge-frags (frag1 frag2)
     "FRAG2, with everything of FRAG1 put before its own. This alters both fragments."
     (when (must-run frag1) (setf (must-run frag2) t))
@@ -113,33 +111,37 @@
              found))
       (setq found (find-gensyms (car tt) found))))
 
-  (cl:defun copy-ptrs (sym frag)
-    "Give the port SYM pointers of its own: to FRAG, and to no other port."
-    (setf (back-ptrs sym) (make-array 2))
-    (setf (nxts sym) nil)
-    (setf (fr sym) frag))
+  (cl:defun node-gensyms (node)
+    "The uninterned symbols in the parts of NODE."
+    (cl:let ((found nil))
+      (map-node #'(lambda (part)
+                    (setq found (find-gensyms part found)))
+                node)
+      found))
 
   (cl:defun copy-fragment (frag)
     "A copy of FRAG with variables and labels of its own, and without links."
     (cl:let* ((alist (mapcar #'(lambda (v) (cons v (gensym (root v))))
-                             (find-gensyms frag)))
-              (new-frag (list* 'frag (code frag)
-                               (nsublis alist (iterative-copy-tree (cddr frag))))))
-      (dolist (a (args new-frag))
-        (copy-ptrs a new-frag))
-      (dolist (r (rets new-frag))
-        (copy-ptrs r new-frag))
-      new-frag))
+                             (node-gensyms frag)))
+              (new-frag (nmap-node #'(lambda (part)
+                                       (nsublis alist (iterative-copy-tree part)))
+                                   (copy-node frag))))
+      (annotate (code frag) new-frag)))
+
+  (cl:defun sym->list (sym)
+    "The list from which LIST->SYM makes a port like SYM."
+    (list (var sym) (series-var-p sym) (off-line-spot sym) (off-line-exit sym)))
 
   (cl:defun frag->list (frag)
     "A list from which LIST->FRAG1 makes copies of FRAG. It starts with the symbols that each copy
 gets anew."
-    (setq frag (copy-list frag))
-    (setf (rets frag) (copy-tree (mapcar #'cddr (rets frag))))
-    (setf (args frag) (copy-tree (mapcar #'cddr (args frag))))
-    (cl:let ((gensyms (find-gensyms frag)))
+    (cl:let ((gensyms (node-gensyms frag)))
       (sublis (mapcar #'(lambda (v) (cons v (new-var (root v)))) gensyms)
-              (cons gensyms (iterative-copy-tree (cddddr frag))))))
+              (cons gensyms
+                    (iterative-copy-tree
+                     (list (mapcar #'sym->list (args frag)) (mapcar #'sym->list (rets frag))
+                           (aux frag) (alterable frag) (prolog frag) (body frag) (epilog frag)
+                           (wrappers frag) (impure frag)))))))
 
   (cl:defun root (symbol)
     "The name of SYMBOL up to its first hyphen, or with a hyphen added, for naming a new variable
@@ -162,12 +164,14 @@ off-line."
   (cl:defun list->frag1 (list)
     "The fragment that LIST describes, as FRAG->LIST makes it, and an alist from the symbols in LIST
 to the new ones."
-    (cl:let* ((alist (mapcar #'(lambda (v) (cons v (gensym (root v)))) (pop list)))
-              (frag (list* 'frag :|| 0 nil
-                           (nsublis alist (iterative-copy-tree list)))))
-      (setf (args frag) (mapcar #'(lambda (s) (list->sym s frag)) (args frag)))
-      (setf (rets frag) (mapcar #'(lambda (s) (list->sym s frag)) (rets frag)))
-      (values frag alist)))
+    (cl:let ((alist (mapcar #'(lambda (v) (cons v (gensym (root v)))) (pop list))))
+      (destructuring-bind (&optional args rets aux alterable prolog body epilog wrappers impure)
+          (nsublis alist (iterative-copy-tree list))
+        (cl:let ((frag (make-frag :aux aux :alterable alterable :prolog prolog :body body
+                                  :epilog epilog :wrappers wrappers :impure impure)))
+          (setf (args frag) (mapcar #'(lambda (s) (list->sym s frag)) args))
+          (setf (rets frag) (mapcar #'(lambda (s) (list->sym s frag)) rets))
+          (values frag alist)))))
 
   (cl:defun list->frag (list)
     "As LIST->FRAG1, for a LIST whose auxiliary variables and prolog aren't in blocks."
@@ -178,8 +182,7 @@ to the new ones."
 
   ;; Special form for defining series functions directly in the internal
   ;; form. The various variables and the exit label must be unique in
-  ;; the body. The exit label must be END.  Also everything is arranged
-  ;; just as it is in an actual frag structure.
+  ;; the body. The exit label must be END.
 
   (cl:defun literal-frag (stuff)
     "The fragment that STUFF describes, which is a list of its args, rets, auxiliary variables,

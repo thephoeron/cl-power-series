@@ -6,7 +6,8 @@
 ;;;; Checks that each file of the kernel needs only what its system definition says.  Each
 ;;;; is compiled in a new image, where only the files that it depends on are loaded, and
 ;;;; those that they depend on.  A warning there, such as one about an undefined function,
-;;;; variable or macro, means that a dependency is missing.  With Quicklisp loaded, from
+;;;; variable or macro, means that a dependency is missing.  The libraries that the kernel
+;;;; uses are loaded in all of them.  With Quicklisp loaded, from
 ;;;; the root of the repository:
 ;;;;   sbcl --non-interactive --load tests/tools/isolation.lisp
 ;;;; It prints ISOLATION-PASSED when no file has a warning, and exits with 1 otherwise.
@@ -23,6 +24,12 @@
 
 (pushnew (merge-pathnames "../../" (make-pathname :name nil :type nil :defaults *this-file*))
          asdf:*central-registry* :test #'equal)
+
+(defun load-libraries ()
+  "Load the systems that the kernel depends on."
+  (handler-bind ((warning #'muffle-warning))
+    (dolist (name (asdf:system-depends-on (asdf:find-system "cl-power-series/kernel")))
+      (uiop:symbol-call '#:ql '#:quickload name :silent t))))
 
 (defun files (component)
   "The source files in COMPONENT, in the order of the system definition."
@@ -76,6 +83,9 @@
   (multiple-value-bind (output errors code)
       (uiop:run-program (list sb-ext:*runtime-pathname* "--noinform" "--no-sysinit" "--no-userinit"
                               "--non-interactive" "--eval" "(require :asdf)"
+                              "--load" (uiop:native-namestring
+                                        (merge-pathnames "setup.lisp" (symbol-value
+                                                                       (find-symbol "*QUICKLISP-HOME*" '#:ql))))
                               "--load" (uiop:native-namestring *this-file*))
                         :output :string :error-output :output :ignore-error-status t
                         :environment (append (list (format nil "ISOLATED_FILE=~a" (file-name file)))
@@ -87,6 +97,7 @@
 
 (defun main ()
   "Check every file, or the one that ISOLATED_FILE names in this image."
+  (load-libraries)
   (let ((name (uiop:getenvp "ISOLATED_FILE")))
     (if name
         (check-file name)

@@ -98,7 +98,7 @@ SYMBOL-MACROLET form and the Lisp has a walker that does this. Else, CODE itself
 an ordinary function, or a fragment. Operators of SERIES become fragments here."
   (cl:let ((code original-code))
     (setq code (expand-macrolet code))
-    (cl:let ((flag (not (frag-p original-code))) head temp)
+    (cl:let ((flag (not (frag-p original-code))) head operator temp)
       (loop
         (when (not (and flag (consp code)))
           (return code))
@@ -111,26 +111,36 @@ an ordinary function, or a fragment. Operators of SERIES become fragments here."
         (when (not (symbolp (setq head (car code))))
           (return code))
         (loop
-          (when (not (get (setq head (car code)) 'series-optimizer))
+          ;; An operator of a user's can become a variable, or a call of a LAMBDA expression.
+          (when (or (atom code)
+                    (not (symbolp (car code)))
+                    (not (setq operator (find-series-operator (car code)))))
             (return nil))
           (when (not *in-series-expr*)
             (when (and *not-straight-line-code*
-                       (cl:funcall (get head 'returns-series) code))
+                       (call-returns-series-p operator code))
               (rrs 20 "~%Not straight-line code~%" *not-straight-line-code*))
             (return nil))
           (cl:let ((*call* code))
-            (setq code (expand-macrolet (apply (get head 'series-optimizer) (cdr code))))))
-        (when (frag-p code)
-          (annotate original-code code)
-          (return code))
-        (when (get (car code) 'scan-template)
-          (return code))
-        ;; protects from any macro side-effects
-        (when (eq code original-code)
-          (setq code (expand-macrolet (iterative-copy-tree code))))
-        (multiple-value-setq (code flag)
-          (macroexpand-1 code *env*))
-        (setq code (expand-macrolet code))))))
+            (setq code (expand-macrolet
+                        (operator-fused-form operator (cdr code)
+                                             :environment *env*
+                                             :name (car code))))))
+        (when (atom code)
+          (return (annotate original-code code)))
+        (when (symbolp (car code))
+          (when (get (car code) 'scan-template)
+            (return code))
+          ;; protects from any macro side-effects
+          (when (eq code original-code)
+            (setq code (expand-macrolet (iterative-copy-tree code))))
+          (multiple-value-setq (code flag)
+            ;; The compiler would do this for a collector later, when the macros in the call have
+            ;; made loops of their own already.
+            (if (collector-function-p (car code))
+                (values (cl:funcall (compiler-macro-function (car code)) code *env*) nil)
+                (macroexpand-1 code *env*)))
+          (setq code (expand-macrolet code)))))))
 
 ;; LAMBDA forms and SETQ have functions of their own in the place of macros.
 ;; PSETQ is a macro already.

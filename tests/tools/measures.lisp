@@ -167,7 +167,11 @@
                                             (,(kernel-symbol '#:abbreviated-map-fn-reader) . "#M")))
           for own = (remove-if-not (lambda (test) (member name (test-tags test) :test #'string=)) tests)
           for found = (mapcan #'situations-tested own)
-          for operator = (find-if-not (lambda (test) (string= (test-file test) "situations/names.lisp"))
+          for operator = (find-if-not (lambda (test)
+                                        (member (test-file test)
+                                                '("situations/names.lisp" "situations/operators.lisp"
+                                                  "situations/definer.lisp")
+                                                :test #'string=))
                                       own)
           do (when (null own)
                (problem "no test for the name ~a" written))

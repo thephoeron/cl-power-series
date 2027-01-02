@@ -29,7 +29,7 @@
 (cl:defun series-coerce (a)
   "Let the input A take a value that isn't a series, the same one in every cycle."
   (when (off-line-spot a)
-    (nsubst nil (off-line-spot a) (fr a)))
+    (nsubst-in-node nil (off-line-spot a) (fr a)))
   (setf (series-var-p a) nil))
 
 (cl:defun add-dummy-source-frag (frag)
@@ -72,8 +72,9 @@ violation."
                        (code (fr aa)))))))
           (when (and (not (series-var-p ret)) (series-var-p a))
             (cond (*series-implicit-map* (series-coerce a))
-                  (t (wrs 28 nil "~%Non-series to series data flow from:~%"
-                          (code (fr ret)) "~%to:~%" (code (fr a)))
+                  (t (unless *series-from-function-p*
+                       (wrs 28 nil "~%Non-series to series data flow from:~%"
+                            (code (fr ret)) "~%to:~%" (code (fr a))))
                    (add-physical-interface a))))))
       ;; Every series input can have got a physical interface.
       (maybe-de-series f))

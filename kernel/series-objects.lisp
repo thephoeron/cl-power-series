@@ -167,10 +167,6 @@ violation 24."
       (rrs 24 "~%Using GENERATOR blocks optimization " form))
     (cons 'generator0 (cdr form)))
 
-  (setf (get 'generator 'series-optimizer) #'generator-check)
-
-  (setf (get 'generator 'returns-series) #'no)
-
   (cl:defun generator0 (s)
     "Make a generator for the series S. This is the function behind the macro GENERATOR."
     (make-generator
@@ -216,7 +212,8 @@ mustn't be used again."
             (t current))))
 
   (defmacro next-in (generator &rest actions)
-    "Return the next element of GENERATOR, or execute ACTIONS when there's none."
+    "Return the next element of GENERATOR, or execute ACTIONS when there's none. After that,
+GENERATOR mustn't be used again."
     `(do-next-in ,generator #'(lambda () ,@actions)))
 
   (cl:defun image-of-datum-th (g datum)

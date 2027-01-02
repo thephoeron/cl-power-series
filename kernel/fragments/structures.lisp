@@ -22,8 +22,8 @@
 ;;;;     ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS
 ;;;;     SOFTWARE.
 
-;;;; The structures FRAG and SYM, and the parts of a FRAG: wrappers, prologs and aux
-;;;; variables.
+;;;; The classes FRAG and SYM, whose instances make up the graph of a series expression, the
+;;;; walks over them, and the parts of a FRAG: wrappers, prologs and aux variables.
 
 (in-package #:series-kernel)
 
@@ -33,23 +33,47 @@
     "The label after the end of a loop. Comparing with this variable, and not with a quoted symbol,
 makes the Lisp copy the lists of a fragment.")
 
-  ;; The key internal form is an entity called a frag (short for fragment).
+  ;; A series expression is a graph while it's expanded.  Its nodes are frags (short for
+  ;; fragments), and the ports of each frag link it to others.
 
-  (defstruct (frag (:conc-name nil) (:type list) :named)
-    "A part of a series expression, which is a list: its code in phases, and its ports. The comments
-below say what each part holds, and FAULTS.md what was learned about them."
-    (code :||) ; the surface code corresponding to this, for error messages
-    (marks 0) ; mark bits used in sweeps over a graph
-    (must-run nil) ; indicates contains computation that must be run completely
-    (args nil) ; a list of sym structures for the args of the frag.
-    (rets nil) ; a list of sym structs for the return values of the frag.
-    (aux nil) ; the auxiliary variables if any and their types.
-    (alterable nil) ; specifications for alterable outputs
-    (prolog nil) ; list of forms (without labels).
-    (body nil) ; list of forms (possibly containing labels).
-    (epilog nil) ; list of forms (without labels).
-    (wrappers nil) ; functions that wrap forms around the whole loop.
-    (impure nil)) ; how far this can be moved: see below.
+  (defclass graph-node ()
+    ()
+    (:documentation "What the graph of a series expression is made of: fragments and their ports."))
+
+  (defclass frag (graph-node)
+    ((code :initarg :code :initform :|| :accessor code
+           :documentation "The user's code that this came from, for error messages.")
+     (marks :initarg :marks :initform 0 :accessor marks
+            :documentation "The bits that sweeps over the graph set.")
+     (must-run :initarg :must-run :initform nil :accessor must-run
+               :documentation "True if this has to run to its end.")
+     (args :initarg :args :initform nil :accessor args
+           :documentation "The inputs, a list of ports.")
+     (rets :initarg :rets :initform nil :accessor rets
+           :documentation "The outputs, a list of ports.")
+     (aux :initarg :aux :initform nil :accessor aux
+          :documentation "The auxiliary variables and their types, in blocks.")
+     (alterable :initarg :alterable :initform nil :accessor alterable
+                :documentation "How to alter the outputs that can be altered.")
+     (prolog :initarg :prolog :initform nil :accessor prolog
+             :documentation "The forms that run before the loop, in blocks. None is a label.")
+     (body :initarg :body :initform nil :accessor body
+           :documentation "The forms that run in each cycle of the loop, and labels.")
+     (epilog :initarg :epilog :initform nil :accessor epilog
+             :documentation "The forms that run after the loop. None is a label.")
+     (wrappers :initarg :wrappers :initform nil :accessor wrappers
+               :documentation "The functions that put a form around the code.")
+     (impure :initarg :impure :initform nil :accessor impure
+             :documentation "How far this can be moved: see below."))
+    (:documentation "A part of a series expression: its code in phases, and its ports."))
+
+  (cl:defun make-frag (&rest options)
+    "A new fragment. OPTIONS are the initial values of its slots, by their names."
+    (apply #'make-instance 'frag options))
+
+  (cl:defun frag-p (thing)
+    "True if THING is a fragment."
+    (typep thing 'frag))
 
   ;; IMPURE is one of these, the later ones the worse:
   ;;
@@ -441,36 +465,36 @@ is then left alone."
   ;;
   ;; Each arg and ret has the following parts.
 
-  (defstruct (sym (:conc-name nil) (:type list) :named)
-    "A port of a fragment, which is a list: the variable that carries its value, and how it's used."
-    (back-ptrs (make-array 2 :initial-element nil))
-    (var nil) ; gensymed variable.
-    (series-var-p nil) ; T if holds a series.
-    (off-line-spot nil) ; if off-line, place to insert the computation.
-    (off-line-exit nil)) ; if non-passive input, label to catch exit.
+  (defclass sym (graph-node)
+    ((fr :initform nil :accessor fr
+         :documentation "The fragment that this belongs to.")
+     (nxts :initform nil :accessor nxts
+           :documentation "The inputs that take their value from this, if it's an output.")
+     (prv :initform nil :accessor prv
+          :documentation "The output that this takes its value from, if it's an input with a link.")
+     (var :initarg :var :initform nil :accessor var
+          :documentation "The variable that carries the value, a symbol without a package.")
+     (series-var-p :initarg :series-var-p :initform nil :accessor series-var-p
+                   :documentation "True if this carries a series.")
+     (off-line-spot :initarg :off-line-spot :initform nil :accessor off-line-spot
+                    :documentation "The label in the body where an element is taken or given, if this
+is off-line.")
+     (off-line-exit :initarg :off-line-exit :initform nil :accessor off-line-exit
+                    :documentation "The label to go to when this input ends, if it doesn't end the
+loop."))
+    (:documentation "A port of a fragment: the variable that carries its value, and how it's used."))
+
+  (cl:defun make-sym (&rest options)
+    "A new port. OPTIONS are the initial values of its slots other than the links, by their names."
+    (apply #'make-instance 'sym options))
+
+  (cl:defun sym-p (thing)
+    "True if THING is a port."
+    (typep thing 'sym))
 
   ;; If there is an on-line-spot, it must appear in the frag code exactly
   ;; once at top level.  It cannot be nested in a form.  It also can only be
   ;; referred to from a single input or output.
-
-  ;; A number of functions depend on the fact that frags and syms are list
-  ;; structures which can be traversed by functions like nsubst.  The
-  ;; following three circular pointers are hidden in an array so they
-  ;; won't be followed.  (Note that ins only have prv and rets only have
-  ;; nxts, as a result, they can both be stored in the same place.  Two
-  ;; names are used in order to enhance the readability of the program.)
-
-  (defmacro fr (s)
-    "The fragment that the port S belongs to."
-    `(aref (back-ptrs ,s) 0))
-
-  (defmacro nxts (s)
-    "The ports that take their value from the port S, an output."
-    `(aref (back-ptrs ,s) 1))
-
-  (defmacro prv (s)
-    "The port that the port S, an input, takes its value from, or NIL."
-    `(aref (back-ptrs ,s) 1))
 
   ;; The sym vars are symbols which appear in the body of the frag
   ;; where they should.  All of the symbols must be unique in all the
@@ -502,4 +526,94 @@ is then left alone."
   (defmacro free-out (s)
     "The user's variable that the port S, an output, sets, or NIL. It's kept where an input has its
 OFF-LINE-EXIT, since an output never has one."
-    `(off-line-exit ,s)))
+    `(off-line-exit ,s))
+
+  ;; The walks.  The parts of a node are the lists and symbols that its code and its variables
+  ;; are in.  The parts of a frag include those of its ports, but no walk follows the links
+  ;; to other frags.
+
+  (defgeneric map-node (function node)
+    (:documentation "Call FUNCTION with each part of NODE, in order."))
+
+  (defgeneric nmap-node (function node)
+    (:documentation "Put the value of FUNCTION for each part of NODE in the place of that part, and
+return NODE."))
+
+  (defgeneric copy-node (node)
+    (:documentation "A new node with the parts of NODE, and without links to others."))
+
+  (defmethod map-node (function (node sym))
+    "The parts of a port are its variable, what says that it's a series, and its two labels."
+    (cl:funcall function (var node))
+    (cl:funcall function (series-var-p node))
+    (cl:funcall function (off-line-spot node))
+    (cl:funcall function (off-line-exit node)))
+
+  (defmethod map-node (function (node frag))
+    "The parts of a fragment are its slots, without the marks and what says how it can be moved."
+    (cl:funcall function (code node))
+    (dolist (port (args node))
+      (map-node function port))
+    (dolist (port (rets node))
+      (map-node function port))
+    (cl:funcall function (aux node))
+    (cl:funcall function (alterable node))
+    (cl:funcall function (prolog node))
+    (cl:funcall function (body node))
+    (cl:funcall function (epilog node))
+    (cl:funcall function (wrappers node)))
+
+  (defmacro replace-parts (function node &rest readers)
+    "Put the value of FUNCTION for each part of NODE that READERS name in its place."
+    `(setf ,@(mapcan #'(lambda (reader)
+                         `((,reader ,node) (cl:funcall ,function (,reader ,node))))
+                     readers)))
+
+  (defmethod nmap-node (function (node sym))
+    "The parts are those of MAP-NODE."
+    (replace-parts function node var series-var-p off-line-spot off-line-exit)
+    node)
+
+  (defmethod nmap-node (function (node frag))
+    "The parts are those of MAP-NODE."
+    (dolist (port (args node))
+      (nmap-node function port))
+    (dolist (port (rets node))
+      (nmap-node function port))
+    (replace-parts function node code aux alterable prolog body epilog wrappers)
+    node)
+
+  (defmethod copy-node ((node sym))
+    "The copy belongs to no fragment."
+    (make-sym :var (var node) :series-var-p (series-var-p node)
+              :off-line-spot (off-line-spot node) :off-line-exit (off-line-exit node)))
+
+  (defmethod copy-node ((node frag))
+    "The copy has ports of its own."
+    (cl:let ((copy (make-frag :code (code node) :marks (marks node) :must-run (must-run node)
+                              :args (mapcar #'copy-node (args node))
+                              :rets (mapcar #'copy-node (rets node))
+                              :aux (aux node) :alterable (alterable node)
+                              :prolog (prolog node) :body (body node) :epilog (epilog node)
+                              :wrappers (wrappers node) :impure (impure node))))
+      (dolist (port (args copy))
+        (setf (fr port) copy))
+      (dolist (port (rets copy))
+        (setf (fr port) copy))
+      copy))
+
+  (cl:defun nsubst-in-node (new old node)
+    "NODE with NEW in the place of OLD everywhere in its parts. This alters NODE and its parts."
+    (nmap-node #'(lambda (part) (nsubst new old part)) node))
+
+  (cl:defun nsublis-in-node (alist node)
+    "NODE with the substitutions of ALIST everywhere in its parts. This alters NODE and its parts."
+    (nmap-node #'(lambda (part) (nsublis alist part)) node))
+
+  (cl:defun node-contains-p (item node)
+    "True if ITEM is anywhere in the parts of NODE, in the sense of EQ."
+    (map-node #'(lambda (part)
+                  (when (contains-p item part)
+                    (return-from node-contains-p t)))
+              node)
+    nil))
